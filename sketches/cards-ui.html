@@ -206,24 +206,34 @@ const ICONS = {
      <path class="k" d="M24 88 l4 6 l-8 4 M80 88 l4 6 l-8 4" style="stroke-width:2.4"/>`,
   ],
   palla: [
-    `<path class="k" d="M16 30 C8 24 10 14 18 12 M84 30 C92 24 90 14 82 12 M50 12 C46 6 52 2 56 6"/>
-     <circle class="dk" cx="50" cy="54" r="34"/>
-     <ellipse class="w" cx="38" cy="48" rx="8" ry="10"/><ellipse class="w" cx="62" cy="48" rx="8" ry="10"/>
-     <circle class="d" cx="40" cy="50" r="3.5"/><circle class="d" cx="60" cy="50" r="3.5"/>
-     <path class="tw" d="M36 72 Q50 80 64 72"/>
-     <path class="tw" d="M72 30 q8 4 10 12"/>`,
-    `<path class="h" d="M52 38 C36 30 20 38 4 28 C14 44 28 46 8 62 C28 60 40 68 54 62Z"/>
-     <circle class="dk" cx="72" cy="48" r="22"/>
-     <path class="tw" d="M60 38 q6 -6 14 -6"/><circle class="w" cx="66" cy="46" r="3"/><circle class="w" cx="80" cy="46" r="3"/>
-     <path class="k" d="M12 94 L22 76 L32 94Z"/><circle class="k" cx="22" cy="88" r="2" style="stroke-width:2"/>
-     <path class="k" d="M44 80 l6 10 M56 78 l4 12"/>`,
-    `<circle class="dk" cx="46" cy="46" r="32"/>
-     <path class="tw" d="M30 28 q8 -8 18 -8"/>
-     <circle class="w" cx="68" cy="68" r="22"/>
-     <circle class="k" cx="68" cy="68" r="22" style="stroke-width:3.5"/>
-     <path class="k" d="M68 68 V54 M68 68 L78 72" style="stroke-width:3"/>
-     <path class="t" d="M68 49 v3 M68 84 v3 M49 68 h3 M84 68 h3"/>
-     <path class="k" d="M10 20 l6 -6 M6 34 l8 -2"/>`,
+    // 1: Shadow Ball swirl orb with spiky aura
+    `<circle class="a" cx="50" cy="52" r="45" style="fill-opacity:.28;stroke-width:2;stroke-dasharray:3 5"/>
+     <path class="k" d="M50 2 L55 14 M82 12 L73 22 M98 44 L86 48 M94 78 L83 71 M18 12 L27 22 M2 44 L14 48 M6 78 L17 71 M50 98 L46 88 M72 96 L66 86" style="stroke-width:2.6"/>
+     <circle class="dk" cx="50" cy="52" r="31"/>
+     <path class="a" d="M25 54 C24 38 38 24 56 27 C42 31 36 42 38 56Z" style="stroke:none;fill-opacity:.85"/>
+     <path class="tw" d="M50 52 C54 48 60 52 58 58 C55 66 42 65 40 55 C38 43 50 36 60 40 C72 45 74 60 66 68 C58 76 42 76 34 66" style="stroke-width:2.6"/>
+     <path class="tw" d="M50 52 C46 56 40 52 42 46 C45 38 58 38 62 46" style="stroke-width:1.8"/>
+     <path class="tw" d="M30 40 q4 -9 14 -11" style="stroke-width:3"/><circle class="w" cx="35" cy="34" r="2.6" style="fill:#fff;stroke:none"/>
+     <path class="k" d="M90 24 v9 M85.5 28.5 h9 M10 82 v7 M6.5 85.5 h7" style="stroke-width:2.4"/>`,
+    // 2: ghost-face shadow orb with smoke
+    `<path class="k" d="M32 24 C22 16 36 10 28 2 M50 22 C42 12 58 8 50 -2 M68 24 C78 16 64 10 72 2" style="stroke-width:3.2"/>
+     <circle class="dk" cx="50" cy="60" r="35"/>
+     <path class="a" d="M20 62 C18 44 34 28 54 28 C38 34 32 48 36 64Z" style="stroke:none;fill-opacity:.85"/>
+     <path class="tw" d="M18 74 C26 90 52 98 74 86" style="stroke-width:2"/><path class="tw" d="M82 44 C86 34 78 26 70 24" style="stroke-width:2"/>
+     <path d="M29 48 L46 56 L31 64Z M71 48 L54 56 L69 64Z" style="fill:#fff;stroke:#fff;stroke-width:2;stroke-linejoin:round"/>
+     <circle class="d" cx="38" cy="57" r="2.6" style="fill:#25418a"/><circle class="d" cx="62" cy="57" r="2.6" style="fill:#25418a"/>
+     <path d="M26 72 Q50 96 74 72 Q50 80 26 72Z" style="fill:#fff;stroke:#fff;stroke-width:2;stroke-linejoin:round"/>
+     <path class="k" d="M36 77 v6 M44 79 v8 M52 80 v8 M60 78 v7 M68 75 v6" style="stroke-width:1.6"/>`,
+    // 3: shadow ball launched, spiral tail, shock rings, Triangle button + 10s
+    `<circle class="k" cx="72" cy="48" r="28" style="stroke-dasharray:3 5;stroke-width:2.2"/>
+     <circle class="k" cx="72" cy="48" r="37" style="stroke-dasharray:2 7;stroke-width:1.8"/>
+     <path class="h" d="M56 34 C40 20 22 28 4 12 C14 32 30 38 8 50 C26 50 20 64 6 80 C28 72 44 72 58 62Z"/>
+     <path class="a" d="M14 62 L26 58 L21 68 L34 63 M30 18 L40 24 L33 27 L43 33" style="stroke-width:2.6;fill:none;stroke:#7a4cc2"/>
+     <circle class="dk" cx="72" cy="48" r="24"/>
+     <path class="tw" d="M72 48 C75 45 79 48 77 52 C75 57 67 56 66 50 C65 42 74 38 80 42 C87 47 87 56 80 62" style="stroke-width:2.4"/>
+     <path class="tw" d="M57 38 q6 -9 17 -10" style="stroke-width:3"/>
+     <path class="k" d="M8 98 L18 80 L28 98Z" style="stroke-width:2.6"/>
+     <text x="36" y="96" font-size="13" font-weight="700">10s</text>`,
   ],
   teleport: [
     `<ellipse class="a" cx="50" cy="80" rx="38" ry="12"/>

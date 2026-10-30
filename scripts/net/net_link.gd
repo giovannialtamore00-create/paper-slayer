@@ -21,6 +21,7 @@ var state := State.IDLE
 var is_host := false
 var code := ""
 var error := ""
+var taken := false             # open() failed because someone already holds this room code
 var _id := ""
 var _remote_id := ""
 var _conn_id := ""
@@ -147,6 +148,7 @@ func _on_server_message(msg: Dictionary) -> void:
 				_set_state(State.CONNECTING, "Joining room…")
 				_pc.create_offer()
 		"ID-TAKEN":
+			taken = true
 			_fail("That room code is busy, try again")
 		"ERROR", "INVALID-KEY":
 			_fail("Room server error: %s" % str(payload.get("msg", "")))

@@ -5,6 +5,10 @@ extends Node
 ## both sides only when both inputs for it are there, otherwise the game waits (tree paused).
 ## Same seed + same inputs = same game. Every HASH_EVERY ticks both compare a state hash; if they
 ## differ, the guest takes the host's numbers (fighter, mana, mobs).
+## Partner gone (crash, lag, Back to menu): the game waits and the player still in takes the room code
+## back (becomes host if the host crashed; joins instead if the partner still holds it). When the
+## partner rejoins with the same code, the host sends its progress (main.progress()) and both games
+## restart from it: same floor, cleared rooms, deck, mana, fighter stats; the room being fought resets.
 ## Local mode (default, and in tests): everything reads Input directly, nothing here runs.
 
 signal lobby_status(text: String)
@@ -20,6 +24,8 @@ const HASH_EVERY := 30                  # ticks between state checks
 const WAIT_SHOW := 0.35                 # s stuck before "Waiting for partner…" shows
 const LEFT_AFTER := 8.0                 # s without any packet = partner gone
 const PING_EVERY := 1.0
+const PLACEHOLDER_RETRY_EVERY := 2.0    # s between tries to get the room code back
+const PLACEHOLDER_MAX_TRIES := 150      # about 5 min of tries, then "Couldn't reconnect"
 const BUTTONS := ["fighter_attack", "fighter_dash", "fighter_ability", "fighter_roll"]
 
 var mode := Mode.LOCAL
@@ -37,6 +43,9 @@ var partner_left := false
 var ping_ms := -1
 var desyncs := 0
 var corrections := 0
+var gave_up := false           # reconnect tries used up
+var resume_progress = null     # rejoin: progress the next game scene starts from (main reads it)
+var link_factory := func(): return NetLink.new()   # tests swap in a fake link
 
 var _sent_tick := 0
 var _local := {}               # tick -> frame [tick, qx, qy, buttons, cmds]
@@ -54,7 +63,11 @@ var _started := false          # lobby: game scene requested
 var _ui: CanvasLayer
 var _wait_label: Label
 var _status_label: Label
+var _code_label: Label
 var _menu_button: Button
+var _rehost := false           # reconnecting: true = holding the room code, false = joining the partner
+var _tries := 0
+var _retry_left := 0.0
 var _js_cb := []
 var url_start_used := false   # menu: ?host= / ?join= test shortcuts run once per page load
 
@@ -77,17 +90,20 @@ func host(my_role: String) -> void:
 	for arg in _url_args():
 		if arg.begins_with("code="):      # tests pick their own room code
 			code = NetLink.clean_code(arg.trim_prefix("code="))
-	link = NetLink.new()
-	link.status_changed.connect(func(t): lobby_status.emit(t))
+	link = _make_link()
 	link.open(code)
 
 func join(room_code: String) -> void:
 	_reset_session()
 	is_host = false
 	code = NetLink.clean_code(room_code)
-	link = NetLink.new()
-	link.status_changed.connect(func(t): lobby_status.emit(t))
+	link = _make_link()
 	link.join(code)
+
+func _make_link():
+	var l = link_factory.call()
+	l.status_changed.connect(func(t): lobby_status.emit(t))
+	return l
 
 ## Starts lockstep over an already open link (also used by tests with a fake link).
 func start_with_link(l, host_side: bool, my_role: String, the_seed: int) -> void:
@@ -104,8 +120,19 @@ func _reset_session() -> void:
 	link = null
 	mode = Mode.LOCAL
 	running = false
-	partner_left = false
 	_started = false
+	resume_progress = null
+	_clear_lockstep()
+	ping_ms = -1
+	desyncs = 0
+	corrections = 0
+	InputSetup.build()      # back to the local 2-player controls
+
+## Lockstep back to tick 0 (new session, or both games restarting after a rejoin).
+func _clear_lockstep() -> void:
+	partner_left = false
+	gave_up = false
+	_tries = 0
 	tick = 0
 	current_tick = -1
 	_sent_tick = 0
@@ -119,11 +146,7 @@ func _reset_session() -> void:
 	_cur_buttons = 0
 	stall = 0.0
 	silence = 0.0
-	ping_ms = -1
-	desyncs = 0
-	corrections = 0
 	get_tree().paused = false
-	InputSetup.build()      # back to the local 2-player controls
 
 ## Back to the menu, closing the connection.
 func leave() -> void:
@@ -193,6 +216,7 @@ func _physics_process(delta: float) -> void:
 		_send([&"P", Time.get_ticks_msec()])
 	if partner_left:
 		get_tree().paused = true
+		_reconnect_step(delta)
 		_update_ui()
 		return
 	_collect_local_buttons()
@@ -282,10 +306,73 @@ func _receive(delta: float) -> void:
 			&"H":
 				_remote_hashes[msg[1]] = [msg[2], msg[3]]
 				_compare_hash(msg[1])
+			&"R":
+				is_host = false
+				role = msg[2]
+				_resume(msg[1], msg[3])     # packets after this one belong to the new session
 			&"B":
-				partner_left = true
-	if running and (silence > LEFT_AFTER or link.is_lost()):
-		partner_left = true
+				if running:
+					_lose_partner()
+	if running and not partner_left and (silence > LEFT_AFTER or link.is_lost()):
+		_lose_partner()
+
+# ---------- partner gone: take the room back, rejoin ----------
+
+func _lose_partner() -> void:
+	if partner_left:
+		return
+	partner_left = true
+	_tries = 0
+	_reconnect(true)
+
+## as_host: take the room code (host migration if the host is the one gone). Else join the partner,
+## who still holds it.
+func _reconnect(as_host: bool) -> void:
+	if link:
+		link.close()
+	_tries += 1
+	if _tries > PLACEHOLDER_MAX_TRIES:
+		gave_up = true
+		return
+	_rehost = as_host
+	is_host = as_host
+	_retry_left = PLACEHOLDER_RETRY_EVERY
+	link = _make_link()
+	if as_host:
+		link.open(code)
+	else:
+		link.join(code)
+
+func _reconnect_step(delta: float) -> void:
+	if gave_up:
+		return
+	if link.is_open():
+		if _rehost:
+			_resume_as_host()
+		return                # joined: wait for the host's "R"
+	if not link.is_lost():
+		return
+	if _rehost and link.taken:
+		_reconnect(false)     # the partner is still here and got the code first: join them
+		return
+	_retry_left -= delta
+	if _retry_left <= 0.0:
+		_reconnect(true)
+
+## The partner is back on our room code: send them our progress and restart both games from it.
+func _resume_as_host() -> void:
+	is_host = true
+	var the_seed := randi() & 0x7fffffff
+	var p: Dictionary = _main.progress() if _main else {}
+	_send([&"R", the_seed, ROLE_CARDS if role == ROLE_FIGHTER else ROLE_FIGHTER, p])
+	_resume(the_seed, p)
+
+func _resume(the_seed: int, p: Dictionary) -> void:
+	_clear_lockstep()
+	game_seed = the_seed
+	resume_progress = p
+	running = false
+	_begin_game()
 
 # ---------- keeping both games the same ----------
 
@@ -318,6 +405,14 @@ func _build_ui() -> void:
 	_status_label.add_theme_color_override("font_color", Color(0.17, 0.29, 0.54, 0.8))
 	_status_label.add_theme_font_size_override("font_size", 13)
 	_ui.add_child(_status_label)
+	_code_label = Label.new()                 # top middle: the code a partner needs to rejoin
+	_code_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_code_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_code_label.offset_top = 8
+	_code_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_code_label.add_theme_color_override("font_color", Color(0.85, 0.2, 0.2))
+	_code_label.add_theme_font_size_override("font_size", 28)
+	_ui.add_child(_code_label)
 	var center := CenterContainer.new()      # middle of the screen whatever its size
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -342,6 +437,8 @@ func _update_ui() -> void:
 	if _ui == null:
 		return
 	_status_label.visible = running
+	_code_label.visible = running
+	_code_label.text = "ROOM %s" % code
 	_wait_label.visible = running and (partner_left or stall > WAIT_SHOW)
 	_menu_button.visible = running and partner_left
 	if not running:
@@ -350,7 +447,12 @@ func _update_ui() -> void:
 		("%d ms" % ping_ms) if ping_ms >= 0 else "…"]
 	if desyncs > 0:
 		_status_label.text += " · resynced %d" % corrections
-	_wait_label.text = "Your partner left" if partner_left else "Waiting for partner…"
+	if not partner_left:
+		_wait_label.text = "Waiting for partner…"
+	elif gave_up:
+		_wait_label.text = "Couldn't reconnect"
+	else:
+		_wait_label.text = "Partner disconnected\nWaiting for them to rejoin with code %s" % code
 
 # ---------- browser test hooks ----------
 
@@ -380,7 +482,7 @@ func _process(_delta: float) -> void:
 		return
 	var s := {"mode": "online" if online else "local", "running": running, "role": role, "code": code,
 		"tick": tick, "stall": stall, "left": partner_left, "ping": ping_ms, "desyncs": desyncs,
-		"lobby": link.state if link else -1, "error": link.error if link else "",
+		"host": is_host, "tries": _tries, "gave_up": gave_up, "lobby": link.state if link else -1, "error": link.error if link else "",
 		"ws": link._ws.get_ready_state() if link and link._ws else -1, "phys": Engine.get_physics_frames()}
 	if _main and _main.has_method("debug_state"):
 		s.merge(_main.debug_state())

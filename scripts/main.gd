@@ -17,6 +17,9 @@ func _ready() -> void:
 	Game.reset()
 	deck.setup(CardLibrary.ids(), Deck.PLACEHOLDER_COPIES_PER_CARD, Net.next_seed() if Net.online else -1)
 	hand_ui.setup(deck, fighter)
+	if Net.resume_progress != null:
+		apply_progress(Net.resume_progress)
+		Net.resume_progress = null
 	fighter.health_changed.connect(_on_health_changed)
 	_on_health_changed(fighter.health, fighter.max_health)
 	for arg in OS.get_cmdline_user_args():
@@ -120,6 +123,51 @@ func apply_snapshot(snap: Array) -> void:
 		for i in mobs.size():
 			mobs[i].global_position = snap[4][i][0]
 			mobs[i].health = snap[4][i][1]
+
+## Online rejoin: what both games restart from. Timed card effects end; the room being fought resets
+## (fighter back at the floor's arrival point, like after a death). Cleared rooms stay cleared.
+func progress() -> Dictionary:
+	var d := get_node_or_null("Dungeon")
+	var f := fighter
+	return {"floor": _floor(), "cleared": d.cleared.keys() if d else [],
+		"hp": f.max_health if f.dead else f.health, "max_hp": f.max_health, "speed": f.move_speed,
+		"damage": f.attack_damage, "armor": f.damage_reduction, "equipment": f.equipment.duplicate(),
+		"abilities": Array(f.abilities), "block": f.block_hits, "next_hit": f.next_hit_multiplier,
+		"pets": get_children().filter(func(n): return n is Mudino).size(), "mana": Game.mana,
+		"draw": Array(deck.draw_pile), "hand": Array(deck.hand), "played": Array(deck.played),
+		"free": deck.free_cards}
+
+func apply_progress(p: Dictionary) -> void:
+	if p.is_empty():
+		return
+	var d := get_node_or_null("Dungeon")
+	if d:
+		d.cleared.clear()
+		for id in p.cleared:
+			d.cleared[id] = true
+		d.go_to_floor(p.floor, d.arrival_tile(p.floor))
+	fighter.max_health = p.max_hp
+	fighter.health = p.hp
+	fighter.move_speed = p.speed
+	fighter.attack_damage = p.damage
+	fighter.damage_reduction = p.armor
+	fighter.block_hits = p.block
+	fighter.next_hit_multiplier = p.next_hit
+	for slot in p.equipment:
+		fighter.equip(slot, p.equipment[slot])
+	if not p.equipment.is_empty():
+		CardLibrary._equipment_visual(fighter).queue_redraw()
+	for id in p.abilities:
+		CardLibrary.apply(id, {"fighter": fighter})     # gives the ability back with its node
+	for i in p.pets:
+		CardLibrary.apply("mudino", {"fighter": fighter})
+	fighter.health_changed.emit(fighter.health, fighter.max_health)
+	Game.add_mana(p.mana - Game.mana)
+	deck.draw_pile.assign(p.draw)
+	deck.hand.assign(p.hand)
+	deck.played.assign(p.played)
+	deck.free_cards = p.free
+	deck.changed.emit()
 
 ## Browser test hooks (Net): state summary and playing a card at a map point.
 func debug_state() -> Dictionary:

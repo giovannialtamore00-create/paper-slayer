@@ -50,6 +50,9 @@ func _run() -> void:
 	await _test_online_same_game()
 	await _test_online_same_fight()
 	await _test_online_resync_and_leave()
+	await _test_online_host_migration()
+	await _test_online_rejoin_as_guest()
+	await _test_online_rejoin_from_menu()
 	_test_menu_scene()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
@@ -1231,11 +1234,26 @@ var net: Node:
 var input_setup: Node:
 	get: return root.get_node("InputSetup")
 
+var _links := []      # fake links Net made while reconnecting (newest last)
+
 func _start_online(role: String, host_side := true, the_seed := 77):
+	_links.clear()
+	net.link_factory = func():     # never a real connection in tests
+		var l = load("res://tests/fake_link.gd").new()
+		l.connected = false
+		_links.append(l)
+		return l
 	var fake = load("res://tests/fake_link.gd").new()
 	net.start_with_link(fake, host_side, role, the_seed)
 	await _load_level()
+	net.code = "TEST"
+	current_scene = _main      # so a rejoin's scene change replaces it
 	return fake
+
+## After Net restarted the game scene (rejoin): the new level is the current scene.
+func _after_rejoin() -> void:
+	await _frames(10)
+	_main = current_scene
 
 func _test_online_lockstep() -> void:
 	print("online lockstep")
@@ -1330,13 +1348,97 @@ func _test_online_resync_and_leave() -> void:
 	await _frames(3)
 	_check(net.partner_left and paused, "partner leaving stops the game")
 	var lbl: Label = net._wait_label
-	_check(lbl.visible and lbl.text == "Your partner left" and net._menu_button.visible, "says so with a menu button")
+	_check(lbl.visible and lbl.text.contains("rejoin with code TEST") and net._menu_button.visible, "says so with the code and a menu button")
 	net._reset_session()
 	_check(not paused and not net.online, "leaving the session unpauses")
 	input_setup.any_pad_for("cards_")
 	input_setup.build()
 	var devs := InputMap.action_get_events("cards_play").filter(func(e): return e is InputEventJoypadButton).map(func(e): return e.device)
 	_check(devs == [input_setup.CARDS_PAD], "local controls come back after online")
+
+## Host crashes: the guest takes the room code (becomes host), the partner rejoins, both restart
+## from the guest's progress; the fight in the room resets.
+func _test_online_host_migration() -> void:
+	print("online: host gone -> guest takes the room, partner rejoins")
+	var fake = await _start_online(net.ROLE_CARDS, false)
+	var d: Dungeon = _main.get_node("Dungeon")
+	await _frames(5)
+	var room_id: String = LevelData.FLOORS[1].rooms[0].id
+	d.cleared[room_id] = true
+	d.go_to_floor(1, d.arrival_tile(1))
+	var f: Fighter = d.fighter
+	f.attack_damage += 7
+	f.take_damage(5)
+	CardLibrary.apply("palla_ombra", {"fighter": f})
+	CardLibrary.apply("gummy_sword", {"fighter": f})
+	_main.deck.hand.assign(["rage", "shield", "panino"])
+	root.get_node("Game").add_mana(-4)
+	await _frames(3)
+	_check(net._code_label.visible and net._code_label.text == "ROOM TEST", "room code shown on top")
+	fake.lost = true
+	await _frames(3)
+	_check(net.partner_left and paused, "host gone: the game waits")
+	_check(net._wait_label.text.contains("rejoin with code TEST"), "tells the code to rejoin with")
+	_check(_links.size() == 1 and _links[0].how == "open", "guest takes the room code (host migration)")
+	await _frames(200)
+	_check(_links.size() == 1 and paused, "keeps waiting while nobody comes")
+	_links[0].connected = true
+	await _frames(2)
+	var r: Array = _links[0].sent.filter(func(m): return m[0] == &"R")
+	_check(r.size() == 1 and r[0][2] == net.ROLE_FIGHTER and net.is_host, "partner rejoins: is the new host, sends progress, partner is Fighter")
+	await _after_rejoin()
+	_check(net.running and not paused and net.tick > 3 and net.role == net.ROLE_CARDS, "both games go on (tick %d)" % net.tick)
+	var now: Dictionary = _main.progress()
+	var sent: Dictionary = r[0][3]
+	var same := true
+	for k in sent:
+		if str(sent[k]) != str(now[k]):
+			same = false
+			print("    differs: %s %s -> %s" % [k, sent[k], now[k]])
+	_check(same, "progress kept (floor, cleared rooms, stats, sword, Palla ombra, hand, mana)")
+	d = _main.get_node("Dungeon")
+	_check(d.floor_index == 1 and d.cleared.has(room_id), "same floor and cleared room")
+	_check(d.fighter.global_position.distance_to(FloorView.tile_center(d.arrival_tile(1))) < 5.0, "fighter back at the floor's arrival point")
+	_check(d.fighter.has_node("PallaOmbra") and d.fighter.equipment.get("weapon") == "gummy_sword", "ability and weapon back")
+	net._reset_session()
+
+## Lag-out with both games alive: the partner got the code first, so this game joins them and takes their progress.
+func _test_online_rejoin_as_guest() -> void:
+	print("online: partner holds the room -> join them, take their progress")
+	var fake = await _start_online(net.ROLE_FIGHTER, true)
+	var p: Dictionary = _main.progress()
+	fake.push([&"B"])
+	await _frames(3)
+	_check(net.partner_left and _links.size() == 1 and _links[0].how == "open", "partner gone: tries to take the room code")
+	_links[0].taken = true
+	_links[0].lost = true
+	await _frames(2)
+	_check(_links.size() == 2 and _links[1].how == "join", "code taken by the partner: joins them")
+	_links[1].connected = true
+	p.floor = 2
+	p.damage = 99
+	p.hand = ["panino", "rage"]
+	_links[1].push([&"R", 555, net.ROLE_FIGHTER, p])
+	await _after_rejoin()
+	var now: Dictionary = _main.progress()
+	_check(not net.is_host and net.role == net.ROLE_FIGHTER and net.running and not net.partner_left, "now guest, still the Fighter, playing")
+	_check(now.floor == 2 and now.damage == 99 and now.hand == ["panino", "rage"], "took the host's progress")
+	net._reset_session()
+
+## A fresh page (after a crash) joins from the menu and lands in the running game.
+func _test_online_rejoin_from_menu() -> void:
+	print("online: crashed player rejoins from the menu")
+	await _start_online(net.ROLE_FIGHTER, true)
+	var p: Dictionary = _main.progress()
+	net._reset_session()
+	net.join("TEST")
+	_check(_links.size() == 1 and _links[0].how == "join", "menu join uses the room code")
+	_links[0].connected = true
+	p.floor = 1
+	_links[0].push([&"R", 99, net.ROLE_CARDS, p])
+	await _after_rejoin()
+	_check(net.running and net.role == net.ROLE_CARDS and _main.progress().floor == 1, "in the game as Cards, on the host's floor")
+	net._reset_session()
 
 func _test_menu_scene() -> void:
 	print("menu")

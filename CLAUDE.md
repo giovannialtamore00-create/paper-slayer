@@ -94,12 +94,21 @@
   (desktop needs the webrtc-native plugin). `Net` autoload = lockstep: each game sends only its player's input
   (fighter stick/buttons via `FighterInput`, card plays as commands) 4 ticks ahead; a tick runs when both inputs
   are in, else "Waiting for partner…". Same seed (`Net.next_seed()`) = same deck/Mudino. State hash every 30
-  ticks; guest takes host's numbers if they differ. Partner gone (8 s silence or closed) -> "Your partner left"
-  + Back to menu; no rejoin. No TURN server: some strict networks may fail to connect. Debug keys F1-F5 work
+  ticks; guest takes host's numbers if they differ. Partner gone: see O5. No TURN server: some strict networks may fail to connect. Debug keys F1-F5 work
   online (sent as commands), R restart is off online. Rules: never call `Input` for fighter controls (use
   `FighterInput`); card plays go through `CardHandUI.try_play`; tests reach autoloads by node (`net`).
   Two-player browser test: serve `build/web` with `tools/duo.html` copied in (launch.json `online-web`, port 5325),
   open `duo.html?code=ABCD&role=fighter`; hooks `psState`, `psPress`, `psRelease`, `psCard`. 438 tests pass.
   Not published yet. Waiting for the author's playtest.
+- O5 rejoin + host migration (branch `online`): room code shown big at the top while online. Partner gone (crash,
+  lag 8 s, closed, Back to menu) -> game pauses, "Partner disconnected / Waiting for them to rejoin with code X" +
+  Back to menu. The player still in takes the room code back (`NetLink.open`; host migration when the host crashed);
+  if the code is taken (partner alive after a lag) it joins them instead; retry every 2 s, gives up after
+  `PLACEHOLDER_MAX_TRIES`. Rejoin = same code from the menu (or automatic after a lag). Host sends "R" with
+  `main.progress()` (floor, cleared rooms, fighter stats/gear/abilities, Mudino count, deck/hand/played, mana); both
+  games reload the level from it at tick 0 with a new seed: the room being fought resets, timed card effects end.
+  Rejoiner gets the role the other player doesn't have. Tests swap `Net.link_factory` for fake links. Real test:
+  headless Edge, host page killed mid-game, fresh page joined by code, same state hash after. 455 tests pass.
+  Waiting for the author's playtest.
 - Next: M8 hammer + paper balls (PAUSE: changes the fighter's attack). Open questions: boss, bubble language, hand
   size limit, empty deck.

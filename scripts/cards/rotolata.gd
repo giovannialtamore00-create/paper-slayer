@@ -1,7 +1,7 @@
 extends Node2D
 class_name Rotolata
 ## Ability given by the Rotolata card. Lives on the fighter.
-## The fighter rolls with Circle / L (fighter_roll): see Fighter.roll().
+## The fighter rolls with its ability button (L2 / R2 / L1 / R1, the one it got): see Fighter.roll().
 
 const PLACEHOLDER_COOLDOWN := 1.5
 
@@ -10,7 +10,8 @@ var cooldown_left := 0.0
 func _physics_process(delta: float) -> void:
 	cooldown_left = maxf(cooldown_left - delta, 0.0)
 	var f := get_parent() as Fighter
-	if f and not f.dead and Input.is_action_just_pressed("fighter_roll"):
+	var action := f.ability_action("rotolata") if f else ""
+	if f and not f.dead and action != "" and Input.is_action_just_pressed(action):
 		do_roll(Input.get_vector("fighter_left", "fighter_right", "fighter_up", "fighter_down"))
 	queue_redraw()
 

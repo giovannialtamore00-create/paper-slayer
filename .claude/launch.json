@@ -12,6 +12,30 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--no-install", "http-server", "build/web", "-p", "5321", "-c-1"],
       "port": 5321
+    },
+    {
+      "name": "m8-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers/build/web", "-p", "5326", "-c-1"],
+      "port": 5326
+    },
+    {
+      "name": "level1-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-level-1/build/web", "-p", "5323", "-c-1"],
+      "port": 5323
+    },
+    {
+      "name": "hero-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-hero/build/web", "-p", "5324", "-c-1"],
+      "port": 5324
+    },
+    {
+      "name": "online-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-online/build/web", "-p", "5325", "-c-1"],
+      "port": 5325
     }
   ]
 }

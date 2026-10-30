@@ -1,7 +1,7 @@
 extends Node
 ## Input map for both players, built in code so it is easy to read and change.
 ## Controller-first: pad 0 = Player A (fighter), pad 1 = Player B (cards).
-## Keyboard fallback for testing: A = WASD / J / Space / K / L, B = arrows / Enter / Backspace / mouse.
+## Keyboard fallback for testing: A = WASD / J K L (attacks) / Space / U I O P (abilities), B = arrows / Enter / Backspace / mouse.
 
 const FIGHTER_PAD := 0
 const CARDS_PAD := 1
@@ -21,14 +21,24 @@ func _ready() -> void:
 	_key("fighter_right", KEY_D)
 	_key("fighter_up", KEY_W)
 	_key("fighter_down", KEY_S)
-	_button("fighter_attack", FIGHTER_PAD, JOY_BUTTON_X)    # Square / X
-	_key("fighter_attack", KEY_J)
+	# Basic attacks = 3 weapon slots (scissors in slot 1, weapon cards fill 2 and 3).
+	_button("fighter_attack_1", FIGHTER_PAD, JOY_BUTTON_X)  # Square / X
+	_key("fighter_attack_1", KEY_J)
+	_button("fighter_attack_2", FIGHTER_PAD, JOY_BUTTON_Y)  # Triangle / Y
+	_key("fighter_attack_2", KEY_K)
+	_button("fighter_attack_3", FIGHTER_PAD, JOY_BUTTON_B)  # Circle / B
+	_key("fighter_attack_3", KEY_L)
 	_button("fighter_dash", FIGHTER_PAD, JOY_BUTTON_A)      # Cross / A
 	_key("fighter_dash", KEY_SPACE)
-	_button("fighter_ability", FIGHTER_PAD, JOY_BUTTON_Y)   # Triangle / Y
-	_key("fighter_ability", KEY_K)
-	_button("fighter_roll", FIGHTER_PAD, JOY_BUTTON_B)      # Circle / B (needs the Rotolata card)
-	_key("fighter_roll", KEY_L)
+	# Abilities 1-4 (ability cards fill them in order).
+	_axis("fighter_ability_1", FIGHTER_PAD, JOY_AXIS_TRIGGER_LEFT, 1.0)    # L2
+	_key("fighter_ability_1", KEY_U)
+	_axis("fighter_ability_2", FIGHTER_PAD, JOY_AXIS_TRIGGER_RIGHT, 1.0)   # R2
+	_key("fighter_ability_2", KEY_I)
+	_button("fighter_ability_3", FIGHTER_PAD, JOY_BUTTON_LEFT_SHOULDER)    # L1
+	_key("fighter_ability_3", KEY_O)
+	_button("fighter_ability_4", FIGHTER_PAD, JOY_BUTTON_RIGHT_SHOULDER)   # R1
+	_key("fighter_ability_4", KEY_P)
 
 	# Player B: cards
 	_button("cards_left", CARDS_PAD, JOY_BUTTON_DPAD_LEFT)

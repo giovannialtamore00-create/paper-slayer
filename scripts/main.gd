@@ -24,6 +24,8 @@ func _ready() -> void:
 			_show_new_cards()
 		elif arg == "--showcase-law":
 			_show_law_cards()
+		elif arg == "--showcase-hammer":
+			_show_hammer_cards()
 
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("restart"):
@@ -53,6 +55,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_show_new_cards()
 		KEY_F5:
 			_show_law_cards()
+		KEY_F6:
+			_show_hammer_cards()
 
 ## Debug: the hand becomes the 5 author's cards (to try them quickly).
 func _show_new_cards() -> void:
@@ -62,6 +66,11 @@ func _show_new_cards() -> void:
 ## Debug: the hand becomes the 11 Law cards.
 func _show_law_cards() -> void:
 	deck.hand.assign(CardLibrary.law_ids())
+	deck.changed.emit()
+
+## Debug: the hand becomes the 5 hammer + paper ball cards.
+func _show_hammer_cards() -> void:
+	deck.hand.assign(CardLibrary.hammer_ids())
 	deck.changed.emit()
 
 func _on_health_changed(health: int, max_health: int) -> void:

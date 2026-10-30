@@ -23,6 +23,10 @@
 - Balance numbers are `PLACEHOLDER_*` constants.
 - In `tests/run_tests.gd` never type a variable as a card class (`Deck`, `CardHandUI`): the test script compiles before
   the `Game` autoload exists and every card test breaks. Leave those untyped.
+- Show cards to the author always in the game's card format ("frame A": riveted plate, cost coin, ribbon name, text box),
+  never as a plain list or loose images: page `sketches/cards.html` (copy of `card-template.html` from branch
+  `card-ui-new-cards`, served by launch.json `sketches`, port 5317). New card = add to CARDS + a 100x100 icon in ICONS
+  there (no eyes, chunky stickman). Before drawing, check existing art in all worktrees (`assets/cards/*.png`).
 
 ## Status
 - Base setup done: project, 2-player input map (`scripts/core/input_setup.gd`), paper test arena, fighter stub with stat API, shared mana (10), tests, web export.
@@ -88,5 +92,15 @@
   Mirrored when facing left, tumbles in a roll, turns once on the spin cut. Size `PLACEHOLDER_HERO_SCALE`. Obiezione
   ring and Prova schiacciante spark are drawn over her. Collision and Fighter API unchanged. 413 tests pass.
   Waiting for the author's playtest.
-- Next: M8 hammer + paper balls (PAUSE: changes the fighter's attack). Open questions: boss, bubble language, hand
-  size limit, empty deck.
+- M8 done (branch `m8-hammer`): attack slots + ability buttons per DESIGN. `Fighter.weapons` = 3 slots on Square/J,
+  Triangle/K, Circle/L (slot 1 scissors; weapon cards fill the next free one), `ability_buttons` = L2/U, R2/I, L1/O,
+  R1/P in play order (Palla ombra and Rotolata moved there), `passives` (1 slot). Full slot -> card refused, stays in
+  hand. Cards (`CardLibrary.HAMMER_CARDS`, art exported from `sketches/cards.html`): Martellone (`hammer.gd`: wind-up,
+  heavy slam, dash cancels), Lancio del martello (`thrown_hammer.gd`: hits the path, stops at walls, lies until walked
+  over; lost with the floor -> back in hand), Richiamo (passive: flies back, hits again), Terremoto (`quake_ring.gd`:
+  ring damage + shove on every slam/landing, needs Martellone), Palline di carta (`paper_ball_gun.gd`: hold to charge,
+  straight shot). Fighter API only gained: `weapons`, `ability_buttons`, `passives`, `passive_slots`, `move_factor`,
+  `equip_weapon()`, `weapon_action()`, `ability_action()`, `add_passive()`. F6 / `--showcase-hammer`. Deck 28 x2.
+  459 tests pass. Web: launch.json `m8-web`, port 5326. Waiting for the author's playtest.
+- Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
+  Open questions: boss, bubble language, hand size limit, empty deck.

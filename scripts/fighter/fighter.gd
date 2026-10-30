@@ -49,6 +49,13 @@ var attack_damage: int = PLACEHOLDER_ATTACK_DAMAGE
 var damage_reduction: int = 0            # subtracted from every hit taken
 var equipment: Dictionary = {}           # slot -> item_id, e.g. "weapon" -> "gummy_sword"
 var abilities: Array[String] = []
+## Basic attacks: 3 weapon slots on Square / Triangle / Circle. Slot 1 = scissors; weapon cards fill the next free one.
+var weapons: Array[String] = ["scissors", "", ""]
+## Ability buttons L2 / R2 / L1 / R1: ability cards fill the next free one ("" = free).
+var ability_buttons: Array[String] = ["", "", "", ""]
+var passive_slots := 1                   # passives: 1 slot by default, up to 3
+var passives: Array[String] = []
+var move_factor := 1.0                   # speed multiplier set by a weapon (hammer wind-up)
 var facing := Vector2.RIGHT
 var dead := false
 var combo_step := 0          # last attack of the combo: 0 = none, 1-2 = snip, 3 = spin cut
@@ -136,7 +143,8 @@ func _physics_process(delta: float) -> void:
 		facing = dir.normalized()
 	if Input.is_action_just_pressed("fighter_dash"):
 		dash(dir)
-	if Input.is_action_just_pressed("fighter_attack"):
+	var scissors := weapon_action("scissors")
+	if scissors != "" and Input.is_action_just_pressed(scissors):
 		attack()
 	if is_rolling():
 		_roll_step(delta)
@@ -146,7 +154,7 @@ func _physics_process(delta: float) -> void:
 		velocity = _dash_dir * (PLACEHOLDER_DASH_DISTANCE / PLACEHOLDER_DASH_TIME) * (step / delta)
 		_dash_left -= delta
 	else:
-		velocity = dir * move_speed * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
+		velocity = dir * move_speed * move_factor * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
 	velocity += _knockback
 	_knockback *= exp(-PLACEHOLDER_KNOCKBACK_DECAY * delta)
 	if _knockback.length() < 5.0:
@@ -334,10 +342,40 @@ func equip(slot: String, item_id: String) -> void:
 	equipment[slot] = item_id
 	equipped.emit(slot, item_id)
 
+## Also puts it on the next free ability button (if one is free).
 func add_ability(ability_id: String) -> void:
 	if ability_id not in abilities:
 		abilities.append(ability_id)
+		var free := ability_buttons.find("")
+		if free >= 0:
+			ability_buttons[free] = ability_id
 		ability_added.emit(ability_id)
+
+## Puts a weapon in the next free attack slot. False if it is already there or all 3 are full.
+func equip_weapon(weapon_id: String) -> bool:
+	var free := weapons.find("")
+	if weapon_id in weapons or free < 0:
+		return false
+	weapons[free] = weapon_id
+	equipped.emit("attack_%d" % (free + 1), weapon_id)
+	return true
+
+## Input action of the attack slot holding this weapon, or "" if not equipped.
+func weapon_action(weapon_id: String) -> String:
+	var i := weapons.find(weapon_id)
+	return "fighter_attack_%d" % (i + 1) if i >= 0 else ""
+
+## Input action of the ability button holding this ability, or "" if it has none.
+func ability_action(ability_id: String) -> String:
+	var i := ability_buttons.find(ability_id)
+	return "fighter_ability_%d" % (i + 1) if i >= 0 else ""
+
+## Switches a passive on (B plays the card, the fighter uses it). False if already on or no free slot.
+func add_passive(passive_id: String) -> bool:
+	if passive_id in passives or passives.size() >= passive_slots:
+		return false
+	passives.append(passive_id)
+	return true
 
 func teleport_to(world_pos: Vector2) -> void:
 	global_position = world_pos

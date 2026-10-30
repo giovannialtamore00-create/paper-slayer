@@ -255,6 +255,69 @@ const ICONS = {
   ],
 };
 
+// ---------- Author's cards (PAPER_SLAYER_CARDS.md). Rules: no eyes anywhere; concepts use the chunky stickman. ----------
+CARDS.push(
+  { id: 'mudino', name: 'Mudino', cost: 4, text: 'Summons a pet that follows the fighter', acc: '#c98a5a' },
+  { id: 'devastazione', name: 'Devastazione', cost: 5, text: '15 s: hits pierce the area and cost no mana', acc: '#e8731f' },
+  { id: 'rilassamento', name: 'Rilassamento', cost: 3, text: 'Fighter standing still: +1 mana per second', acc: '#4a90d9' },
+  { id: 'pioggia', name: 'Pioggia graffette', cost: 6, text: 'Paper clips impale all enemies: 100 damage each', acc: '#6c7a99' },
+  { id: 'rotolata', name: 'Rotolata', cost: 2, text: 'Fighter can roll: dash under obstacles, hurts enemies', acc: '#7cb342' },
+);
+Object.assign(ICONS, {
+  mudino: [
+    // cow pet (no face), "muu" bubble, dotted trail = it follows
+    `<path class="k" d="M20 48 q-9 4 -9 18" style="stroke-width:4"/>
+     <rect class="w" x="20" y="42" width="50" height="28" rx="8"/>
+     <path class="dk" d="M28 50 c6 -5 13 0 10 7 c-4 4 -13 2 -10 -7Z"/><circle class="dk" cx="54" cy="60" r="5"/>
+     <path class="k" d="M28 70 V84 M42 70 V84 M56 70 V84 M66 70 V84" style="stroke-width:6"/>
+     <path class="k" d="M68 36 l-3 -9 M84 36 l3 -9" style="stroke-width:4"/>
+     <rect class="w" x="60" y="34" width="28" height="26" rx="9"/>
+     <ellipse class="a" cx="82" cy="54" rx="9" ry="6"/><circle class="d" cx="79" cy="54" r="1.6"/><circle class="d" cx="85" cy="54" r="1.6"/>
+     <path class="w" d="M4 4 H54 V26 H30 L22 35 L22 26 H4Z"/>
+     <path class="k" d="M9 21 V12 q3.5 -5 7 0 V21 M16 12 q3.5 -5 7 0 V21 M28 12 V18 q0 4 5 4 q4 0 4 -4 V12 M40 12 V18 q0 4 5 4 q4 0 4 -4 V12" style="stroke-width:2.2"/>
+     <path class="k" d="M6 92 H94" style="stroke-dasharray:2 6;stroke-width:3.5"/>`,
+  ],
+  devastazione: [
+    // chunky stickman hacking through a burst, piercing lines go out the other side
+    `<path class="a" d="M64 12 L70 28 L86 20 L82 38 L98 44 L82 52 L88 70 L70 64 L64 84 L56 64 L38 70 L44 52 L28 44 L44 38 L40 20 L56 28Z"/>
+     <path class="k" d="M30 42 L36 68 M32 48 L58 44 M36 68 L52 82 L50 94 M36 68 L22 82 L12 92" style="stroke-width:9"/>
+     <circle class="dk" cx="29" cy="28" r="12"/>
+     <circle class="dk" cx="68" cy="44" r="10"/>
+     <path class="k" d="M64 28 L98 10 M72 44 H100 M64 60 L96 80" style="stroke-width:3"/>
+     <path class="k" d="M4 34 H14 M2 48 H10" style="stroke-width:2.4"/>`,
+  ],
+  rilassamento: [
+    // chunky stickman standing still, zzz, +1 mana drop
+    `<path class="k" d="M50 46 V72 M50 52 L36 68 M50 52 L64 68 M50 72 L40 92 M50 72 L60 92" style="stroke-width:9"/>
+     <circle class="dk" cx="50" cy="32" r="13"/>
+     <path class="k" d="M30 94 H70" style="stroke-width:2.4"/>
+     <path class="k" d="M68 20 h8 l-8 9 h8 M78 8 h11 l-11 13 h11 M90 -4 h0" style="stroke-width:2.6"/>
+     <circle class="a" cx="18" cy="68" r="13"/><path class="k" d="M11 68 h14 M18 61 v14" style="stroke-width:3.5"/>`,
+  ],
+  pioggia: [
+    // clips falling from a cloud, one already stuck in the ground
+    `<path class="w" d="M14 22 C2 22 2 8 16 8 C20 -2 38 -2 42 8 C58 2 72 14 62 22Z"/>
+     <path class="k" d="M20 30 V38 M44 28 V36 M70 22 V30" style="stroke-width:2"/>
+     <g transform="translate(22 52) rotate(14) scale(1.5)"><path class="k" d="M-2 8 V-6 H3 V12 H-7 V-10 H8 V0" style="stroke-width:2.2"/></g>
+     <g transform="translate(48 48) rotate(-10) scale(1.5)"><path class="k" d="M-2 8 V-6 H3 V12 H-7 V-10 H8 V0" style="stroke-width:2.2"/></g>
+     <g transform="translate(76 42) rotate(20) scale(1.5)"><path class="k" d="M-2 8 V-6 H3 V12 H-7 V-10 H8 V0" style="stroke-width:2.2"/></g>
+     <path class="k" d="M6 94 H94" style="stroke-width:2.4"/>
+     <g transform="translate(50 82) rotate(8) scale(1.3)"><path class="k" d="M-2 8 V-6 H3 V12 H-7 V-10 H8 V0" style="stroke-width:2.4"/></g>
+     <path class="k" d="M30 94 l-4 -6 M72 94 l5 -7" style="stroke-width:2.4"/>`,
+  ],
+  rotolata: [
+    // chunky stickman curled into a rolling ball, speed lines, direction arrow
+    `<path class="k" d="M2 44 H20 M0 58 H14 M4 72 H20" style="stroke-width:2.6"/>
+     <circle class="dk" cx="56" cy="60" r="26"/>
+     <circle class="dk" cx="36" cy="38" r="12" style="stroke:#f3f1e6;stroke-width:3"/>
+     <path class="tw" d="M56 60 m0 -7 a7 7 0 1 1 -7 7 a14 14 0 1 1 14 14 a20 20 0 0 1 -22 -4" style="stroke-width:2.2"/>
+     <path class="k" d="M22 26 C44 6 82 14 88 40" style="stroke-width:3.5"/>
+     <path class="k" d="M88 40 l-8 -6 M88 40 l4 -9" style="stroke-width:3.5"/>
+     <path class="k" d="M8 92 H94" style="stroke-width:2.4"/>
+     <path class="w" d="M18 90 l5 -6 l6 4 l-2 6z" style="stroke-width:2"/>`,
+  ],
+});
+
 // Split a sentence into lines of at most n characters.
 function wrap(text, n) {
   const out = []; let cur = '';
@@ -370,7 +433,7 @@ function frameC(c, icon) {
 }
 
 // Game export: card art without text (the game draws cost number, name and description itself).
-const GAME_IDS = { heal: 'heal', rage: 'rage', shield: 'shield', greed: 'greed', gummy: 'gummy_sword', boost: 'fast_boost', palla: 'palla_ombra', teleport: 'anatrasportele' };
+const GAME_IDS = { heal: 'heal', rage: 'rage', shield: 'shield', greed: 'greed', gummy: 'gummy_sword', boost: 'fast_boost', palla: 'palla_ombra', teleport: 'anatrasportele', mudino: 'mudino', devastazione: 'devastazione', rilassamento: 'rilassamento', pioggia: 'pioggia_graffette', rotolata: 'rotolata' };
 function cardArtSvg(c, icon) {
   const defs = document.querySelector('svg defs').outerHTML;
   const css = 'svg{--ink:#25418a;--paper:#f8f6ee} ' + [...document.styleSheets[0].cssRules].map(r => r.cssText).filter(t => t.startsWith('svg ')).join(' ');
@@ -389,7 +452,7 @@ async function exportCards(saveUrl) {
   return 'exported';
 }
 // Default icon per card (1-based index into ICONS[id]).
-const DEFAULTS = { heal: 3, rage: 5, shield: 3, greed: 3, gummy: 1, boost: 3, palla: 1, teleport: 1 };
+const DEFAULTS = { heal: 3, rage: 5, shield: 3, greed: 3, gummy: 1, boost: 3, palla: 1, teleport: 1, mudino: 1, devastazione: 1, rilassamento: 1, pioggia: 1, rotolata: 1 };
 document.getElementById('root').innerHTML = '<div class="row" style="grid-template-columns:repeat(4,240px)">' +
   CARDS.map(c => `<div class="cell">${frameA(c, ICONS[c.id][DEFAULTS[c.id] - 1])}<b>${c.name}</b></div>`).join('') + '</div>';
 </script>

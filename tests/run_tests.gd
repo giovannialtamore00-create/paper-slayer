@@ -41,6 +41,9 @@ func _run() -> void:
 	_test_card_art()
 	await _test_author_cards()
 	await _test_rotolata_roll()
+	await _test_law_cards()
+	await _test_law_enemy_cards()
+	await _test_appello()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -233,7 +236,7 @@ func _test_deck_basics() -> void:
 	var deck = _main.deck
 	_check(deck.hand.size() == 4, "4 cards drawn at start")
 	var total: int = CardLibrary.ids().size() * deck.PLACEHOLDER_COPIES_PER_CARD
-	_check(CardLibrary.ids().size() == 13 and deck.draw_pile.size() == total - 4, "%d left in deck (%d total, 13 cards x2)" % [total - 4, total])
+	_check(CardLibrary.ids().size() == 23 and deck.draw_pile.size() == total - 4, "%d left in deck (%d total, 23 cards x2)" % [total - 4, total])
 	var c := await _cards(["greed", "fast_boost", "rage", "rage"])
 	var r = c.deck.play(2, {"fighter": c.f})
 	_check(r == 0 and c.game.mana == 7, "play Rage: pays 3 mana")
@@ -1030,6 +1033,155 @@ func _test_rotolata_roll() -> void:
 	f.get_node("Rotolata").do_roll(Vector2.RIGHT)
 	await _frames(40)
 	_check(f.global_position.x < 13 * LevelData.TILE, "a column stops the roll")
+
+# ---------- M7: Law cards ----------
+
+func _test_law_cards() -> void:
+	print("Law cards: Risarcimento, Cavillo, Obiezione, Prova, Condono, Panino")
+	var ids := CardLibrary.ids()
+	_check(CardLibrary.law_ids().size() == 11 and CardLibrary.law_ids().all(func(id): return id in ids), "the 11 Law cards are in the deck list")
+	_check("panino" in ids and not "heal" in ids, "Panino al Prosciutto replaces Heal in the deck")
+	# Risarcimento: for 10 s, health lost comes back as mana.
+	var c := await _cards(["risarcimento"])
+	var f: Fighter = c.f
+	c.deck.play(0, {"fighter": f})
+	c.game.add_mana(-5)
+	var m0: int = c.game.mana
+	f.take_damage(3)
+	_check(c.game.mana == m0 + 3, "Risarcimento: 3 damage taken = +3 mana (%d -> %d)" % [m0, c.game.mana])
+	f.get_node("Effect_risarcimento").time_left = 0.02
+	await _frames(3)
+	m0 = c.game.mana
+	f.take_damage(2)
+	_check(c.game.mana == m0, "after 10 s damage gives no mana")
+	# Cavillo: the next card costs 0, the one after costs normal.
+	c = await _cards(["cavillo", "rage", "rage"])
+	f = c.f
+	c.deck.play(0, {"fighter": f})
+	_check(c.game.mana == 10 - CardLibrary.PLACEHOLDER_COST_CAVILLO, "Cavillo costs %d" % CardLibrary.PLACEHOLDER_COST_CAVILLO)
+	var m1: int = c.game.mana
+	c.deck.play(c.deck.hand.find("rage"), {"fighter": f})
+	_check(c.game.mana == m1 and c.deck.free_cards == 0, "the next card is free")
+	c.deck.play(c.deck.hand.find("rage"), {"fighter": f})
+	_check(c.game.mana == m1 - CardLibrary.PLACEHOLDER_COST_RAGE, "the card after costs normal")
+	# Obiezione: cancels the next hit only.
+	c = await _cards(["obiezione"])
+	f = c.f
+	c.deck.play(0, {"fighter": f})
+	f.take_damage(5)
+	_check(f.health == f.max_health and f.block_hits == 0, "Obiezione cancels the next hit")
+	f.take_damage(2)
+	_check(f.health == f.max_health - 2, "the hit after lands")
+	# Prova schiacciante: the next attack that lands deals double, then back to normal.
+	c = await _cards(["prova_schiacciante"])
+	f = c.f
+	f.facing = Vector2.RIGHT
+	var e := _fake_enemy(f.global_position + Vector2(40, 0))
+	f.attack()
+	await _frames(40)
+	_check(e.damage_taken == 1, "a normal snip deals 1")
+	c.deck.play(0, {"fighter": f})
+	f.attack()
+	await _frames(40)
+	_check(e.damage_taken == 3, "Prova schiacciante: the next snip deals 2")
+	f.attack()
+	await _frames(40)
+	_check(e.damage_taken == 4 and f.next_hit_multiplier == 1, "then back to 1")
+	# Condono: +2 mana (no bad effects exist yet).
+	c = await _cards(["condono"])
+	c.game.add_mana(-6)
+	c.deck.play(0, {"fighter": c.f})
+	_check(c.game.mana == 4 - CardLibrary.PLACEHOLDER_COST_CONDONO + CardLibrary.PLACEHOLDER_CONDONO_MANA, "Condono: +2 mana (%d)" % c.game.mana)
+	# Panino al Prosciutto: refills health like Heal did.
+	c = await _cards(["panino"])
+	c.f.take_damage(6)
+	c.deck.play(0, {"fighter": c.f})
+	_check(c.f.health == c.f.max_health, "Panino refills health")
+
+func _mob_in_arena(id: String, at: Vector2, f: Fighter) -> Mob:
+	var mob := FloorView.make_mob(id)
+	mob.position = at
+	_main.add_child(mob)
+	await _frames(1)
+	mob.activate(f)
+	return mob
+
+func _test_law_enemy_cards() -> void:
+	print("Law cards on enemies: Ordine, Sentenza, Campanella, Sciopero")
+	# Ordine: drop on an enemy, it freezes 3 s. On empty floor the card stays in hand.
+	var c := await _cards(["ordine", "sentenza"])
+	var f: Fighter = c.f
+	var mob := await _mob_in_arena("goblin_judges", f.global_position + Vector2(260, 0), f)
+	var r = c.deck.play(0, {"fighter": f, "target": f.global_position + Vector2(-300, 0)})
+	_check(r == 2 and c.deck.hand[0] == "ordine" and c.game.mana == 10, "Ordine on empty floor: refused, card stays, no mana spent")
+	await _frames(30)
+	var pos0 := mob.global_position
+	var loop0 := mob.loop_t
+	r = c.deck.play(0, {"fighter": f, "target": mob.global_position + Vector2(20, 10)})
+	_check(r == 0 and mob.frozen_left > 2.9, "Ordine on an enemy: frozen 3 s")
+	await _frames(120)
+	_check(mob.global_position == pos0 and mob.loop_t == loop0, "a frozen enemy does not move or attack")
+	await _frames(70)
+	_check(mob.frozen_left == 0.0 and mob.loop_t != loop0, "it moves again after 3 s")
+	# Sentenza: refused above 30% health, kills at once under it, with a stamp.
+	r = c.deck.play(c.deck.hand.find("sentenza"), {"fighter": f, "target": mob.global_position})
+	_check(r == 2 and "sentenza" in c.deck.hand, "Sentenza on a healthy enemy: refused, card stays")
+	var beaten := [false]
+	mob.defeated.connect(func(_m): beaten[0] = true)
+	mob.health = 1
+	c.game.reset()
+	r = c.deck.play(c.deck.hand.find("sentenza"), {"fighter": f, "target": mob.global_position})
+	_check(r == 0 and beaten[0], "Sentenza on a weak enemy: it dies at once")
+	_check(_main.get_children().any(func(n): return n is VerdictStamp), "a GUILTY stamp marks the spot")
+	# Sentenza beats the Appeal Ghost's appeal.
+	c = await _cards(["sentenza"])
+	f = c.f
+	var ghost := await _mob_in_arena("appeal_ghost", f.global_position + Vector2(200, 0), f)
+	ghost.health = 1
+	var gone := [false]
+	ghost.defeated.connect(func(_m): gone[0] = true)
+	c.deck.play(0, {"fighter": f, "target": ghost.global_position})
+	_check(gone[0] and not ghost.appealed, "Sentenza: no appeal for the Appeal Ghost")
+	# Campanella: every enemy stops 3 s.
+	c = await _cards(["campanella"])
+	f = c.f
+	var a := await _mob_in_arena("goblin_judges", f.global_position + Vector2(260, 0), f)
+	var b := await _mob_in_arena("spinning_globe", f.global_position + Vector2(-260, 0), f)
+	c.deck.play(0, {"fighter": f})
+	_check(a.frozen_left > 2.9 and b.frozen_left > 2.9, "Campanella: all enemies stop 3 s")
+	# Sciopero: enemies keep moving but don't attack for 5 s.
+	c = await _cards(["sciopero"])
+	f = c.f
+	mob = await _mob_in_arena("goblin_judges", f.global_position + Vector2(300, 0), f)
+	c.deck.play(0, {"fighter": f})
+	await _frames(240)   # 4 s: a whole attack loop
+	_check(not _main.get_children().any(func(n): return n is MobShot) and f.health == f.max_health, "Sciopero: no shots, no damage for 5 s")
+	_check(mob.global_position.x < f.global_position.x + 300.0 - 10.0, "enemies on strike still walk")
+	await _frames(240)
+	_check(_main.get_children().any(func(n): return n is MobShot) or f.health < f.max_health, "after 5 s they attack again")
+
+func _test_appello() -> void:
+	print("Appello and the card UI for Law cards")
+	var c := await _cards(["appello", "rage", "ordine"])
+	var f: Fighter = c.f
+	var ui = c.ui
+	var r = c.deck.play(0, {"fighter": f, "pick": "rage"})
+	_check(r == 2 and c.game.mana == 10, "Appello with nothing played: refused")
+	c.deck.play(c.deck.hand.find("rage"), {"fighter": f})
+	_check(c.deck.played == ["rage"], "played cards go to the played pile")
+	var m0: int = c.game.mana
+	ui.activate(c.deck.hand.find("appello"))
+	_check(ui.picking and ui.pick_options() == ["rage"], "Appello opens the played-card picker")
+	ui.confirm_pick(0)
+	_check("rage" in c.deck.hand and not "appello" in c.deck.hand, "the picked card is back in hand")
+	_check(c.game.mana == m0 - CardLibrary.PLACEHOLDER_COST_APPELLO - CardLibrary.PLACEHOLDER_COST_RAGE, "Appello costs 1 + the card's cost")
+	_check(c.deck.played == ["appello"], "Rage left the played pile, Appello joined it")
+	# Enemy cards through the UI: aim, then confirm on the enemy.
+	var mob := await _mob_in_arena("goblin_judges", f.global_position + Vector2(220, 0), f)
+	ui.activate(c.deck.hand.find("ordine"))
+	_check(ui.aiming, "Ordine starts aiming")
+	ui.confirm_aim(ui.to_screen(mob.global_position))
+	_check(mob.frozen_left > 0.0 and not "ordine" in c.deck.hand, "aim + confirm on an enemy freezes it")
 
 func _test_card_art() -> void:
 	print("card art")

@@ -12,6 +12,8 @@ signal ability_added(ability_id: String)
 signal snipped(step: int, hits: int)      # step 1-2 = snip, 3 = spin cut
 signal dashed(direction: Vector2)
 signal rolled(direction: Vector2)
+signal damaged(amount: int)               # health actually lost by a hit (after armor)
+signal hit_blocked                         # Obiezione cancelled a hit
 
 const PLACEHOLDER_MAX_HEALTH := 10
 const PLACEHOLDER_MOVE_SPEED := 338.0
@@ -47,6 +49,8 @@ var facing := Vector2.RIGHT
 var dead := false
 var combo_step := 0          # last attack of the combo: 0 = none, 1-2 = snip, 3 = spin cut
 var reach_multiplier := 1.0  # attack reach (Devastazione: hits pierce farther)
+var block_hits := 0          # Obiezione: the next hits taken are cancelled
+var next_hit_multiplier := 1 # Prova schiacciante: the next attack that lands deals this many times the damage
 
 var _swing_left := 0.0
 var _combo_left := 0.0
@@ -177,8 +181,10 @@ func attack() -> void:
 	var hits := 0
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e is Node2D and e.has_method("take_damage") and _in_reach(e.global_position - global_position, spin):
-			e.take_damage(attack_damage)
+			e.take_damage(attack_damage * next_hit_multiplier)
 			hits += 1
+	if hits > 0 and next_hit_multiplier != 1:
+		next_hit_multiplier = 1
 	_spawn_trail(CutTrail.Kind.SPIN if spin else CutTrail.Kind.SNIP, global_position, global_position + facing, combo_step)
 	snipped.emit(combo_step, hits)
 
@@ -216,6 +222,12 @@ func _draw() -> void:
 			draw_line(side - _dash_dir * (RADIUS + 6), side - _dash_dir * (RADIUS + 30), INK, 2.0)
 	draw_circle(Vector2.ZERO, RADIUS, Color(1, 1, 1))
 	draw_arc(Vector2.ZERO, RADIUS, 0, TAU, 32, INK, 3.0)
+	if block_hits > 0:
+		# Obiezione: a raised hand-shield ring around the fighter.
+		draw_arc(Vector2.ZERO, RADIUS + 7, 0, TAU, 32, Color(0.85, 0.28, 0.23), 2.5)
+	if next_hit_multiplier > 1:
+		# Prova schiacciante: an orange spark on the facing tick.
+		draw_circle(facing * (RADIUS + 12), 5, Color(0.91, 0.45, 0.12))
 	if is_rolling():
 		# Rolling: a tumbling spiral inside the body.
 		var a := _roll_left * 40.0
@@ -231,9 +243,16 @@ func _draw() -> void:
 func take_damage(amount: int) -> void:
 	if dead:
 		return
+	if block_hits > 0:
+		block_hits -= 1
+		hit_blocked.emit()
+		queue_redraw()
+		return
 	var final_amount := maxi(amount - damage_reduction, 0)
 	health = maxi(health - final_amount, 0)
 	health_changed.emit(health, max_health)
+	if final_amount > 0:
+		damaged.emit(final_amount)
 	if health == 0:
 		dead = true
 		died.emit()

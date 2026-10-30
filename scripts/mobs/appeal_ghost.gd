@@ -38,7 +38,7 @@ func _on_event(e: String) -> void:
 				deg_to_rad(PLACEHOLDER_PAPER_SPREAD_DEG) * (i - 1), 8.0, 1.3)
 
 func _on_zero_health() -> void:
-	if appealed:
+	if appealed or executed:                 # Sentenza: no appeal
 		super()
 		return
 	appealed = true                          # "I appeal": fades out, comes back at half health

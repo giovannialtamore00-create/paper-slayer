@@ -65,7 +65,7 @@ func _velocity() -> Vector2:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
-	if not is_charging():
+	if not is_charging() or frozen_left > 0.0:
 		return
 	if absf(_charge_dir.x) > 0.05:
 		body.scale.x = absf(body.scale.x) * signf(_charge_dir.x)
@@ -74,7 +74,7 @@ func _physics_process(delta: float) -> void:
 	if get_slide_collision_count() > 0:      # hit a wall or furniture
 		_end_charge()
 		return
-	if not _hit_this_charge and target and not target.dead \
+	if not _hit_this_charge and not is_on_strike() and target and not target.dead \
 			and global_position.distance_to(target.global_position) <= PLACEHOLDER_HIT_RADIUS:
 		_hit_this_charge = true
 		target.take_damage(PLACEHOLDER_CHARGE_DAMAGE)

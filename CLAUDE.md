@@ -73,5 +73,13 @@
   mobs, hurts each mob once, columns/walls stop it; `Fighter.roll()`, `rotolata.gd`). Low furniture is now physics
   layer 2 (`Fighter.LAYER_LOW`); mobs collide with 1|2. Fighter API only gained: `roll()`, `is_rolling()`,
   `rolled`, `reach_multiplier`. Deck = 13 cards x2. 360 tests pass. Waiting for the author's playtest.
-- Next: M7 Law cards (icons to draw in the card template first). Open questions: boss, bubble language, hand size
-  limit, empty deck.
+- M7 done: 11 Law cards (`CardLibrary.LAW_CARDS`). Art = the icons already in main's `sketches/cards.html`, exported
+  with `exportCards(saveUrl)` (needs a small local POST server writing `assets/cards/<id>.png`). Risarcimento (10 s,
+  health lost -> mana), Cavillo (next card 0 mana, `deck.free_cards`), Obiezione (`fighter.block_hits`), Appello
+  (picker over `deck.played`, cost 1 + that card), Ordine / Sentenza (target "enemy": drag/aim onto an enemy; Sentenza
+  only at <= 30% health, GUILTY stamp, no appeal), Prova schiacciante (`fighter.next_hit_multiplier`), Condono (+2 mana;
+  no bad effects exist yet), Panino (replaces Heal in the deck), Campanella / Sciopero (`Mob.freeze()`, `Mob.strike()`,
+  also on mini-busts). Fighter API only gained: `damaged`, `hit_blocked`, `block_hits`, `next_hit_multiplier`.
+  F5 / `--showcase-law` puts them in hand. Deck = 23 cards x2. 404 tests pass. Waiting for the author's playtest.
+- Next: M8 hammer + paper balls (PAUSE: changes the fighter's attack). Open questions: boss, bubble language, hand
+  size limit, empty deck.

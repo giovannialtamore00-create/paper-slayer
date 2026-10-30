@@ -21,6 +21,8 @@ var deck: Deck
 var fighter: Fighter
 var selected := 0
 var aiming := false          # a map card is waiting for its spot
+var picking := false         # Appello is waiting for a played card
+var pick_index := 0
 var aim_pos := Vector2.ZERO
 var _press_index := -1
 var _press_pos := Vector2.ZERO
@@ -47,8 +49,34 @@ func activate(i: int) -> void:
 	if CardLibrary.needs_target(deck.hand[i]):
 		aiming = true
 		aim_pos = to_screen(fighter.global_position)
+	elif CardLibrary.target_kind(deck.hand[i]) == "played":
+		if deck.played.is_empty():
+			_refuse(i, "No card played yet")
+		else:
+			picking = true
+			pick_index = pick_options().size() - 1     # start on the most recent
 	else:
 		try_play(i, {})
+
+## Appello: the played cards to choose from (one of each, oldest first).
+func pick_options() -> Array:
+	var out := []
+	for id in deck.played:
+		if id in out:
+			out.erase(id)
+		out.append(id)
+	return out
+
+func confirm_pick(k: int) -> Deck.PlayResult:
+	picking = false
+	var options := pick_options()
+	if k < 0 or k >= options.size():
+		return Deck.PlayResult.INVALID
+	return try_play(selected, {"pick": options[k]})
+
+func _refuse(i: int, text: String) -> void:
+	_messages.append({"text": text, "pos": card_rect(i).position + Vector2(0, -10), "t": 1.4})
+	_shake[i] = 0.35
 
 func confirm_aim(pos: Vector2) -> Deck.PlayResult:
 	aiming = false
@@ -56,11 +84,13 @@ func confirm_aim(pos: Vector2) -> Deck.PlayResult:
 
 func try_play(i: int, ctx: Dictionary) -> Deck.PlayResult:
 	ctx["fighter"] = fighter
-	var rect := card_rect(i)
 	var res := deck.play(i, ctx)
 	if res == Deck.PlayResult.NOT_ENOUGH_MANA:
-		_messages.append({"text": "Not enough mana", "pos": rect.position + Vector2(0, -10), "t": 1.2})
-		_shake[i] = 0.35
+		_refuse(i, "Not enough mana")
+	elif res == Deck.PlayResult.INVALID and i < deck.hand.size() and ctx.has("deck"):
+		var why := CardLibrary.refusal(deck.hand[i], ctx)
+		if why != "":
+			_refuse(i, why)
 	selected = clampi(selected, 0, maxi(deck.hand.size() - 1, 0))
 	queue_redraw()
 	return res
@@ -94,6 +124,16 @@ func _process(delta: float) -> void:
 			confirm_aim(aim_pos)
 		elif Input.is_action_just_pressed("cards_cancel"):
 			aiming = false
+	elif picking:
+		var n := pick_options().size()
+		if Input.is_action_just_pressed("cards_left"):
+			pick_index = posmod(pick_index - 1, n)
+		if Input.is_action_just_pressed("cards_right"):
+			pick_index = posmod(pick_index + 1, n)
+		if Input.is_action_just_pressed("cards_play"):
+			confirm_pick(pick_index)
+		elif Input.is_action_just_pressed("cards_cancel"):
+			picking = false
 	elif not deck.hand.is_empty():
 		if Input.is_action_just_pressed("cards_left"):
 			selected = posmod(selected - 1, deck.hand.size())
@@ -114,6 +154,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				aiming = false
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_mouse_pos = event.position
+		if event.pressed and picking:
+			confirm_pick(pick_at(event.position))   # a click outside the played cards cancels
+			return
 		if event.pressed:
 			var idx := card_at(event.position)
 			if aiming and idx == -1:
@@ -135,6 +178,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_dragging = false
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		aiming = false
+		picking = false
 
 # ---------- layout ----------
 
@@ -158,6 +202,22 @@ func card_rect(i: int) -> Rect2:
 		y -= SELECT_RAISE
 	return Rect2(Vector2(x, y), CARD_SIZE)
 
+## Appello picker: the played cards in a row above the hand.
+func pick_rect(k: int) -> Rect2:
+	var n := pick_options().size()
+	var sz := CARD_SIZE * 0.8
+	var gap := minf(GAP, (screen_size().x - 120.0 - n * sz.x) / maxf(n - 1, 1))
+	var total := n * sz.x + maxi(n - 1, 0) * gap
+	var x := (screen_size().x - total) / 2.0 + k * (sz.x + gap)
+	var y := hand_top() - sz.y - 40.0 - (12.0 if k == pick_index else 0.0)
+	return Rect2(Vector2(x, y), sz)
+
+func pick_at(p: Vector2) -> int:
+	for k in range(pick_options().size() - 1, -1, -1):
+		if pick_rect(k).has_point(p):
+			return k
+	return -1
+
 ## Topmost card under a point, or -1.
 func card_at(p: Vector2) -> int:
 	for i in range(deck.hand.size() - 1, -1, -1):
@@ -180,10 +240,32 @@ func _draw() -> void:
 		_draw_card_at(selected)
 	if aiming or _dragging:
 		var p := aim_pos if aiming else clamp_to_arena(_mouse_pos)
+		var k := selected if aiming else _press_index
+		var aim_id: String = deck.hand[k] if k >= 0 and k < deck.hand.size() else "anatrasportele"
 		draw_dashes(to_screen(fighter.global_position), p)
-		_draw_icon("anatrasportele", p, 0.7)
-		draw_arc(p, 30, 0, TAU, 32, INK, 2.0)
-		draw_string(_font, p + Vector2(-90, -42), "A / click: teleport here", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+		if CardLibrary.target_kind(aim_id) == "enemy":
+			# crosshair; a ring on the enemy it would hit
+			draw_arc(p, 22, 0, TAU, 32, RED, 2.5)
+			draw_line(p + Vector2(-32, 0), p + Vector2(32, 0), RED, 2.0)
+			draw_line(p + Vector2(0, -32), p + Vector2(0, 32), RED, 2.0)
+			var e := CardLibrary.enemy_at(fighter, to_world(p), aim_id)
+			if e:
+				draw_arc(to_screen(e.global_position), 34, 0, TAU, 32, Color(0.95, 0.6, 0.1), 3.0)
+			draw_string(_font, p + Vector2(-90, -42), "A / click: %s" % CardLibrary.card(aim_id).name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+		else:
+			_draw_icon("anatrasportele", p, 0.7)
+			draw_arc(p, 30, 0, TAU, 32, INK, 2.0)
+			draw_string(_font, p + Vector2(-90, -42), "A / click: teleport here", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+	if picking:
+		var options := pick_options()
+		var top := pick_rect(0).position.y
+		draw_string(_font, Vector2(0, top - 14), "Appello: bring back a played card (A / click), B cancels",
+			HORIZONTAL_ALIGNMENT_CENTER, sw.x, 18, INK)
+		for k in options.size():
+			if k != pick_index:
+				_draw_card(pick_rect(k), options[k], false)
+		if pick_index < options.size():
+			_draw_card(pick_rect(pick_index), options[pick_index], true)
 	for m in _messages:
 		draw_string(_font, m.pos, m.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(RED, clampf(m.t, 0, 1)))
 
@@ -214,7 +296,9 @@ func _draw_card_at(i: int) -> void:
 
 func _draw_card(rect: Rect2, id: String, is_selected: bool) -> void:
 	var data := CardLibrary.card(id)
-	var affordable := Game.can_pay(data.cost)
+	var free := deck.free_cards > 0                    # Cavillo: next card costs 0
+	var shown_cost: int = 0 if free else data.cost
+	var affordable := free or Game.can_pay(data.cost)
 	draw_texture_rect(_art(id), Rect2(rect.position + Vector2(4, 5), rect.size), false, Color(0, 0, 0, 0.18))
 	# the card art (frame A + icon, no text) is 240x340 units; everything on top is placed in those units
 	var s := rect.size.x / ART_SIZE.x
@@ -227,7 +311,7 @@ func _draw_card(rect: Rect2, id: String, is_selected: bool) -> void:
 	var cc := rect.position + Vector2(40, 44) * s
 	if not affordable:
 		draw_circle(cc, 23 * s, Color(0.6, 0.6, 0.6, 0.85))
-	_draw_bold(str(data.cost), cc + Vector2(-20, 9) * s, 40 * s, int(26 * s), Color.WHITE, Color(0.17, 0.29, 0.54))
+	_draw_bold(str(shown_cost), cc + Vector2(-20, 9) * s, 40 * s, int(26 * s), Color.WHITE, Color(0.17, 0.29, 0.54))
 	# name on the ribbon
 	var name_w := 150.0 * s
 	var name_size := int(21 * s)

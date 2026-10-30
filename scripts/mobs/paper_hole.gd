@@ -35,7 +35,7 @@ func can_be_hit() -> bool:
 	return not active or (loop_t >= SHOWN_FROM and loop_t < SHOWN_UNTIL)
 
 func is_sucking() -> bool:
-	return active and loop_t >= SUCK_FROM and loop_t < SUCK_UNTIL
+	return active and frozen_left <= 0.0 and not is_on_strike() and loop_t >= SUCK_FROM and loop_t < SUCK_UNTIL
 
 func _velocity() -> Vector2:
 	var to := target.global_position - global_position

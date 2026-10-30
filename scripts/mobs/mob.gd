@@ -27,6 +27,9 @@ var active := false
 var room_id := ""
 var target: Fighter
 var loop_t := 0.0
+var frozen_left := 0.0                   # s (Ordine, Campanella)
+var strike_left := 0.0                   # s (Sciopero)
+var executed := false                    # killed by Sentenza
 
 var body: Node2D                         # mirrored holder of the sprite
 var sprite: Sprite2D
@@ -79,8 +82,31 @@ func activate(fighter: Fighter) -> void:
 	active = true
 	loop_t = 0.0
 
+## Ordine / Campanella: stands still, its attack loop paused, for `seconds`.
+func freeze(seconds: float) -> void:
+	frozen_left = maxf(frozen_left, seconds)
+
+## Sciopero: keeps moving but does not attack (no attack events, no bubbles) for `seconds`.
+func strike(seconds: float) -> void:
+	strike_left = maxf(strike_left, seconds)
+
+func is_on_strike() -> bool:
+	return strike_left > 0.0
+
+## Sentenza: dies at once, no second chance (the Appeal Ghost does not appeal).
+func execute() -> void:
+	executed = true
+	health = 0
+	_on_zero_health()
+
 func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
+	strike_left = maxf(strike_left - delta, 0.0)
+	body.modulate = Color(0.55, 0.78, 1.0) if frozen_left > 0.0 else (Color(0.72, 0.72, 0.72) if strike_left > 0.0 else Color.WHITE)
+	if frozen_left > 0.0:
+		frozen_left = maxf(frozen_left - delta, 0.0)
+		velocity = Vector2.ZERO
+		return
 	if not active:
 		loop_t += delta
 		if loop_t >= idle_range.y:
@@ -93,9 +119,9 @@ func _physics_process(delta: float) -> void:
 		loop_t -= LOOP
 		before = -0.001
 	for e in events:
-		if before < events[e] and loop_t >= events[e]:
+		if before < events[e] and loop_t >= events[e] and not is_on_strike():
 			_on_event(e)
-	if bubble_at >= 0.0 and before < bubble_at and loop_t >= bubble_at and bubble_text != "":
+	if not is_on_strike() and bubble_at >= 0.0 and before < bubble_at and loop_t >= bubble_at and bubble_text != "":
 		bubble.say(bubble_text)
 	velocity = _velocity() if target and not target.dead else Vector2.ZERO
 	move_and_slide()

@@ -13,6 +13,8 @@ const ANCHOR := Vector2(27, 93)            # feet in the baked still (meta.json)
 var target: Fighter
 var _life := PLACEHOLDER_LIFETIME
 var _t := 0.0
+var frozen_left := 0.0
+var strike_left := 0.0
 var sprite: Sprite2D
 
 func _init() -> void:
@@ -40,9 +42,21 @@ func _ready() -> void:
 func take_damage(_amount: int) -> void:
 	queue_free()
 
+## Ordine / Campanella: stands still. Sciopero: runs around but does not hurt.
+func freeze(seconds: float) -> void:
+	frozen_left = maxf(frozen_left, seconds)
+
+func strike(seconds: float) -> void:
+	strike_left = maxf(strike_left, seconds)
+
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_life -= delta
+	strike_left = maxf(strike_left - delta, 0.0)
+	modulate = Color(0.55, 0.78, 1.0) if frozen_left > 0.0 else (Color(0.72, 0.72, 0.72) if strike_left > 0.0 else Color.WHITE)
+	if frozen_left > 0.0:
+		frozen_left = maxf(frozen_left - delta, 0.0)
+		return
 	sprite.position.y = -absf(sin(_t * 16.0)) * 3.0      # quick little running bob
 	if _life <= 0.0 or target == null or target.dead:
 		queue_free()
@@ -50,7 +64,7 @@ func _physics_process(delta: float) -> void:
 	var to := target.global_position - global_position
 	if absf(to.x) > 2.0:
 		sprite.scale.x = absf(sprite.scale.x) * signf(to.x)
-	if to.length() <= TOUCH_RADIUS:
+	if to.length() <= TOUCH_RADIUS and strike_left <= 0.0:
 		target.take_damage(PLACEHOLDER_DAMAGE)
 		target.knockback(to.normalized() * PLACEHOLDER_PUSH)
 		queue_free()

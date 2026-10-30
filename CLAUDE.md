@@ -35,7 +35,7 @@
 - M2 dungeon layout done (`scripts/level/`, main scene `scenes/level_1.tscn`; old `main.tscn` = card test arena).
   Floors in `level_data.gd` (tiles of 48 px): Ground = hall + Great Auditorium + stairs up; Law = Courtroom, Law Library,
   Archive (L), Moot Court (octagon); History = Museum Hall, Map Room (cross), Crypt, Statue Gallery (U). Corridor spine,
-  stairs at the ends. Camera follows the fighter (zoom 0.9), centred in the screen space above the card hand. Ballpoint pen look, mostly blank paper, paper continues past the map edges. Fighter speed 338. Card aim converts
+  stairs at the ends. Camera follows the fighter (zoom 0.78), centred in the screen space above the card hand. Ballpoint pen look, mostly blank paper, paper continues past the map edges. Fighter speed 338. Card aim converts
   screen to map. 119 tests pass (real walk through all 9 rooms and stairs). Waiting for the author's playtest.
 - Known: Anatrasportele can teleport the fighter into a wall or obstacle (stuck).
 - Next: M3 fighter snip attack + dash. Open questions: boss, bubble language, hand size limit, empty deck.

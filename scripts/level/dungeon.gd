@@ -5,7 +5,7 @@ class_name Dungeon
 
 signal floor_changed(index: int, floor_name: String)
 
-const PLACEHOLDER_CAMERA_ZOOM := 0.9
+const PLACEHOLDER_CAMERA_ZOOM := 0.78   # 0.9 zoomed out 13%
 const PLACEHOLDER_STAIRS_COOLDOWN := 0.5   # seconds after arriving before stairs work again
 @export var fighter_path: NodePath = ^"../Fighter"
 

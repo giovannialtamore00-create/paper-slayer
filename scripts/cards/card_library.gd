@@ -31,17 +31,36 @@ const CARDS := {
 	"anatrasportele": {"name": "Anatrasportele", "cost": PLACEHOLDER_COST_ANATRASPORTELE, "text": "Drag onto the map: the fighter teleports there", "text_color": INK, "target": "map"},
 }
 
+## Author's cards (PAPER_SLAYER_CARDS.md). Shown in the UI only: no effect yet, not in the deck.
+const PLACEHOLDER_COST_MUDINO := 4
+const PLACEHOLDER_COST_DEVASTAZIONE := 5
+const PLACEHOLDER_COST_RILASSAMENTO := 3
+const PLACEHOLDER_COST_PIOGGIA_GRAFFETTE := 6
+const PLACEHOLDER_COST_ROTOLATA := 2
+
+const NEW_CARDS := {
+	"mudino": {"name": "Mudino", "cost": PLACEHOLDER_COST_MUDINO, "text": "Summons a pet that follows the fighter", "text_color": INK, "target": "none"},
+	"devastazione": {"name": "Devastazione", "cost": PLACEHOLDER_COST_DEVASTAZIONE, "text": "15 s: hits pierce the area and cost no mana", "text_color": INK, "target": "none"},
+	"rilassamento": {"name": "Rilassamento", "cost": PLACEHOLDER_COST_RILASSAMENTO, "text": "Fighter standing still: +1 mana per second", "text_color": INK, "target": "none"},
+	"pioggia_graffette": {"name": "Pioggia graffette", "cost": PLACEHOLDER_COST_PIOGGIA_GRAFFETTE, "text": "Paper clips impale all enemies: 100 damage each", "text_color": INK, "target": "none"},
+	"rotolata": {"name": "Rotolata", "cost": PLACEHOLDER_COST_ROTOLATA, "text": "Fighter can roll: dash under obstacles, hurts enemies", "text_color": INK, "target": "none"},
+}
+
+## The cards that go in the deck (the 8 test cards).
 static func ids() -> Array:
 	return CARDS.keys()
 
+static func new_ids() -> Array:
+	return NEW_CARDS.keys()
+
 static func card(id: String) -> Dictionary:
-	return CARDS[id]
+	return CARDS[id] if CARDS.has(id) else NEW_CARDS[id]
 
 static func cost(id: String) -> int:
-	return CARDS[id].cost
+	return card(id).cost
 
 static func needs_target(id: String) -> bool:
-	return CARDS[id].target == "map"
+	return card(id).target == "map"
 
 ## Applies a card's effect. ctx: {fighter: Fighter, deck: Deck, target: Vector2 (map cards only)}
 static func apply(id: String, ctx: Dictionary) -> void:

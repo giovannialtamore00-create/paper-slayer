@@ -38,6 +38,7 @@ func _run() -> void:
 	await _test_history_attacks()
 	await _test_room_locks()
 	await _test_death_respawn()
+	_test_card_art()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -912,3 +913,9 @@ func _test_level_camera_above_cards() -> void:
 	await _frames(30)
 	var bottom_wall: Vector2 = ui.to_screen(Vector2(0, 36 * LevelData.TILE))
 	_check(bottom_wall.y <= free_h + 1.0, "bottom wall of the floor shows above the cards (y=%.0f)" % bottom_wall.y)
+
+func _test_card_art() -> void:
+	print("card art")
+	for id in CardLibrary.ids():
+		var tex = load("res://assets/cards/%s.png" % id)
+		_check(tex is Texture2D, "card art loads: " + id)

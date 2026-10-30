@@ -61,4 +61,8 @@
   tanky, summons 2 mini-busts, max 4, one hit kills one, they vanish with it; `mini_bust.gd`, not in the room's mob list).
   History rooms 3/3/3/4 mobs; auditorium now needs Law AND History cleared. 320 tests pass. Web build: port 5323
   (`level1-web` in main's launch.json). Waiting for the author's playtest.
+- Card UI (branch `card-ui`): chosen frame A + default icons saved in `sketches/card-template.html` (heal 3, rage 5, shield 3, greed 3, sword 1, boots 3, palla 1, anatrasp 1); `sketches/cards-ui.html` keeps all variants. In the game: `assets/cards/<id>.png` (art, no text; re-export with `exportCards(url)` in the template page) drawn by `card_hand_ui.gd`, which adds cost number, name and description. 58 headless tests pass. Waiting for the author's playtest. Open: handwriting font file for in-game text (default font now); text is small at 130 px card width.
+- Branch `card-ui-new-cards`: 5 new cards (Mudino, Devastazione, Rilassamento, Pioggia graffette, Rotolata) have art + UI only (`CardLibrary.NEW_CARDS`, no effect, not in the deck; F4 or `--showcase` puts them in hand). Card layout: wide short picture, bigger description text (21). Rule: no eyes in icons; concepts use the chunky stickman. Next: build their effects (see `PAPER_SLAYER_CARDS.md` on main); old cards Rage/Greed/Anatrasportele icons still have eyes (author to decide).
+- Branch `level-1` now also holds `card-ui` + `card-ui-new-cards` (merged 2026-10-30): one build with fighter, all mobs
+  and the new card UI.
 - Next: boss (not designed). Open questions: boss, bubble language, hand size limit, empty deck.

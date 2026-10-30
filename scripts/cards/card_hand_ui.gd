@@ -5,7 +5,8 @@ class_name CardHandUI
 ## A confirms, B cancels. Mouse: click a card to play it, drag a map card onto the map.
 ## Mana is only checked when the card activates (deck.play), so it can fail after aiming.
 
-const CARD_SIZE := Vector2(130, 180)
+const CARD_SIZE := Vector2(130, 184)   # same ratio as the card art
+const ART_SIZE := Vector2(240, 340)    # units the card art was drawn in (assets/cards/*.png)
 const GAP := 10.0
 const BOTTOM_MARGIN := 10.0
 const SELECT_RAISE := 22.0
@@ -28,6 +29,7 @@ var _mouse_pos := Vector2.ZERO
 var _messages: Array = []    # {text, pos, t}
 var _shake := {}             # card index -> seconds left
 var _font: Font = ThemeDB.fallback_font
+var _art_cache := {}         # card id -> texture
 
 func setup(d: Deck, f: Fighter) -> void:
 	deck = d
@@ -213,25 +215,40 @@ func _draw_card_at(i: int) -> void:
 func _draw_card(rect: Rect2, id: String, is_selected: bool) -> void:
 	var data := CardLibrary.card(id)
 	var affordable := Game.can_pay(data.cost)
-	draw_rect(Rect2(rect.position + Vector2(4, 5), rect.size), Color(0, 0, 0, 0.18))
-	draw_rect(rect, Color(1, 0.99, 0.95))
-	draw_rect(rect, INK, false, 5.0 if is_selected else 2.5)
+	draw_texture_rect(_art(id), Rect2(rect.position + Vector2(4, 5), rect.size), false, Color(0, 0, 0, 0.18))
+	# the card art (frame A + icon, no text) is 240x340 units; everything on top is placed in those units
+	var s := rect.size.x / ART_SIZE.x
+	draw_texture_rect(_art(id), rect, false, Color.WHITE if affordable else Color(0.72, 0.72, 0.72))
+	if is_selected:
+		draw_rect(rect.grow(2), INK, false, 3.0)
 	if aiming and is_selected:
 		draw_rect(rect.grow(4), Color(0.95, 0.6, 0.1), false, 3.0)
-	# cost
-	var cc := rect.position + Vector2(18, 18)
-	draw_circle(cc, 14, Color(0.25, 0.45, 0.95) if affordable else Color(0.6, 0.6, 0.6))
-	draw_string(_font, cc + Vector2(-14, 7), str(data.cost), HORIZONTAL_ALIGNMENT_CENTER, 28, 20, Color.WHITE)
-	# name
-	var name_w := rect.size.x - 38
-	var name_size := 14
-	while name_size > 9 and _font.get_string_size(data.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > name_w:
+	# cost: the badge is in the art, grey it out when unaffordable, then the number
+	var cc := rect.position + Vector2(40, 44) * s
+	if not affordable:
+		draw_circle(cc, 23 * s, Color(0.6, 0.6, 0.6, 0.85))
+	_draw_bold(str(data.cost), cc + Vector2(-20, 9) * s, 40 * s, int(26 * s), Color.WHITE, Color(0.17, 0.29, 0.54))
+	# name on the ribbon
+	var name_w := 150.0 * s
+	var name_size := int(21 * s)
+	while name_size > 8 and _font.get_string_size(data.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > name_w:
 		name_size -= 1
-	draw_string(_font, rect.position + Vector2(34, 24), data.name, HORIZONTAL_ALIGNMENT_CENTER, name_w, name_size, data.text_color)
-	# icon
-	_draw_icon(id, rect.position + Vector2(rect.size.x / 2, 78), 1.0)
-	# text
-	draw_multiline_string(_font, rect.position + Vector2(8, 132), data.text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 16, 13, 3, data.text_color)
+	_draw_bold(data.name, rect.position + Vector2(45, 166) * s, name_w, name_size, INK)
+	# description in the text box
+	var text_pos := rect.position + Vector2(42, 202) * s
+	draw_multiline_string_outline(_font, text_pos, data.text, HORIZONTAL_ALIGNMENT_LEFT, 158.0 * s, int(21 * s), 5, 1, INK)
+	draw_multiline_string(_font, text_pos, data.text, HORIZONTAL_ALIGNMENT_LEFT, 158.0 * s, int(21 * s), 5, INK)
+
+## Text with a thin outline of its own colour = looks bold. Outline colour defaults to the text colour.
+func _draw_bold(text: String, pos: Vector2, width: float, size: int, color: Color, outline := Color(0, 0, 0, 0)) -> void:
+	var oc := outline if outline.a > 0.0 else color
+	draw_string_outline(_font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, width, size, 3, oc)
+	draw_string(_font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, width, size, color)
+
+func _art(id: String) -> Texture2D:
+	if not _art_cache.has(id):
+		_art_cache[id] = load("res://assets/cards/%s.png" % id)
+	return _art_cache[id]
 
 func _draw_icon(id: String, c: Vector2, s: float) -> void:
 	match id:

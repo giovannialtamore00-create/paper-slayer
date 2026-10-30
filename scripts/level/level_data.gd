@@ -4,6 +4,8 @@ class_name LevelData
 ## A floor = rooms + corridors (walkable rects), obstacles inside rooms (solid), stairs (walk on = change floor).
 ## Room "cuts" are rects removed from the room rect, to give it its shape (L, cross, U, octagon...).
 ## Obstacle kinds (drawn by FloorView): desk, bench, shelf, cabinet, column, pit, table, pedestal, tomb.
+## Room "mobs": [mob id, tile]. Walking into a room with mobs locks its doorways until they are all beaten.
+## Room "unlock_when_cleared": [floor indexes]: doorways stay locked until every mob room on them is cleared.
 
 const TILE := 48
 
@@ -21,7 +23,8 @@ const FLOORS := [
 					["column", Rect2i(10, 13, 1, 1)], ["column", Rect2i(45, 13, 1, 1)],
 					["bench", Rect2i(9, 17, 13, 1)], ["bench", Rect2i(34, 17, 13, 1)],
 					["bench", Rect2i(9, 20, 13, 1)], ["bench", Rect2i(34, 20, 13, 1)],
-				]},
+				],
+				"unlock_when_cleared": [1]},                                          # opens once every Law room is cleared
 		],
 		"corridors": [Rect2i(10, 24, 36, 6), Rect2i(26, 23, 4, 1), Rect2i(46, 25, 3, 4)],
 		"stairs": [{"rect": Rect2i(46, 25, 3, 4), "dir": "up", "to": 1, "arrive": Vector2i(6, 18)}],
@@ -37,7 +40,8 @@ const FLOORS := [
 					["desk", Rect2i(12, 2, 8, 2)],                                    # judge's bench
 					["bench", Rect2i(7, 6, 6, 1)], ["bench", Rect2i(7, 9, 6, 1)], ["bench", Rect2i(7, 12, 6, 1)],
 					["bench", Rect2i(19, 6, 6, 1)], ["bench", Rect2i(19, 9, 6, 1)], ["bench", Rect2i(19, 12, 6, 1)],
-				]},
+				],
+				"mobs": [["goblin_judges", Vector2i(16, 6)], ["goblin_judges", Vector2i(9, 7)], ["goblin_judges", Vector2i(22, 7)]]},
 			{"id": "law_library", "name": "Law Library", "rect": Rect2i(30, 1, 22, 14),
 				"cuts": [],
 				"obstacles": [
@@ -46,7 +50,8 @@ const FLOORS := [
 					["shelf", Rect2i(44, 3, 1, 4)], ["shelf", Rect2i(44, 9, 1, 4)],
 					["shelf", Rect2i(47, 3, 1, 4)], ["shelf", Rect2i(47, 9, 1, 4)],
 					["table", Rect2i(39, 4, 3, 2)],
-				]},
+				],
+				"mobs": [["floating_gavel", Vector2i(40, 8)], ["floating_gavel", Vector2i(50, 4)], ["paper_hole", Vector2i(34, 8)]]},
 			{"id": "law_archive", "name": "Archive", "rect": Rect2i(5, 21, 22, 14),
 				"cuts": [Rect2i(17, 27, 10, 8)],                                     # L shape
 				"obstacles": [
@@ -54,7 +59,8 @@ const FLOORS := [
 					["cabinet", Rect2i(8, 29, 1, 3)], ["cabinet", Rect2i(13, 31, 3, 1)],
 					["cabinet", Rect2i(20, 23, 3, 1)], ["cabinet", Rect2i(23, 25, 1, 2)],
 					["cabinet", Rect2i(12, 28, 2, 1)],
-				]},
+				],
+				"mobs": [["appeal_ghost", Vector2i(8, 26)], ["appeal_ghost", Vector2i(19, 25)], ["paper_hole", Vector2i(12, 32)]]},
 			{"id": "law_moot", "name": "Moot Court", "rect": Rect2i(30, 21, 22, 14),
 				"cuts": [Rect2i(30, 21, 4, 3), Rect2i(48, 21, 4, 3), Rect2i(30, 32, 4, 3), Rect2i(48, 32, 4, 3)],
 				"obstacles": [
@@ -62,7 +68,9 @@ const FLOORS := [
 					["column", Rect2i(36, 24, 1, 1)], ["column", Rect2i(45, 24, 1, 1)],
 					["column", Rect2i(34, 28, 1, 1)], ["column", Rect2i(47, 28, 1, 1)],
 					["column", Rect2i(36, 32, 1, 1)], ["column", Rect2i(45, 32, 1, 1)],
-				]},
+				],
+				"mobs": [["goblin_judges", Vector2i(35, 30)], ["floating_gavel", Vector2i(41, 31)],
+					["paper_hole", Vector2i(46, 26)], ["appeal_ghost", Vector2i(48, 31)]]},
 		],
 		"corridors": [Rect2i(2, 16, 52, 4), Rect2i(14, 15, 4, 1), Rect2i(39, 15, 4, 1),
 			Rect2i(14, 20, 4, 1), Rect2i(39, 20, 4, 1)],

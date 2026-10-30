@@ -31,6 +31,11 @@ func _run() -> void:
 	await _test_level_card_teleport()
 	await _test_level_camera_above_cards()
 	await _test_level_dummies()
+	_test_mob_art()
+	_test_mob_spawns()
+	await _test_mob_attacks()
+	await _test_room_locks()
+	await _test_death_respawn()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -481,6 +486,7 @@ func _test_level_walkthrough() -> void:
 	var d := await _load_level()
 	var visited := {}
 	_check(d.floor_index == 0 and FloorView.tile_at(d.fighter.global_position) == LevelData.FLOORS[0].start, "starts in the ground floor hall")
+	_clear_all_rooms(d)   # layout walk only: no locks, no mobs (fights are tested apart)
 	_check(d.camera != null and d.camera.is_current(), "camera follows the fighter")
 	var route := [[0, "up"], [1, "up"], [2, "down"], [1, "down"]]
 	for step in route:
@@ -502,6 +508,222 @@ func _test_level_walkthrough() -> void:
 		all_rooms += fl.rooms.size()
 	_check(visited.size() == all_rooms, "visited all %d rooms (%d)" % [all_rooms, visited.size()])
 	_check(d.floor_index == 0, "back on the ground floor")
+
+## Marks every mob room cleared and rebuilds the current floor (doors open, no mobs).
+func _clear_all_rooms(d: Dungeon) -> void:
+	for fl in LevelData.FLOORS:
+		for r in fl.rooms:
+			if r.has("mobs"):
+				d.cleared[r.id] = true
+	d.go_to_floor(d.floor_index, FloorView.tile_at(d.fighter.global_position))
+
+# ---------- M4: Law mobs, door locks, auditorium ----------
+
+const MOB_IDS := ["goblin_judges", "floating_gavel", "paper_hole", "appeal_ghost"]
+const FIGHT_FRAME_CAP := 2400   # cap per room fight
+
+func _test_mob_art() -> void:
+	print("mob art (baked sketches)")
+	for id in MOB_IDS:
+		var meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/mobs/%s/meta.json" % id))
+		_check(meta != null and int(meta.frames) == 48 and int(meta.fps) == 12, "%s: 48 frames at 12 fps" % id)
+		var ok := true
+		for i in 48:
+			ok = ok and load("res://assets/mobs/%s/frame_%02d.png" % [id, i]) is Texture2D
+		_check(ok, "%s: every frame loads" % id)
+	for id in ["objection_shot", "legal_paper"]:
+		_check(load("res://assets/mobs/%s/frame_00.png" % id) is Texture2D, "%s sprite loads" % id)
+
+func _test_mob_spawns() -> void:
+	print("Law floor mobs and doorways")
+	var law: Dictionary = LevelData.FLOORS[1]
+	var v := _floor_view(1)
+	var counts := []
+	for r in law.rooms:
+		counts.append(r.mobs.size())
+		var ok := true
+		for m in r.mobs:
+			ok = ok and v.walkable.has(m[1]) and v.room_of.get(m[1], "") == r.id
+		_check(ok, "%s mobs stand on free tiles inside the room" % r.name)
+		_check(v.doorway_tiles(r.id).size() == 4, "%s has one 4-tile doorway" % r.name)
+	_check(counts == [3, 3, 3, 4], "mobs per Law room: 3, 3, 3, 4 (%s)" % [counts])
+	var kinds := {}
+	for r in law.rooms:
+		for m in r.mobs:
+			kinds[m[0]] = true
+	_check(kinds.size() == 4, "all 4 Law mob kinds placed")
+	_check(v.living_mobs("law_courtroom").size() == 3, "Courtroom spawns 3 Goblin Judges")
+	v.free()
+	var cleared := {"law_courtroom": true}
+	var v2 := FloorView.new()
+	v2.build(law, cleared)
+	_check(v2.living_mobs("law_courtroom").is_empty() and v2.living_mobs("law_library").size() == 3, "cleared rooms spawn no mobs")
+	v2.free()
+	var g := _floor_view(0)
+	_check(g.doorway_tiles("auditorium").size() == 4, "auditorium has one 4-tile doorway")
+	g.free()
+
+## Law floor corridor, one mob placed `gap` tiles left of the fighter, activated. Returns [dungeon, mob].
+func _mob_duel(id: String, gap: int) -> Array:
+	var d := await _load_level()
+	_clear_all_rooms(d)
+	d.go_to_floor(1, Vector2i(26, 18))
+	await _frames(2)
+	var mob := FloorView.make_mob(id)
+	mob.position = FloorView.tile_center(Vector2i(26 - gap, 18))
+	d.view.add_child(mob)
+	await _frames(1)
+	mob.activate(d.fighter)
+	return [d, mob]
+
+func _test_mob_attacks() -> void:
+	print("mob attacks (sketch timing)")
+	# Goblin Judges: OBJECTION! word hits and pushes the fighter away.
+	var duel := await _mob_duel("goblin_judges", 5)
+	var d: Dungeon = duel[0]
+	var mob: Mob = duel[1]
+	var f := d.fighter
+	var x0 := f.global_position.x
+	await _frames(84)   # 1.4 s: the word is out
+	_check(mob.bubble.is_showing() and mob.bubble.text == "OBJECTION!", "Goblin Judges shout OBJECTION!")
+	_check(d.view.get_children().any(func(n): return n is MobShot), "Goblin Judges fire the word")
+	await _frames(60)
+	_check(f.health == f.max_health - GoblinJudges.PLACEHOLDER_SHOT_DAMAGE, "the word hurts (%d)" % f.health)
+	_check(f.global_position.x > x0 + 20.0, "the word pushes the fighter back (%.0f px)" % (f.global_position.x - x0))
+	# Floating Gavel: flies over, slams, ring hurts.
+	duel = await _mob_duel("floating_gavel", 2)
+	d = duel[0]
+	mob = duel[1]
+	f = d.fighter
+	await _frames(98)   # 1.63 s: winding up over the fighter
+	_check(f.health == f.max_health, "no damage before the slam")
+	_check(mob.global_position.distance_to(f.global_position) < FloatingGavel.PLACEHOLDER_SLAM_RADIUS, "Gavel hovers over the fighter")
+	await _frames(10)
+	_check(f.health == f.max_health - FloatingGavel.PLACEHOLDER_SLAM_DAMAGE, "the slam hurts (%d)" % f.health)
+	await _frames(4)
+	_check(mob.bubble.text == "ORDER!" and mob.bubble.is_showing(), "Gavel shouts ORDER!")
+	# Dashing away during the wind-up dodges the slam.
+	duel = await _mob_duel("floating_gavel", 2)
+	d = duel[0]
+	f = d.fighter
+	await _frames(84)   # 1.4 s: winding up
+	f.dash(Vector2.RIGHT)
+	await _frames(30)
+	_check(f.health == f.max_health, "a dash out of the ring dodges the slam")
+	# Paper Hole: slides under the sheet, opens, pulls and hurts in the middle; can't be cut while hidden.
+	duel = await _mob_duel("paper_hole", 3)
+	d = duel[0]
+	mob = duel[1]
+	f = d.fighter
+	f.teleport_to(f.global_position + Vector2(0, 40))   # off its straight line: the pull has to bend it
+	await _frames(100)  # 1.67 s: sucking
+	var gap0 := mob.global_position.distance_to(f.global_position)
+	await _frames(20)
+	_check(mob.global_position.distance_to(f.global_position) < gap0, "the Hole pulls the fighter in")
+	await _frames(25)
+	_check(f.health < f.max_health, "the Hole's middle hurts (%d)" % f.health)
+	await _frames(70)   # ~3.6 s: closed, under the sheet
+	var hp: int = mob.health
+	mob.take_damage(1)
+	_check(not mob.can_be_hit() and mob.health == hp, "the Hole can't be cut while under the sheet")
+	# Appeal Ghost: throws 3 papers; beaten once, it comes back at half health.
+	duel = await _mob_duel("appeal_ghost", 6)
+	d = duel[0]
+	mob = duel[1]
+	f = d.fighter
+	await _frames(100)  # 1.67 s: papers out
+	_check(d.view.get_children().filter(func(n): return n is MobShot).size() == 3, "Appeal Ghost throws 3 papers")
+	_check(mob.bubble.text == "I appeal...", "Appeal Ghost says I appeal...")
+	await _frames(60)
+	_check(f.health < f.max_health, "a paper hits (%d)" % f.health)
+	var beaten := [false]
+	mob.defeated.connect(func(_m): beaten[0] = true)
+	mob.take_damage(mob.max_health)
+	_check(not beaten[0] and mob.health == ceili(mob.max_health * 0.5), "first defeat: it appeals, back at half health")
+	mob.take_damage(99)
+	_check(mob.health == ceili(mob.max_health * 0.5), "can't be hit while appealing")
+	await _frames(int(AppealGhost.PLACEHOLDER_APPEAL_TIME * 60) + 2)
+	mob.take_damage(99)
+	_check(beaten[0], "second defeat is final")
+
+## Fights the room's mobs with real snips until none are left (fighter can't be hurt; capped).
+func _fight_room(d: Dungeon, room_id: String) -> bool:
+	var f := d.fighter
+	var frames := 0
+	while not d.view.living_mobs(room_id).is_empty() and frames < FIGHT_FRAME_CAP:
+		var mob: Mob = d.view.living_mobs(room_id)[0]
+		f.teleport_to(mob.global_position + Vector2(-30, 0))
+		f.facing = Vector2.RIGHT
+		f.attack()
+		await physics_frame
+		frames += 1
+	# The teleports above can leave the fighter inside furniture: back to a free tile of the room.
+	for r in LevelData.FLOORS[d.floor_index].rooms:
+		if r.id == room_id:
+			f.teleport_to(FloorView.tile_center(_room_target(d.view, r)))
+	return d.view.living_mobs(room_id).is_empty()
+
+func _test_room_locks() -> void:
+	print("room locks, clearing the Law floor, auditorium unlock")
+	var d := await _load_level()
+	var f := d.fighter
+	f.damage_reduction = 99   # these tests check doors, not damage
+	_check(d.view.is_locked("auditorium"), "auditorium is locked at the start")
+	var aud: Dictionary = LevelData.FLOORS[0].rooms[0]
+	var ok := await _walk(d, _room_target(d.view, aud), {})
+	_check(not ok and d.room_at(f.global_position) != "auditorium", "can't walk into the locked auditorium")
+	d.go_to_floor(1, LevelData.FLOORS[0].stairs[0].arrive)
+	await _frames(2)
+	var locked := []
+	d.room_locked.connect(func(id): locked.append(id))
+	var room_cleared := []
+	d.room_cleared.connect(func(id): room_cleared.append(id))
+	for r in LevelData.FLOORS[1].rooms:
+		var mobs := d.view.living_mobs(r.id)
+		_check(mobs.all(func(m): return not m.active), "%s mobs wait until you come in" % r.name)
+		await _walk(d, _room_target(d.view, r), {})
+		_check(d.view.is_locked(r.id) and r.id in locked, "walking into %s locks it" % r.name)
+		_check(d.view.living_mobs(r.id).all(func(m): return m.active), "%s mobs wake up" % r.name)
+		var corridor := Vector2i(r.rect.get_center().x, 18)
+		ok = await _walk(d, corridor, {})
+		_check(not ok and d.room_at(f.global_position) == r.id, "can't leave %s while mobs live" % r.name)
+		_check(await _fight_room(d, r.id), "beat every mob in %s" % r.name)
+		await _frames(2)
+		_check(not d.view.is_locked(r.id) and d.cleared.has(r.id) and r.id in room_cleared, "%s unlocks when cleared" % r.name)
+		ok = await _walk(d, corridor, {})
+		_check(ok, "walk out of %s" % r.name)
+	_check(d.is_floor_cleared(1), "Law floor cleared")
+	var stair: Dictionary = LevelData.FLOORS[1].stairs.filter(func(s): return s.dir == "down")[0]
+	await _walk(d, stair.rect.get_center(), {})
+	_check(d.floor_index == 0 and not d.view.is_locked("auditorium"), "auditorium unlocked after the Law floor")
+	ok = await _walk(d, _room_target(d.view, aud), {})
+	_check(ok and d.room_at(f.global_position) == "auditorium", "walk into the Great Auditorium")
+	d.go_to_floor(1, LevelData.FLOORS[0].stairs[0].arrive)
+	await _frames(2)
+	_check(LevelData.FLOORS[1].rooms.all(func(r): return d.view.living_mobs(r.id).is_empty() and not d.view.is_locked(r.id)), "cleared rooms stay cleared")
+
+func _test_death_respawn() -> void:
+	print("fighter death and respawn")
+	var d := await _load_level()
+	var f := d.fighter
+	d.go_to_floor(1, LevelData.FLOORS[0].stairs[0].arrive)
+	await _frames(2)
+	var court: Dictionary = LevelData.FLOORS[1].rooms[0]
+	f.damage_reduction = 99
+	await _walk(d, _room_target(d.view, court), {})
+	_check(d.view.is_locked("law_courtroom"), "Courtroom locked")
+	var hurt: Mob = d.view.living_mobs("law_courtroom")[0]
+	hurt.take_damage(2)
+	f.damage_reduction = 0
+	f.take_damage(999)
+	_check(f.dead, "fighter dies")
+	await _frames(int(Dungeon.PLACEHOLDER_RESPAWN_DELAY * 60) + 4)
+	_check(not f.dead and f.health == f.max_health, "back with full health")
+	_check(d.floor_index == 1 and FloorView.tile_at(f.global_position) == LevelData.FLOORS[0].stairs[0].arrive, "back at the Law stairs")
+	var mobs := d.view.living_mobs("law_courtroom")
+	_check(not d.view.is_locked("law_courtroom"), "Courtroom doors open again")
+	_check(mobs.size() == 3 and mobs.all(func(m): return m.health == m.max_health and not m.active), "Courtroom mobs reset to full health")
+	_check(not d.cleared.has("law_courtroom"), "Courtroom is not cleared")
 
 func _test_level_card_teleport() -> void:
 	print("level 1: card aim with a moving camera")

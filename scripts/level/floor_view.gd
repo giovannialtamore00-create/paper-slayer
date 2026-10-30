@@ -19,9 +19,21 @@ var size: Vector2i
 var walkable := {}                # Vector2i -> true (floor tiles, obstacles excluded)
 var floor_tiles := {}             # Vector2i -> true (floor tiles, obstacles included)
 var room_of := {}                 # Vector2i -> room id
+var mobs_by_room := {}            # room id -> Array of its living Mobs
+var barriers := {}                # room id -> DoorBarrier while its doorways are locked
 var _font: Font = ThemeDB.fallback_font
 
-func build(floor_data: Dictionary) -> void:
+static func make_mob(mob_id: String) -> Mob:
+	match mob_id:
+		"goblin_judges": return GoblinJudges.new()
+		"floating_gavel": return FloatingGavel.new()
+		"paper_hole": return PaperHole.new()
+		"appeal_ghost": return AppealGhost.new()
+	push_error("Unknown mob id: %s" % mob_id)
+	return null
+
+## `cleared`: room id -> true for rooms already beaten (their mobs are not spawned again).
+func build(floor_data: Dictionary, cleared := {}) -> void:
 	data = floor_data
 	size = floor_data.size
 	for c in floor_data.corridors:
@@ -48,7 +60,48 @@ func build(floor_data: Dictionary) -> void:
 		var dummy := TrainingDummy.new()
 		dummy.position = tile_center(t)
 		add_child(dummy)
+	for r in floor_data.rooms:
+		if r.has("mobs") and not cleared.has(r.id):
+			mobs_by_room[r.id] = []
+			for m in r.mobs:
+				var mob := make_mob(m[0])
+				mob.room_id = r.id
+				mob.position = tile_center(m[1])
+				mob.tree_exiting.connect(func(): mobs_by_room[r.id].erase(mob))
+				mobs_by_room[r.id].append(mob)
+				add_child(mob)
 	queue_redraw()
+
+func living_mobs(room_id: String) -> Array:
+	return mobs_by_room.get(room_id, []).filter(func(m): return is_instance_valid(m) and m.health > 0)
+
+## Corridor tiles touching the room's floor: where you walk in and out.
+func doorway_tiles(room_id: String) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for t in floor_tiles:
+		if room_of.has(t):
+			continue
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			if room_of.get(t + d, "") == room_id:
+				out.append(t)
+				break
+	return out
+
+func is_locked(room_id: String) -> bool:
+	return barriers.has(room_id)
+
+func lock_room(room_id: String) -> void:
+	if is_locked(room_id):
+		return
+	var b := DoorBarrier.new()
+	b.setup(doorway_tiles(room_id))
+	barriers[room_id] = b
+	add_child(b)
+
+func unlock_room(room_id: String) -> void:
+	if is_locked(room_id):
+		barriers[room_id].queue_free()
+		barriers.erase(room_id)
 
 func _fill(rect: Rect2i, room_id: String) -> void:
 	for t in _tiles(rect):

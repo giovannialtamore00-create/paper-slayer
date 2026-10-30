@@ -4,19 +4,26 @@ class_name Dungeon
 ## keeps the camera on the fighter. Debug args: `-- --floor=N` start on floor N, `--zoom=Z` camera zoom.
 
 signal floor_changed(index: int, floor_name: String)
+signal room_locked(room_id: String)
+signal room_cleared(room_id: String)
+signal fighter_respawned
 
 const PLACEHOLDER_CAMERA_ZOOM := 0.78   # 0.9 zoomed out 13%
 const PLACEHOLDER_STAIRS_COOLDOWN := 0.5   # seconds after arriving before stairs work again
+const PLACEHOLDER_RESPAWN_DELAY := 1.2     # s lying on the floor before coming back
 @export var fighter_path: NodePath = ^"../Fighter"
 
 var fighter: Fighter
 var camera: Camera2D
 var floor_index := -1
 var view: FloorView
+var cleared := {}                           # room id -> true, kept across floors and deaths
 var _stairs_cooldown := 0.0
+var _respawn_left := 0.0
 
 func _ready() -> void:
 	fighter = get_node(fighter_path)
+	fighter.died.connect(func(): _respawn_left = PLACEHOLDER_RESPAWN_DELAY)
 	camera = fighter.get_node_or_null("Camera")
 	var start_floor := 0
 	for arg in OS.get_cmdline_user_args():
@@ -44,9 +51,15 @@ func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 	floor_index = index
 	view = FloorView.new()
 	view.name = "Floor%d" % index
-	view.build(LevelData.FLOORS[index])
+	view.build(LevelData.FLOORS[index], cleared)
 	view.stairs_entered.connect(_on_stairs)
 	add_child(view)
+	for room_id in view.mobs_by_room:
+		for mob in view.mobs_by_room[room_id]:
+			mob.defeated.connect(_on_mob_defeated)
+	for r in LevelData.FLOORS[index].rooms:
+		if r.has("unlock_when_cleared") and not r.unlock_when_cleared.all(is_floor_cleared):
+			view.lock_room(r.id)
 	fighter.teleport_to(FloorView.tile_center(arrive_tile))
 	_stairs_cooldown = PLACEHOLDER_STAIRS_COOLDOWN
 	if camera:
@@ -67,6 +80,51 @@ func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 
 func _physics_process(delta: float) -> void:
 	_stairs_cooldown = maxf(_stairs_cooldown - delta, 0.0)
+	if _respawn_left > 0.0:
+		_respawn_left -= delta
+		if _respawn_left <= 0.0:
+			respawn()
+		return
+	_guard_rooms()
+
+## Walking into a room with mobs (fully past its doorway) locks it and wakes the mobs.
+func _guard_rooms() -> void:
+	if view == null or fighter.dead:
+		return
+	var room_id := view.room_at(fighter.global_position)
+	if room_id == "" or view.is_locked(room_id) or view.living_mobs(room_id).is_empty():
+		return
+	for t in view.doorway_tiles(room_id):
+		var r := FloorView.px(Rect2i(t, Vector2i.ONE)).grow(Fighter.RADIUS + 2.0)
+		if r.has_point(fighter.global_position):
+			return
+	view.lock_room(room_id)
+	for mob in view.living_mobs(room_id):
+		mob.activate(fighter)
+	room_locked.emit(room_id)
+
+func _on_mob_defeated(mob: Mob) -> void:
+	var left := view.living_mobs(mob.room_id).filter(func(m): return m != mob)
+	if not left.is_empty():
+		return
+	cleared[mob.room_id] = true
+	view.unlock_room(mob.room_id)
+	room_cleared.emit(mob.room_id)
+
+## True when every mob room of that floor has been cleared.
+func is_floor_cleared(index: int) -> bool:
+	for r in LevelData.FLOORS[index].rooms:
+		if r.has("mobs") and not cleared.has(r.id):
+			return false
+	return true
+
+## After dying: back on this floor's arrival point with full health; the room you died in resets
+## (its mobs come back at full health, doors open). Cleared rooms stay cleared.
+func respawn() -> void:
+	_respawn_left = 0.0
+	fighter.revive()
+	go_to_floor(floor_index, LevelData.FLOORS[0].start if floor_index == 0 else _arrival_on(floor_index))
+	fighter_respawned.emit()
 
 func _on_stairs(stair: Dictionary) -> void:
 	if _stairs_cooldown > 0.0:

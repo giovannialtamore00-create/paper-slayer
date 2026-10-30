@@ -25,6 +25,7 @@ const PLACEHOLDER_ATTACK_MOVE_FACTOR := 0.35  # speed while swinging
 const PLACEHOLDER_DASH_DISTANCE := 160.0      # px
 const PLACEHOLDER_DASH_TIME := 0.14           # s
 const PLACEHOLDER_DASH_COOLDOWN := 0.5        # s, counted from the dash start
+const PLACEHOLDER_KNOCKBACK_DECAY := 8.0      # how fast a knockback dies out (1/s)
 const COMBO_LENGTH := 3
 const RADIUS := 18.0
 const INK := Color(0.17, 0.29, 0.54)
@@ -47,6 +48,7 @@ var _dash_left := 0.0
 var _dash_cooldown := 0.0
 var _dash_dir := Vector2.RIGHT
 var _dash_start := Vector2.INF   # INF = no dash trail pending
+var _knockback := Vector2.ZERO
 
 func _physics_process(delta: float) -> void:
 	if dead:
@@ -67,6 +69,10 @@ func _physics_process(delta: float) -> void:
 		_dash_left -= delta
 	else:
 		velocity = dir * move_speed * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
+	velocity += _knockback
+	_knockback *= exp(-PLACEHOLDER_KNOCKBACK_DECAY * delta)
+	if _knockback.length() < 5.0:
+		_knockback = Vector2.ZERO
 	move_and_slide()
 	if _dash_left <= 0.0 and _dash_start != Vector2.INF:
 		_spawn_trail(CutTrail.Kind.DASH, _dash_start, global_position)
@@ -166,6 +172,26 @@ func take_damage(amount: int) -> void:
 	if health == 0:
 		dead = true
 		died.emit()
+
+## Shoved away at `impulse` px/s, dying out quickly (mob hits). Walls stop it.
+func knockback(impulse: Vector2) -> void:
+	if not dead:
+		_knockback += impulse
+
+## Moved by `offset` right now, stopping at walls (pulls like the Paper Hole's suction).
+func push(offset: Vector2) -> void:
+	if not dead:
+		move_and_collide(offset)
+
+## Back on its feet with full health (after dying).
+func revive() -> void:
+	dead = false
+	_knockback = Vector2.ZERO
+	_swing_left = 0.0
+	_combo_left = 0.0
+	combo_step = 0
+	_attack_buffered = false
+	heal_full()
 
 func heal_full() -> void:
 	health = max_health

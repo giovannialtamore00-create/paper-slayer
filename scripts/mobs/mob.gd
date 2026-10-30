@@ -1,0 +1,166 @@
+extends CharacterBody2D
+class_name Mob
+## Base of every mob. The art is the author's sketch baked into frames (tools/bake_mobs.sh): one 4 s loop
+## that holds the whole attack, so attacks fire at the same moment the drawing does them.
+## A mob waits (idle part of its loop) until its room locks, then walks/attacks the fighter.
+## In group "enemies" with take_damage(amount). Solid to walls, not to the fighter.
+
+signal defeated(mob: Mob)
+
+const LOOP := 4.0                        # s, one sketch loop = one attack cycle
+const INK := Color(0.13, 0.23, 0.55)
+const PLACEHOLDER_HIT_FLASH := 0.15      # s
+
+var mob_id := ""
+var max_health := 4
+var health := 4
+var speed := 80.0                        # px/s while the loop's walk part plays
+var walk_until := 1.0                    # s into the loop: walks before this, stands after
+var keep_distance := 0.0                 # px: stops walking when this close to the fighter
+var idle_range := Vector2(0.0, 1.0)      # loop part played while waiting
+var art_scale := 0.6
+var bubble_text := ""
+var bubble_at := -1.0                    # s into the loop the bubble pops (shown 2 s)
+var events := {}                         # event name -> s into the loop; calls _on_event(name)
+var faces_target := true                 # sketch faces right; mirrored when the fighter is left
+var active := false
+var room_id := ""
+var target: Fighter
+var loop_t := 0.0
+
+var body: Node2D                         # mirrored holder of the sprite
+var sprite: Sprite2D
+var bubble: SpeechBubble
+var _frames: Array[Texture2D] = []
+var _fps := 12.0
+var _anchor := Vector2.ZERO
+var _flash := 0.0
+
+func _init() -> void:
+	collision_layer = 0                  # nothing bumps into mobs; they bump into walls (layer 1)
+	collision_mask = 1
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	z_index = 1                          # over the floor drawing (the Paper Hole sits at 0, under mobs)
+
+func _ready() -> void:
+	add_to_group("enemies")
+	health = max_health
+	var shape := CollisionShape2D.new()
+	var c := CircleShape2D.new()
+	c.radius = 14.0
+	shape.shape = c
+	add_child(shape)
+	body = Node2D.new()
+	add_child(body)
+	sprite = Sprite2D.new()
+	sprite.centered = false
+	body.add_child(sprite)
+	_load_frames()
+	body.scale = Vector2.ONE * art_scale
+	sprite.offset = -_anchor
+	bubble = SpeechBubble.new()
+	bubble.position = Vector2(0, -_anchor.y * art_scale - 6)
+	add_child(bubble)
+	loop_t = idle_range.x
+	_show_frame()
+
+func _load_frames() -> void:
+	var dir := "res://assets/mobs/%s/" % mob_id
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "meta.json"))
+	_anchor = Vector2(meta.anchor[0], meta.anchor[1])
+	_fps = meta.fps
+	for i in int(meta.frames):
+		_frames.append(load(dir + "frame_%02d.png" % i))
+
+## Activates the mob (its room just locked) and starts its attack loop from the top.
+func activate(fighter: Fighter) -> void:
+	target = fighter
+	add_collision_exception_with(fighter)    # the fighter is on the wall layer; mobs walk through it
+	active = true
+	loop_t = 0.0
+
+func _physics_process(delta: float) -> void:
+	_flash = maxf(_flash - delta, 0.0)
+	if not active:
+		loop_t += delta
+		if loop_t >= idle_range.y:
+			loop_t = idle_range.x
+		_show_frame()
+		return
+	var before := loop_t
+	loop_t += delta
+	if loop_t >= LOOP:
+		loop_t -= LOOP
+		before = -0.001
+	for e in events:
+		if before < events[e] and loop_t >= events[e]:
+			_on_event(e)
+	if bubble_at >= 0.0 and before < bubble_at and loop_t >= bubble_at and bubble_text != "":
+		bubble.say(bubble_text)
+	velocity = _velocity() if target and not target.dead else Vector2.ZERO
+	move_and_slide()
+	if faces_target and target:
+		var dx := target.global_position.x - global_position.x
+		if absf(dx) > 4.0:
+			body.scale.x = absf(body.scale.x) * signf(dx)
+	_show_frame()
+
+## Walks toward the fighter during the loop's walk part, keeping its distance.
+func _velocity() -> Vector2:
+	if loop_t >= walk_until:
+		return Vector2.ZERO
+	var to := target.global_position - global_position
+	if to.length() <= keep_distance:
+		return Vector2.ZERO
+	return to.normalized() * speed
+
+func _show_frame() -> void:
+	if _frames.is_empty():
+		return
+	sprite.texture = _frames[int(loop_t * _fps) % _frames.size()]
+	sprite.modulate = Color(1, 0.55, 0.55) if _flash > 0.0 else Color.WHITE
+	queue_redraw()
+
+func _on_event(_name: String) -> void:
+	pass
+
+## False while the mob cannot be hit (e.g. the Paper Hole under the sheet).
+func can_be_hit() -> bool:
+	return true
+
+func take_damage(amount: int) -> void:
+	if health <= 0 or not can_be_hit():
+		return
+	health = maxi(health - amount, 0)
+	_flash = PLACEHOLDER_HIT_FLASH
+	_show_frame()
+	if health == 0:
+		_on_zero_health()
+
+func _on_zero_health() -> void:
+	defeated.emit(self)
+	queue_free()
+
+## Point of the mob's art relative to its anchor (sketch px at bake scale), mirrored like the art.
+func art_point(p: Vector2) -> Vector2:
+	return global_position + Vector2(p.x * body.scale.x, p.y * absf(body.scale.y))
+
+func _floor() -> Node:
+	return get_parent()
+
+## Fires a projectile from `from` toward the fighter, `angle` radians off the straight line.
+func shoot(mob_id_of_shot: String, from: Vector2, spd: float, damage: int, push: float, angle := 0.0, spin := 0.0, art := 1.0) -> MobShot:
+	var s := MobShot.new()
+	s.setup(mob_id_of_shot, (target.global_position - from).normalized().rotated(angle) * spd, damage, push, target, spin, art)
+	s.position = from
+	_floor().add_child(s)
+	return s
+
+func _draw() -> void:
+	# Small pen health bar above the mob once hurt.
+	if health < max_health and health > 0:
+		var w := 34.0
+		var top := Vector2(-w * 0.5, -_anchor.y * art_scale - 2)
+		draw_rect(Rect2(top, Vector2(w, 5)), Color(1, 1, 1, 0.8))
+		draw_rect(Rect2(top, Vector2(w * health / max_health, 5)), Color(0.75, 0.2, 0.2))
+		draw_rect(Rect2(top, Vector2(w, 5)), INK, false, 1.5)

@@ -44,4 +44,13 @@
   cooldown, cancels an attack). Fighter API only gained things: `attack()`, `dash()`, `is_attacking()`, `is_dashing()`,
   `combo_step`, signals `snipped`, `dashed`. 3 paper training dummies in the ground hall (`training_dummy.gd`, not solid,
   show damage taken). Values are `PLACEHOLDER_*`. 141 tests pass. Waiting for the author's playtest.
-- Next: M4 Law mobs + door locks + auditorium unlock (PAUSE). Open questions: boss, bubble language, hand size limit, empty deck.
+- M4 Law mobs + door locks + auditorium unlock done. Mob art = the author's sketches baked into frames
+  (`bash tools/bake_mobs.sh`, then `$G --headless --path . -s res://tools/crop_frames.gd` and `--import`; output
+  `assets/mobs/`): each sketch is one 4 s attack loop, attacks fire at the sketch's timing. `scripts/mobs/`: Goblin Judges
+  (OBJECTION! word shot, pushes back), Floating Gavel (hovers over, slams: ring damage, dash dodges it), Paper Hole (hidden
+  under the sheet = can't be cut, opens and pulls, middle hurts), Appeal Ghost (3 papers, comes back once at half health).
+  Bubbles 2 s, English for now. Rooms (`"mobs"` in `level_data.gd`): walking in locks the doorways (paper barrier,
+  `door_barrier.gd`) until all its mobs die. Auditorium locked until every Law room is cleared (`"unlock_when_cleared"`).
+  Fighter death: back at the floor's arrival point with full health after 1.2 s; the room resets, cleared rooms stay.
+  Fighter API only gained things: `knockback()`, `push()`, `revive()`. 223 tests pass. Waiting for the author's playtest.
+- Next: M5 History mobs (PAUSE). Open questions: boss, bubble language, hand size limit, empty deck.

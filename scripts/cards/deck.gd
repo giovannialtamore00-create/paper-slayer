@@ -3,16 +3,24 @@ class_name Deck
 ## Player B's deck and hand. Played cards go to the played pile (only Appello brings them back).
 ## Mana is checked at the moment of activation: if there isn't enough, the card stays in hand.
 
-signal changed
+## Fire hits set the whole hand burning (not played in time = lost); ice hits freeze one card (can't be
+## played until it thaws). Each card's state sits in `hand_state`, parallel to `hand`.
 
-enum PlayResult { PLAYED, NOT_ENOUGH_MANA, INVALID }
+signal changed
+signal card_burned(id: String)
+
+enum PlayResult { PLAYED, NOT_ENOUGH_MANA, INVALID, FROZEN }
 
 const PLACEHOLDER_COPIES_PER_CARD := 2
 const STARTING_HAND := 4
 const DRAW_AFTER_PLAY := 1
+const PLACEHOLDER_BURN_TIME := 5.0        # s a burning card can still be played
+const PLACEHOLDER_FREEZE_TIME := 8.0      # s a frozen card stays frozen
 
 var draw_pile: Array[String] = []
 var hand: Array[String] = []
+var hand_state: Array = []                # per hand card: {"burn": s left (0 = not burning), "frozen": s left}
+var burned: Array[String] = []            # cards lost to fire, gone for good
 var played: Array[String] = []           # played cards, oldest first
 var free_cards := 0                       # Cavillo: the next card(s) cost 0 mana
 var rng := RandomNumberGenerator.new()
@@ -24,7 +32,9 @@ func setup(card_ids: Array, copies: int = PLACEHOLDER_COPIES_PER_CARD, rng_seed:
 		rng.randomize()
 	draw_pile.clear()
 	hand.clear()
+	hand_state.clear()
 	played.clear()
+	burned.clear()
 	free_cards = 0
 	for id in card_ids:
 		for i in copies:
@@ -38,7 +48,9 @@ func draw(n: int) -> int:
 	for i in n:
 		if draw_pile.is_empty():
 			break
+		_sync_state()
 		hand.append(draw_pile.pop_back())
+		hand_state.append(_fresh_state())
 		drawn += 1
 	if drawn:
 		changed.emit()
@@ -54,13 +66,17 @@ func return_played(id: String) -> void:
 	var i := played.rfind(id)
 	if i >= 0:
 		played.remove_at(i)
+		_sync_state()
 		hand.append(id)
+		hand_state.append(_fresh_state())
 
 ## Plays hand[index]. ctx is passed to CardLibrary.apply (fighter, target...).
 func play(index: int, ctx: Dictionary) -> PlayResult:
 	if index < 0 or index >= hand.size():
 		return PlayResult.INVALID
 	var id := hand[index]
+	if is_frozen(index):
+		return PlayResult.FROZEN
 	if CardLibrary.needs_target(id) and not ctx.has("target"):
 		return PlayResult.INVALID
 	ctx["deck"] = self
@@ -72,11 +88,80 @@ func play(index: int, ctx: Dictionary) -> PlayResult:
 	if free:
 		free_cards -= 1
 	hand.remove_at(index)
+	hand_state.remove_at(index)
 	CardLibrary.apply(id, ctx)
 	played.append(id)
 	draw(DRAW_AFTER_PLAY)
 	changed.emit()
 	return PlayResult.PLAYED
+
+# ---------- fire and ice ----------
+
+## Fire hit: every card in hand starts burning. Cards already burning keep their timer.
+func ignite_hand() -> void:
+	_sync_state()
+	for s in hand_state:
+		if s.burn <= 0.0:
+			s.burn = PLACEHOLDER_BURN_TIME
+	changed.emit()
+
+## Ice hit: one random card that isn't frozen yet freezes on its own timer. Returns its index, or -1.
+func freeze_random_card() -> int:
+	_sync_state()
+	var options := []
+	for i in hand.size():
+		if not is_frozen(i):
+			options.append(i)
+	if options.is_empty():
+		return -1
+	var i: int = options[rng.randi_range(0, options.size() - 1)]
+	hand_state[i].frozen = PLACEHOLDER_FREEZE_TIME
+	changed.emit()
+	return i
+
+## Runs the timers: frozen cards thaw, burning cards burn away when their time is up.
+func tick(delta: float) -> void:
+	_sync_state()
+	var any := false
+	for i in range(hand.size() - 1, -1, -1):
+		var s: Dictionary = hand_state[i]
+		if s.frozen > 0.0:
+			s.frozen = maxf(s.frozen - delta, 0.0)
+			any = true
+		if s.burn > 0.0:
+			s.burn -= delta
+			any = true
+			if s.burn <= 0.0:
+				var id := hand[i]
+				hand.remove_at(i)
+				hand_state.remove_at(i)
+				burned.append(id)
+				card_burned.emit(id)
+	if any:
+		changed.emit()
+
+func is_frozen(i: int) -> bool:
+	_sync_state()
+	return i >= 0 and i < hand_state.size() and hand_state[i].frozen > 0.0
+
+func frozen_left(i: int) -> float:
+	_sync_state()
+	return hand_state[i].frozen if i >= 0 and i < hand_state.size() else 0.0
+
+## Seconds left before hand[i] burns away; 0 = not burning.
+func burn_left(i: int) -> float:
+	_sync_state()
+	return maxf(hand_state[i].burn, 0.0) if i >= 0 and i < hand_state.size() else 0.0
+
+func _fresh_state() -> Dictionary:
+	return {"burn": 0.0, "frozen": 0.0}
+
+## The hand was replaced from outside (hand.assign in showcases/tests): start every card clean.
+func _sync_state() -> void:
+	if hand_state.size() != hand.size():
+		hand_state.clear()
+		for i in hand.size():
+			hand_state.append(_fresh_state())
 
 func _shuffle(arr: Array) -> void:
 	for i in range(arr.size() - 1, 0, -1):

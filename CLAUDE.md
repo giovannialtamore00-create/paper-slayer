@@ -102,5 +102,13 @@
   straight shot). Fighter API only gained: `weapons`, `ability_buttons`, `passives`, `passive_slots`, `move_factor`,
   `equip_weapon()`, `weapon_action()`, `ability_action()`, `add_passive()`. F6 / `--showcase-hammer`. Deck 28 x2.
   459 tests pass. Web: launch.json `m8-web`, port 5326. Waiting for the author's playtest.
+- M10 done (branch `m8-hammer`): burning and frozen cards. Fire hit -> every card in hand burns
+  (`Deck.PLACEHOLDER_BURN_TIME` 5 s, timer not refreshed, later draws safe; not played in time -> lost, `deck.burned`).
+  Ice hit -> one random unfrozen card frozen on its own timer (`PLACEHOLDER_FREEZE_TIME` 8 s), refused while frozen
+  (`PlayResult.FROZEN`). Blocked hits (Obiezione) do nothing. State in `deck.hand_state` (parallel to `hand`; reset
+  it after `hand.assign`). Placeholder mobs (pen blobs, `placeholder_mob.gd`): Ember Imp (fireball), Frost Imp (ice
+  shard), not in any room: F7 / F8 spawn them, `--showcase-elements` for a screenshot. Fighter API only gained:
+  `element_hit`, `take_element_hit()`. 481 tests pass. Waiting for the author's playtest.
+  Open: does fire melt frozen cards (now independent)? Should a burned card be replaced by a draw (now no)?
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: boss, bubble language, hand size limit, empty deck.

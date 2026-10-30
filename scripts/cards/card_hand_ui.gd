@@ -37,7 +37,13 @@ func setup(d: Deck, f: Fighter) -> void:
 	deck = d
 	fighter = f
 	deck.changed.connect(queue_redraw)
+	deck.card_burned.connect(_on_card_burned)
 	Game.mana_changed.connect(func(_m, _mx): queue_redraw())
+
+func _on_card_burned(id: String) -> void:
+	var y := screen_size().y - CARD_SIZE.y - BOTTOM_MARGIN - 10
+	_messages.append({"text": "%s burned!" % CardLibrary.card(id).name, "pos": Vector2(screen_size().x * 0.5 - 70, y), "t": 1.6})
+	selected = clampi(selected, 0, maxi(deck.hand.size() - 1, 0))
 
 # ---------- playing ----------
 
@@ -46,7 +52,9 @@ func activate(i: int) -> void:
 	if i < 0 or i >= deck.hand.size():
 		return
 	selected = i
-	if CardLibrary.needs_target(deck.hand[i]):
+	if deck.is_frozen(i):
+		_refuse(i, "Frozen")
+	elif CardLibrary.needs_target(deck.hand[i]):
 		aiming = true
 		aim_pos = to_screen(fighter.global_position)
 	elif CardLibrary.target_kind(deck.hand[i]) == "played":
@@ -87,6 +95,8 @@ func try_play(i: int, ctx: Dictionary) -> Deck.PlayResult:
 	var res := deck.play(i, ctx)
 	if res == Deck.PlayResult.NOT_ENOUGH_MANA:
 		_refuse(i, "Not enough mana")
+	elif res == Deck.PlayResult.FROZEN:
+		_refuse(i, "Frozen")
 	elif res == Deck.PlayResult.INVALID and i < deck.hand.size() and ctx.has("deck"):
 		var why := CardLibrary.refusal(deck.hand[i], ctx)
 		if why != "":
@@ -108,6 +118,8 @@ func to_screen(world_pos: Vector2) -> Vector2:
 # ---------- input ----------
 
 func _process(delta: float) -> void:
+	if deck:
+		deck.tick(delta)
 	for m in _messages:
 		m.t -= delta
 		m.pos.y -= 30 * delta
@@ -293,6 +305,42 @@ func _draw_card_at(i: int) -> void:
 	if _dragging and i == _press_index:
 		rect.position = _mouse_pos - CARD_SIZE * 0.5
 	_draw_card(rect, deck.hand[i], i == selected)
+	if deck.is_frozen(i):
+		_draw_frozen(rect, deck.frozen_left(i))
+	if deck.burn_left(i) > 0.0:
+		_draw_burning(rect, deck.burn_left(i))
+
+## Burning: charred brown creeps up from the bottom as time runs out, a flickering flame edge on top of it.
+func _draw_burning(rect: Rect2, left: float) -> void:
+	var burnt := 1.0 - left / Deck.PLACEHOLDER_BURN_TIME
+	var h := rect.size.y * burnt
+	var top := rect.end.y - h
+	draw_rect(Rect2(Vector2(rect.position.x, top), Vector2(rect.size.x, h)), Color(0.22, 0.12, 0.06, 0.3))
+	var t := Time.get_ticks_msec() * 0.001
+	var band := minf(top + 8.0, rect.end.y)          # flames lick only along the char line, text stays readable
+	var flame := PackedVector2Array([Vector2(rect.end.x, band), Vector2(rect.position.x, band)])
+	var n := 9
+	for k in n + 1:
+		var x := rect.position.x + rect.size.x * k / n
+		var lick := (10.0 + 7.0 * sin(t * 11.0 + k * 1.9)) if k % 2 == 0 else 2.0
+		flame.append(Vector2(x, top - lick))
+	draw_colored_polygon(flame, Color(0.98, 0.5, 0.1, 0.55))
+	draw_rect(rect, Color(0.95, 0.4, 0.08), false, 3.0 + sin(t * 17.0) * 1.0)
+	_draw_bold("%d" % ceili(left), rect.position + Vector2(rect.size.x - 34, 26), 30, 22, Color(0.95, 0.4, 0.08), Color.WHITE)
+
+## Frozen: pale-blue ice over the card, a few cracks, and the seconds until it thaws.
+func _draw_frozen(rect: Rect2, left: float) -> void:
+	draw_rect(rect, Color(0.62, 0.84, 1.0, 0.6))
+	var ice := Color(0.3, 0.55, 0.85)
+	var c := rect.get_center()
+	for a in [0.4, 1.7, 2.9, 4.4, 5.5]:
+		var d := Vector2.from_angle(a)
+		draw_line(c + d * 8, c + d * 40, Color.WHITE, 2.0)
+		draw_line(c + d * 40, c + d * 40 + d.rotated(0.7) * 14, Color.WHITE, 1.5)
+	draw_rect(rect, ice, false, 3.0)
+	draw_circle(c, 22, Color.WHITE)
+	draw_arc(c, 22, 0, TAU, 24, ice, 2.5)
+	_draw_bold("%d" % ceili(left), c + Vector2(-25, 11), 50, 30, ice)
 
 func _draw_card(rect: Rect2, id: String, is_selected: bool) -> void:
 	var data := CardLibrary.card(id)

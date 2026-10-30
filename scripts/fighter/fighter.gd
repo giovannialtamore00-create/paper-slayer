@@ -15,6 +15,7 @@ signal dashed(direction: Vector2)
 signal rolled(direction: Vector2)
 signal damaged(amount: int)               # health actually lost by a hit (after armor)
 signal hit_blocked                         # Obiezione cancelled a hit
+signal element_hit(element: String)       # a fire / ice hit landed (Player B's hand burns / a card freezes)
 
 const PLACEHOLDER_MAX_HEALTH := 10
 const PLACEHOLDER_MOVE_SPEED := 338.0
@@ -313,6 +314,15 @@ func take_damage(amount: int) -> void:
 	if health == 0:
 		dead = true
 		died.emit()
+
+## A fire / ice hit: damage as usual, then `element_hit` if the hit wasn't blocked (armor doesn't stop it).
+func take_element_hit(amount: int, element: String) -> void:
+	if dead:
+		return
+	var blocked := block_hits > 0
+	take_damage(amount)
+	if not blocked and element != "":
+		element_hit.emit(element)
 
 ## Shoved away at `impulse` px/s, dying out quickly (mob hits). Walls stop it.
 func knockback(impulse: Vector2) -> void:

@@ -40,6 +40,8 @@ static func make_mob(mob_id: String) -> Mob:
 		"tombstone": return Tombstone.new()
 		"revisionist": return Revisionist.new()
 		"emperor_bust": return EmperorBust.new()
+		"ember_imp": return EmberImp.new()
+		"frost_imp": return FrostImp.new()
 	push_error("Unknown mob id: %s" % mob_id)
 	return null
 

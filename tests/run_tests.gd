@@ -51,6 +51,9 @@ func _run() -> void:
 	await _test_terremoto()
 	await _test_paper_balls()
 	await _test_hammer_wall()
+	await _test_burning_cards()
+	await _test_frozen_cards()
+	await _test_element_mobs()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -1378,3 +1381,86 @@ func _test_card_art() -> void:
 	for id in CardLibrary.ids():
 		var tex = load("res://assets/cards/%s.png" % id)
 		_check(tex is Texture2D, "card art loads: " + id)
+
+func _test_burning_cards() -> void:
+	print("fire hit: the hand burns")
+	var c := await _cards(["heal", "rage", "shield"])
+	var f: Fighter = c.f
+	var deck = c.deck
+	var lost := []
+	deck.card_burned.connect(func(id): lost.append(id))
+	f.take_element_hit(1, "fire")
+	_check(f.health == f.max_health - 1, "a fire hit still deals its damage")
+	_check(deck.burn_left(0) > 4.9 and deck.burn_left(2) > 4.9, "every card in hand starts burning (5 s)")
+	deck.tick(2.0)
+	f.take_element_hit(1, "fire")
+	_check(absf(deck.burn_left(0) - 3.0) < 0.01, "a second fire hit does not refresh the timer")
+	var r = deck.play(deck.hand.find("rage"), {"fighter": f})
+	_check(r == 0 and "rage" in deck.played, "a burning card can still be played in time")
+	_check(deck.hand.size() == 3 and deck.burn_left(2) == 0.0, "the card drawn after is not burning")
+	deck.tick(3.1)
+	_check(deck.hand == ["rage"] and lost.size() == 2 and "heal" in lost and "shield" in deck.burned and deck.burned.size() == 2, "time up: the burning cards are lost, the new one stays")
+	_check(not "heal" in deck.draw_pile and not "heal" in deck.played, "burned cards are gone for good")
+	# Obiezione blocks the hit: nothing burns.
+	c = await _cards(["heal", "rage"])
+	f = c.f
+	f.block_hits = 1
+	f.take_element_hit(1, "fire")
+	_check(c.deck.burn_left(0) == 0.0 and f.health == f.max_health, "a blocked fire hit burns nothing")
+	# Real time through the hand UI.
+	f.take_element_hit(1, "fire")
+	await _frames(int(c.deck.PLACEHOLDER_BURN_TIME * 60) + 20)
+	_check(c.deck.hand.is_empty(), "left alone, the hand burns away in real time")
+
+func _test_frozen_cards() -> void:
+	print("ice hit: a card freezes")
+	var c := await _cards(["heal", "rage", "shield"])
+	var f: Fighter = c.f
+	var deck = c.deck
+	f.take_element_hit(1, "ice")
+	var frozen := func(): return range(deck.hand.size()).filter(func(i): return deck.is_frozen(i))
+	_check(frozen.call().size() == 1 and f.health == f.max_health - 1, "one card frozen, damage dealt")
+	var i0: int = frozen.call()[0]
+	var r = deck.play(i0, {"fighter": f})
+	_check(r == 3 and deck.hand.size() == 3 and c.game.mana == 10, "a frozen card can't be played, no mana spent")
+	c.ui.activate(i0)
+	_check(deck.hand.size() == 3, "clicking it in the hand is refused too")
+	deck.tick(3.0)
+	f.take_element_hit(1, "ice")
+	var now: Array = frozen.call()
+	_check(now.size() == 2 and i0 in now, "a second hit freezes another card")
+	var i1: int = now[0] if now[1] == i0 else now[1]
+	_check(absf(deck.frozen_left(i1) - 8.0) < 0.01 and absf(deck.frozen_left(i0) - 5.0) < 0.01, "each card has its own timer")
+	f.take_element_hit(1, "ice")
+	f.take_element_hit(1, "ice")
+	_check(frozen.call().size() == 3, "all frozen: an extra hit changes nothing")
+	deck.tick(5.1)
+	_check(not deck.is_frozen(i0) and deck.is_frozen(i1), "the first card thaws first")
+	var id0: String = deck.hand[i0]
+	r = deck.play(i0, {"fighter": f})
+	_check(r == 0 and id0 in deck.played, "a thawed card plays normally")
+
+func _test_element_mobs() -> void:
+	print("placeholder fire and ice mobs")
+	var c := await _cards(["heal", "rage", "shield"])
+	var f: Fighter = c.f
+	var fire := await _mob_in_arena("ember_imp", f.global_position + Vector2(240, 0), f)
+	_check(fire is EmberImp and fire.is_in_group("enemies"), "the fire mob spawns as an enemy")
+	await _frames(240)
+	_check(c.deck.burn_left(0) > 0.0 and f.health < f.max_health, "its fireball hits: the hand burns")
+	fire.queue_free()
+	c = await _cards(["heal", "rage", "shield"])
+	f = c.f
+	var ice := await _mob_in_arena("frost_imp", f.global_position + Vector2(240, 0), f)
+	await _frames(240)
+	var n := 0
+	for i in c.deck.hand.size():
+		if c.deck.is_frozen(i):
+			n += 1
+	_check(ice is FrostImp and n == 1, "its ice shard hits: one card frozen")
+	ice.take_damage(99)
+	await _frames(2)
+	_check(not is_instance_valid(ice), "it can be killed")
+	# F7 debug spawn works in the dungeon level.
+	var spawned: Mob = _main.spawn_debug_mob("ember_imp")
+	_check(spawned.active and spawned.target == f, "debug spawn: active at once, targets the fighter")

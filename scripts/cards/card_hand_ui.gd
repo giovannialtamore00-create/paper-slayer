@@ -226,11 +226,11 @@ func _draw_card(rect: Rect2, id: String, is_selected: bool) -> void:
 	var name_size := int(21 * s)
 	while name_size > 8 and _font.get_string_size(data.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > name_w:
 		name_size -= 1
-	_draw_bold(data.name, rect.position + Vector2(45, 200) * s, name_w, name_size, INK)
+	_draw_bold(data.name, rect.position + Vector2(45, 166) * s, name_w, name_size, INK)
 	# description in the text box
-	var text_pos := rect.position + Vector2(42, 234) * s
-	draw_multiline_string_outline(_font, text_pos, data.text, HORIZONTAL_ALIGNMENT_LEFT, 158.0 * s, int(17.5 * s), 4, 1, INK)
-	draw_multiline_string(_font, text_pos, data.text, HORIZONTAL_ALIGNMENT_LEFT, 158.0 * s, int(17.5 * s), 4, INK)
+	var text_pos := rect.position + Vector2(42, 202) * s
+	draw_multiline_string_outline(_font, text_pos, data.text, HORIZONTAL_ALIGNMENT_LEFT, 158.0 * s, int(21 * s), 5, 1, INK)
+	draw_multiline_string(_font, text_pos, data.text, HORIZONTAL_ALIGNMENT_LEFT, 158.0 * s, int(21 * s), 5, INK)
 
 ## Text with a thin outline of its own colour = looks bold. Outline colour defaults to the text colour.
 func _draw_bold(text: String, pos: Vector2, width: float, size: int, color: Color, outline := Color(0, 0, 0, 0)) -> void:

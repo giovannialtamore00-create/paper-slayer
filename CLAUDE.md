@@ -53,4 +53,12 @@
   `door_barrier.gd`) until all its mobs die. Auditorium locked until every Law room is cleared (`"unlock_when_cleared"`).
   Fighter death: back at the floor's arrival point with full health after 1.2 s; the room resets, cleared rooms stay.
   Fighter API only gained things: `knockback()`, `push()`, `revive()`. 223 tests pass. Waiting for the author's playtest.
-- Next: M5 History mobs (PAUSE). Open questions: boss, bubble language, hand size limit, empty deck.
+- M5 History mobs done (same bake: `bash tools/bake_mobs.sh history` bakes only these; crop skips mobs that have
+  meta.json). Pencil Knight (charges in a line, hit = damage + push, harmless graphite line), Foot Monster (3 hops, leaps:
+  can't be hit, shadow follows then locks, stomp ring; dash dodges), Spinning Globe (wobbles closer, 3 continent chunks),
+  Tombstone (tanky, slam -> 4 skeleton hands in a line, each hurts once), Revisionist (harmless, erases the nearest room
+  obstacle, never walls or pits: `FloorView.erase_obstacle()`; it comes back when the floor rebuilds), Emperor Bust (very
+  tanky, summons 2 mini-busts, max 4, one hit kills one, they vanish with it; `mini_bust.gd`, not in the room's mob list).
+  History rooms 3/3/3/4 mobs; auditorium now needs Law AND History cleared. 320 tests pass. Web build: port 5323
+  (`level1-web` in main's launch.json). Waiting for the author's playtest.
+- Next: boss (not designed). Open questions: boss, bubble language, hand size limit, empty deck.

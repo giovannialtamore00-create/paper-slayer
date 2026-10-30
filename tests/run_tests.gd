@@ -15,6 +15,8 @@ func _run() -> void:
 	await _test_setup()
 	await _test_fighter_moves()
 	await _test_fighter_api()
+	await _test_snip_combo()
+	await _test_dash()
 	await _test_mana()
 	await _test_deck_basics()
 	await _test_card_effects()
@@ -28,6 +30,7 @@ func _run() -> void:
 	await _test_level_walkthrough()
 	await _test_level_card_teleport()
 	await _test_level_camera_above_cards()
+	await _test_level_dummies()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -91,6 +94,104 @@ func _test_fighter_api() -> void:
 	f.damage_reduction = 0
 	f.take_damage(99)
 	_check(f.dead, "dies at 0 hp")
+
+func _enemy_at(pos: Vector2) -> Node2D:
+	var e: Node2D = load("res://tests/fake_enemy.gd").new()
+	e.global_position = pos
+	_main.add_child(e)
+	return e
+
+func _test_snip_combo() -> void:
+	print("snip combo (Square / J)")
+	var f := await _load_main()
+	var c := Vector2(640, 360)
+	f.teleport_to(c)
+	f.facing = Vector2.RIGHT
+	var front := _enemy_at(c + Vector2(60, 0))
+	var behind := _enemy_at(c + Vector2(-60, 0))
+	var side := _enemy_at(c + Vector2(0, 70))
+	var far := _enemy_at(c + Vector2(150, 0))
+	await _press("fighter_attack")
+	_check(f.combo_step == 1 and f.is_attacking(), "snip 1 starts at once")
+	_check(front.hits == 1 and behind.hits == 0 and side.hits == 0 and far.hits == 0, "snip hits only the enemy in front")
+	await _frames(10)
+	await _press("fighter_attack")
+	_check(f.combo_step == 2 and front.hits == 2 and behind.hits == 0, "snip 2 continues the combo")
+	await _frames(10)
+	await _press("fighter_attack")
+	_check(f.combo_step == 3, "third press = spin cut")
+	_check(front.hits == 3 and behind.hits == 1 and side.hits == 1 and far.hits == 0, "spin cut hits all around, not far away")
+	await _frames(20)
+	_check(f.combo_step == 0, "combo ends after the spin cut")
+	await _press("fighter_attack")
+	_check(f.combo_step == 1, "next press starts a new combo")
+	await _frames(45)
+	_check(f.combo_step == 0, "combo resets when the window runs out")
+	await _press("fighter_attack")
+	await _press("fighter_attack")    # pressed mid-swing: buffered
+	await _frames(10)
+	_check(f.combo_step == 2 and front.hits == 6, "press during a swing is buffered, not lost")
+	await _frames(45)
+	f.attack_damage = 2
+	var before: int = front.damage_taken
+	await _press("fighter_attack")
+	_check(front.damage_taken - before == 2, "snip deals attack_damage (cards change it)")
+
+func _test_dash() -> void:
+	print("dash (Cross / Space)")
+	var f := await _load_main()
+	var c := Vector2(640, 360)
+	f.teleport_to(c)
+	f.facing = Vector2.RIGHT
+	await _press("fighter_dash")
+	await _frames(15)
+	_check(absf(f.global_position.x - c.x - Fighter.PLACEHOLDER_DASH_DISTANCE) < 2.0 and absf(f.global_position.y - c.y) < 1.0,
+		"dash covers its distance in the facing direction (%.0f px)" % (f.global_position.x - c.x))
+	var p := f.global_position
+	await _press("fighter_dash")
+	await _frames(10)
+	_check(f.global_position == p, "cooldown blocks a second dash right away")
+	await _frames(30)
+	Input.action_press("fighter_up")
+	await _press("fighter_dash")
+	await _frames(8)
+	Input.action_release("fighter_up")
+	_check(p.y - f.global_position.y > Fighter.PLACEHOLDER_DASH_DISTANCE, "dash goes where the stick points (%.0f px up)" % (p.y - f.global_position.y))
+	await _frames(30)
+	f.teleport_to(Vector2(70, 360))
+	f.facing = Vector2.LEFT
+	await _press("fighter_dash")
+	await _frames(15)
+	_check(f.global_position.x > 40 and f.global_position.x < 50, "dash stops at the wall (x=%.0f)" % f.global_position.x)
+	await _frames(30)
+	f.teleport_to(c)
+	await _press("fighter_attack")
+	_check(f.is_attacking(), "attacking")
+	await _press("fighter_dash")
+	_check(not f.is_attacking() and f.combo_step == 0 and f.is_dashing(), "dash cancels the attack")
+	var snips := [0]
+	f.snipped.connect(func(_s, _h): snips[0] += 1)
+	await _press("fighter_attack")    # mid-dash
+	_check(snips[0] == 0, "no snip while dashing")
+	await _frames(15)
+	_check(snips[0] == 1, "snip pressed mid-dash comes out when the dash ends")
+	f.take_damage(99)
+	await _frames(40)
+	_check(not f.dash(), "dead fighter cannot dash")
+
+func _test_level_dummies() -> void:
+	print("level 1: training dummies")
+	var d := await _load_level()
+	var dummies := d.view.get_children().filter(func(n): return n is TrainingDummy)
+	_check(dummies.size() == 3, "3 training dummies in the ground floor hall")
+	var dummy: TrainingDummy = dummies[0]
+	d.fighter.teleport_to(dummy.global_position + Vector2(-50, 0))
+	d.fighter.facing = Vector2.RIGHT
+	await _press("fighter_attack")
+	_check(dummy.hits == 1 and dummy.damage_taken == 1, "snip hits a dummy")
+	d.go_to_floor(1, LevelData.FLOORS[0].stairs[0].arrive)
+	await _frames(2)
+	_check(d.view.get_children().filter(func(n): return n is TrainingDummy).is_empty(), "no dummies on the Law floor")
 
 func _test_mana() -> void:
 	print("shared mana")

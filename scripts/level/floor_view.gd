@@ -44,6 +44,10 @@ func build(floor_data: Dictionary) -> void:
 	_add_wall_bodies()
 	for s in floor_data.stairs:
 		_add_stairs(s)
+	for t in floor_data.get("dummies", []):
+		var dummy := TrainingDummy.new()
+		dummy.position = tile_center(t)
+		add_child(dummy)
 	queue_redraw()
 
 func _fill(rect: Rect2i, room_id: String) -> void:

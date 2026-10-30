@@ -25,6 +25,7 @@ const FLOORS := [
 		],
 		"corridors": [Rect2i(10, 24, 36, 6), Rect2i(26, 23, 4, 1), Rect2i(46, 25, 3, 4)],
 		"stairs": [{"rect": Rect2i(46, 25, 3, 4), "dir": "up", "to": 1, "arrive": Vector2i(6, 18)}],
+		"dummies": [Vector2i(18, 25), Vector2i(20, 25), Vector2i(22, 25)],   # training dummies (not solid)
 	},
 	{
 		"name": "Law",

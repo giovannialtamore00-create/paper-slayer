@@ -38,4 +38,10 @@
   stairs at the ends. Camera follows the fighter (zoom 0.78), centred in the screen space above the card hand. Ballpoint pen look, mostly blank paper, paper continues past the map edges. Fighter speed 338. Card aim converts
   screen to map. 119 tests pass (real walk through all 9 rooms and stairs). Waiting for the author's playtest.
 - Known: Anatrasportele can teleport the fighter into a wall or obstacle (stuck).
-- Next: M3 fighter snip attack + dash. Open questions: boss, bubble language, hand size limit, empty deck.
+- M3 snip + dash done (`scripts/fighter/fighter.gd`, trails in `cut_trail.gd`): Square/J = combo snip, snip, spin cut
+  (snip hits a cone in front, spin all around, hits group "enemies" for `attack_damage`; press mid-swing is buffered,
+  combo resets after a short window). Cross/Space = dash (stick or facing direction, fixed distance, stops at walls,
+  cooldown, cancels an attack). Fighter API only gained things: `attack()`, `dash()`, `is_attacking()`, `is_dashing()`,
+  `combo_step`, signals `snipped`, `dashed`. 3 paper training dummies in the ground hall (`training_dummy.gd`, not solid,
+  show damage taken). Values are `PLACEHOLDER_*`. 141 tests pass. Waiting for the author's playtest.
+- Next: M4 Law mobs + door locks + auditorium unlock (PAUSE). Open questions: boss, bubble language, hand size limit, empty deck.

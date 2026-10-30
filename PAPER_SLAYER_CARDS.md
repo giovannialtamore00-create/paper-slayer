@@ -1,0 +1,37 @@
+# PAPER SLAYER: Card design
+
+Cards decided by the author. Numbers not given by the author are not set yet (placeholders).
+The 8 test cards already in code (`scripts/cards/card_library.gd`) are not listed here.
+
+## Cards
+
+- **Mudino**: summons a pet follower that follows the fighter. By default it only makes its sound in a speech bubble ("muu, muu"), but eventually it will get boosts. Its lines: "mu", "muu", "mu mu", "muuuu", "muu mu", at random intervals.
+- **Devastazione**: for 15 s, the fighter's basic hits deal piercing damage in the area they hit, and cost no mana.
+- **Rilassamento**: if the fighter does not move, regenerates 1 mana per second.
+- **Pioggia graffette**: paper clips fall from the sky and impale all enemies, 100 damage each. Single effect (one-shot).
+- **Rotolata**: the fighter can roll. Works like a dash, lets the fighter pass under some obstacles or enemies, and damages the enemies hit along the way.
+- **Martellone**: equippable weapon. Slower attack with a wind-up, more damage.
+- **Lancio del martello**: ability 1. Lets the fighter throw the hammer.
+- **Richiamo**: passive. Makes thrown weapons return to the fighter. Activated by B with a card, used by the fighter.
+- **Terremoto**: the hammer hit deals area damage where it lands, even when it misses a target, and knocks enemies back. VFX: earthquake on the card with paper folds.
+- **Palline di carta**: weapon. The fighter shoots paper balls. Holding the button sets distance and power. No arc, always straight.
+- **Principio**: if you run out of cards, xxx. ⚠ TO FILL IN (effect not decided).
+- **Ingiustizia**: if xxxx, then y. ⚠ TO FILL IN (condition and effect not decided).
+- **Risarcimento**: gains mana equal to the damage taken.
+- **Cavillo** (Loophole): the next ability costs 0 mana. PLACEHOLDER_USES = 1.
+- **Obiezione** (Objection): cancels the next hit the fighter would take. Single use.
+- **Appello** (Appeal): B chooses a card already played; it returns to the hand. Costs more than that card.
+- **Ordine** (Order): B chooses an enemy; it freezes for PLACEHOLDER_3 s.
+- **Sentenza** (Verdict): B chooses an enemy under PLACEHOLDER_30% health; it dies instantly. Marks it with a stamp.
+- **Prova schiacciante** (Damning evidence): the next hit on an enemy deals double damage.
+- **Condono** (Amnesty): removes all negative effects from the fighter and refunds PLACEHOLDER_2 mana.
+- **Panino al Prosciutto**: replaces Heal.
+- **Ruggito**: power for followers. Every 10 s it roars and scares enemies.
+- **Stagista** (Intern): follower. Dialogue options: "ok", "posso andare in bagno", "non ho capito".
+- **Gomma da masticare**: reduces stress by 5 points.
+- **Incoraggiamento**: power for followers. Unlocks dialogue options: "grande", "forte", "sublime", "potente" (also "peso", "gusoso", only in gift mode). Only for literate followers (for now only the Stagista). Triggers when the fighter kills an enemy and gives +1 confidence each.
+
+## Ideas (name only)
+- Cauzione
+- Testimone
+- Nota a piè di pagina

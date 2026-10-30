@@ -4,6 +4,7 @@
 
 ## Docs (read only what the task needs)
 - `PAPER_SLAYER_DESIGN.md`: what the author decided. Read before any gameplay work.
+- `PAPER_SLAYER_CARDS.md`: card ideas decided by the author. Read before adding or changing cards.
 - `PAPER_SLAYER_ARCHITECTURE.md`: stack, build order, art pipeline.
 - `PAPER_SLAYER_OPEN_QUESTIONS.md`: undecided points; do not build on ⚠ items.
 

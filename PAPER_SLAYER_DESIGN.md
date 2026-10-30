@@ -39,6 +39,35 @@ Status: v0.1. Only author-stated facts below. Anything inferred lives in PAPER_S
 - **Primary mode: local** co-op, both players on the **same screen, one shared view** (B's map overview with A inside it).
 - **Also**: hosted online.
 
+## Fighter controls (Player A, PlayStation-style names)
+- **Basic attacks 1, 2, 3**: Circle, Triangle, Square.
+- **Dash**: X.
+- **Abilities 1, 2, 3, 4** (max 4): L2, R2, L1, R1.
+- **Passives**: shared between the players for now. 1 slot by default, up to 3 slots.
+- A passive is switched on by B with a card, but used by the fighter.
+
+## Followers
+- Only **one follower at a time**. Obtained by activating a card.
+- A follower does nothing by default. It gets abilities from other cards ("powers").
+- Powers for followers last **forever** (for as long as the follower exists).
+- Followers have HP and can take damage and die. Enemies still target the fighter, not the follower.
+- A dead follower's powers are lost.
+- Powers can only be played on a valid follower (no follower, no power).
+- Mudino is a follower (counts toward the one-follower limit).
+- Followers talk in speech bubbles, like mobs. Every random 15 to 60 s (PLACEHOLDER range) they say one line picked at random from their available dialogue list. Specific triggers will be added later.
+- Mudino's lines: "mu", "muu", "mu mu", "muuuu", "muu mu".
+- **Literate followers**: only these can use dialogue unlocked by Incoraggiamento. For now only the Stagista.
+- **Gift mode**: a version of the game with extra homemade content and specific references. Chosen at the start of a match. Not the default.
+
+## Stats and resources
+- Four bars: **HP, mana, confidence, stress**. Everyone sees mana.
+- **Mana** is paid automatically when the fighter uses an attack or ability that costs mana (e.g. Palla ombra fired with Triangle) or when B plays a card. It drops visibly for everyone.
+- **Stress**: a bar. Rises when the fighter is hurt often, at low mana, at low confidence, and near specific enemies. Benefits and effects of stress are still being designed.
+- **Confidence**: no cap, can be lost or consumed. Benefits still being designed.
+- **Killer**: the fighter is always the killer, except for effects the card triggers alone (e.g. Pioggia graffette: the fighter does nothing). Palla ombra counts as the fighter's kill because the fighter uses it.
+- **Taking a hit** means being hit by a mob.
+- **Moving**: attacking, dashing and rolling all count as moving, so Rilassamento does not work during them (attacking swings the arms).
+
 ## Visual style
 - World is paper; everything hand/doodle drawn.
 - Asset source: made in-house if possible, otherwise a quality image/asset maker is found and used (see PAPER_SLAYER_ARCHITECTURE.md).

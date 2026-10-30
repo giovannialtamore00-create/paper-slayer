@@ -23,10 +23,23 @@ const ANCHORS := {
 	"emperor_bust": Vector2(150, 332),
 	"mini_bust": Vector2(230, 332),
 }
+## The hero's frame sets (tools/bake_hero.sh), under assets/hero/. Anchor = between her feet.
+const HERO_ANCHORS := {
+	"pigtails/idle": Vector2(160, 330),
+	"pigtails/walk": Vector2(160, 330),
+	"pigtails/attack": Vector2(160, 330),
+}
 
 func _initialize() -> void:
+	var dirs := {}
 	for mob in ANCHORS:
-		var dir := ProjectSettings.globalize_path("res://assets/mobs/%s" % mob)
+		dirs["res://assets/mobs/" + mob] = ANCHORS[mob]
+	for set_id in HERO_ANCHORS:
+		dirs["res://assets/hero/" + set_id] = HERO_ANCHORS[set_id]
+	for mob in dirs:
+		var dir := ProjectSettings.globalize_path(mob)
+		if not DirAccess.dir_exists_absolute(dir):
+			continue
 		if FileAccess.file_exists(dir.path_join("meta.json")):
 			continue                         # already cropped (e.g. the Law mobs after `bake_mobs.sh history`)
 		var files := Array(DirAccess.get_files_at(dir)).filter(func(f: String): return f.ends_with(".png"))
@@ -41,7 +54,7 @@ func _initialize() -> void:
 		used = used.grow(2).intersection(Rect2i(Vector2i.ZERO, images[0].get_size()))
 		for i in images.size():
 			images[i].get_region(used).save_png(dir.path_join(files[i]))
-		var anchor: Vector2 = ANCHORS[mob] * BAKE_SCALE - Vector2(used.position)
+		var anchor: Vector2 = dirs[mob] * BAKE_SCALE - Vector2(used.position)
 		var meta := {"anchor": [anchor.x, anchor.y], "fps": FPS, "frames": files.size(), "size": [used.size.x, used.size.y]}
 		FileAccess.open(dir.path_join("meta.json"), FileAccess.WRITE).store_string(JSON.stringify(meta))
 		print("%s: %d frames, %s, anchor %s" % [mob, files.size(), used.size, anchor])

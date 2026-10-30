@@ -1,6 +1,7 @@
 extends CharacterBody2D
 class_name Fighter
-## Player A: movement, scissor snip combo (snip, snip, spin cut) and dash. Art is still a placeholder.
+## Player A: movement, scissor snip combo (snip, snip, spin cut) and dash. Art = the author's hero
+## sketch V1 Pigtails baked into frames (tools/bake_hero.sh).
 ## The fighter branch owns movement feel, attacks and art; the card branch calls the
 ## public API below (stats, heal, equip, abilities, teleport). Keep these names stable.
 ## Attacks hit nodes in group "enemies" with take_damage(amount). A dash cancels an attack.
@@ -37,6 +38,9 @@ const LAYER_LOW := 2                          # low furniture (tables, desks, be
 const COMBO_LENGTH := 3
 const RADIUS := 18.0
 const INK := Color(0.17, 0.29, 0.54)
+const HERO := "pigtails"                      # hero sketch shown (assets/hero/<HERO>/)
+const PLACEHOLDER_HERO_SCALE := 0.66          # baked frames are half the sketch's size; mobs use ~0.6-0.66
+const HERO_PIVOT := 30.0                      # px above the feet: she rolls / spins around this point
 
 var max_health: int = PLACEHOLDER_MAX_HEALTH
 var health: int = PLACEHOLDER_MAX_HEALTH
@@ -63,9 +67,64 @@ var _knockback := Vector2.ZERO
 var _roll_left := 0.0
 var _roll_dir := Vector2.RIGHT
 var _roll_hit := {}              # enemies already hurt by this roll
+var body: Node2D                 # mirrored / turned holder of the hero sprite
+var sprite: Sprite2D
+var hero_anim := "idle"          # frame set shown: idle, walk, attack
+var _hero_frames := {}           # set id -> {frames, anchor, fps}
+var _anim_t := 0.0
 
 func _ready() -> void:
 	collision_mask = LAYER_WALLS | LAYER_LOW
+	body = Node2D.new()
+	body.position = Vector2(0, -HERO_PIVOT)
+	body.scale = Vector2.ONE * PLACEHOLDER_HERO_SCALE
+	body.show_behind_parent = true       # card markers (_draw) stay visible on top of her
+	add_child(body)
+	sprite = Sprite2D.new()
+	sprite.centered = false
+	sprite.position = Vector2(0, HERO_PIVOT / PLACEHOLDER_HERO_SCALE)   # feet back on the fighter's position
+	body.add_child(sprite)
+	for set_id in ["idle", "walk", "attack"]:
+		_hero_frames[set_id] = _load_hero_set(set_id)
+	_show_hero(0.0)
+
+## One baked frame set of the hero sketch (tools/bake_hero.sh): {frames, anchor, fps}.
+func _load_hero_set(set_id: String) -> Dictionary:
+	var dir := "res://assets/hero/%s/%s/" % [HERO, set_id]
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "meta.json"))
+	var frames: Array[Texture2D] = []
+	for i in int(meta.frames):
+		frames.append(load(dir + "frame_%02d.png" % i))
+	return {"frames": frames, "anchor": Vector2(meta.anchor[0], meta.anchor[1]), "fps": float(meta.fps)}
+
+## Picks the hero frame for the current state: attack (over one swing), walk, or idle. The sketch
+## faces right; she is mirrored when facing left. Rolling tumbles her, the spin cut turns her once.
+func _show_hero(delta: float) -> void:
+	_anim_t += delta
+	var set_id := "idle"
+	if is_attacking():
+		set_id = "attack"
+	elif velocity.length() > 10.0 and not is_dashing() and not is_rolling():
+		set_id = "walk"
+	var s: Dictionary = _hero_frames[set_id]
+	var n: int = s.frames.size()
+	var frame := int(_anim_t * s.fps) % n
+	var spin := is_attacking() and combo_step == COMBO_LENGTH
+	var swing_done := 0.0
+	if is_attacking():
+		swing_done = 1.0 - _swing_left / (PLACEHOLDER_SPIN_TIME if spin else PLACEHOLDER_SNIP_TIME)
+		frame = clampi(int(swing_done * n), 0, n - 1)
+	hero_anim = set_id
+	sprite.texture = s.frames[frame]
+	sprite.offset = -s.anchor
+	if absf(facing.x) > 0.1:
+		body.scale.x = absf(body.scale.x) * signf(facing.x)
+	if is_rolling():
+		body.rotation = _roll_left * 40.0
+	elif spin:
+		body.rotation = swing_done * TAU * signf(body.scale.x)
+	else:
+		body.rotation = 0.0
 
 func _physics_process(delta: float) -> void:
 	if dead:
@@ -96,6 +155,7 @@ func _physics_process(delta: float) -> void:
 	if _dash_left <= 0.0 and _dash_start != Vector2.INF:
 		_spawn_trail(CutTrail.Kind.DASH, _dash_start, global_position)
 		_dash_start = Vector2.INF
+	_show_hero(delta)
 	queue_redraw()
 
 func _tick(delta: float) -> void:
@@ -215,30 +275,19 @@ func _spawn_trail(kind: CutTrail.Kind, from: Vector2, to: Vector2, step := 0) ->
 	add_child(t)
 
 func _draw() -> void:
-	# Placeholder doodle: ink circle with a facing tick (open scissors while swinging).
+	# Drawn over the hero sprite (its holder is set to show behind this node).
+	var mid := Vector2(0, -HERO_PIVOT)
+	# Speed lines behind a dash.
 	if is_dashing():
 		for i in 3:
-			var side := _dash_dir.orthogonal() * (i - 1) * 9.0
+			var side := _dash_dir.orthogonal() * (i - 1) * 9.0 + mid
 			draw_line(side - _dash_dir * (RADIUS + 6), side - _dash_dir * (RADIUS + 30), INK, 2.0)
-	draw_circle(Vector2.ZERO, RADIUS, Color(1, 1, 1))
-	draw_arc(Vector2.ZERO, RADIUS, 0, TAU, 32, INK, 3.0)
 	if block_hits > 0:
 		# Obiezione: a raised hand-shield ring around the fighter.
-		draw_arc(Vector2.ZERO, RADIUS + 7, 0, TAU, 32, Color(0.85, 0.28, 0.23), 2.5)
+		draw_arc(mid, HERO_PIVOT + 10, 0, TAU, 32, Color(0.85, 0.28, 0.23), 2.5)
 	if next_hit_multiplier > 1:
-		# Prova schiacciante: an orange spark on the facing tick.
-		draw_circle(facing * (RADIUS + 12), 5, Color(0.91, 0.45, 0.12))
-	if is_rolling():
-		# Rolling: a tumbling spiral inside the body.
-		var a := _roll_left * 40.0
-		draw_arc(Vector2.ZERO, RADIUS * 0.6, a, a + PI * 1.4, 16, INK, 2.5)
-		draw_arc(Vector2.ZERO, RADIUS * 0.25, a + PI, a + PI * 2.2, 10, INK, 2.0)
-	if is_attacking():
-		var open := facing.rotated(0.35) * (RADIUS + 14)
-		draw_line(Vector2.ZERO, open, INK, 3.0)
-		draw_line(Vector2.ZERO, facing.rotated(-0.35) * (RADIUS + 14), INK, 3.0)
-	else:
-		draw_line(Vector2.ZERO, facing * (RADIUS + 8), INK, 3.0)
+		# Prova schiacciante: an orange spark in front of her.
+		draw_circle(mid + facing * (RADIUS + 12), 5, Color(0.91, 0.45, 0.12))
 
 func take_damage(amount: int) -> void:
 	if dead:

@@ -14,6 +14,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await _test_setup()
 	await _test_fighter_moves()
+	await _test_hero_art()
 	await _test_fighter_api()
 	await _test_snip_combo()
 	await _test_dash()
@@ -86,6 +87,33 @@ func _test_fighter_moves() -> void:
 	await _frames(400)
 	Input.action_release("fighter_left")
 	_check(f.global_position.x > 24 and f.global_position.x < 70, "stopped by left wall (x=%.0f)" % f.global_position.x)
+
+func _test_hero_art() -> void:
+	print("hero art (Pigtails sketch)")
+	var f := await _load_main()
+	for set_id in ["idle", "walk", "attack"]:
+		var s: Dictionary = f._hero_frames.get(set_id, {})
+		_check(not s.is_empty() and s.frames.size() > 0 and s.frames.all(func(t): return t != null), "%s frames load" % set_id)
+	_check(f.sprite.texture != null and f.hero_anim == "idle", "stands idle with a frame shown")
+	Input.action_press("fighter_right")
+	await _frames(10)
+	_check(f.hero_anim == "walk" and f.body.scale.x > 0, "walks facing right")
+	Input.action_release("fighter_right")
+	Input.action_press("fighter_left")
+	await _frames(10)
+	_check(f.hero_anim == "walk" and f.body.scale.x < 0, "walks facing left (mirrored)")
+	Input.action_release("fighter_left")
+	await _frames(20)
+	_check(f.hero_anim == "idle", "back to idle when stopped")
+	var seen := {}
+	await _press("fighter_attack")
+	for i in 8:
+		if f.hero_anim == "attack":
+			seen[f.sprite.texture] = true
+		await _frames(1)
+	_check(seen.size() >= 3, "snip plays the attack frames (%d different)" % seen.size())
+	await _frames(40)
+	_check(f.hero_anim == "idle" and f.body.rotation == 0.0, "idle and upright after the swing")
 
 func _test_fighter_api() -> void:
 	print("fighter API")

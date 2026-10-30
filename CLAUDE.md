@@ -81,5 +81,11 @@
   no bad effects exist yet), Panino (replaces Heal in the deck), Campanella / Sciopero (`Mob.freeze()`, `Mob.strike()`,
   also on mini-busts). Fighter API only gained: `damaged`, `hit_blocked`, `block_hits`, `next_hit_multiplier`.
   F5 / `--showcase-law` puts them in hand. Deck = 23 cards x2. 404 tests pass. Waiting for the author's playtest.
+- H1 hero art (branch `hero-sprite`, merged into `level-1` after M7): the fighter is now hero V1 Pigtails
+  (`sketches/hero-a2-pigtails.svg`). `bash tools/bake_hero.sh`, then `tools/crop_frames.gd` -> `assets/hero/pigtails/`
+  idle / walk (walk cycle added at bake, the sketch has none) / attack (arm thrust + SNIP, played over one swing).
+  Mirrored when facing left, tumbles in a roll, turns once on the spin cut. Size `PLACEHOLDER_HERO_SCALE`. Obiezione
+  ring and Prova schiacciante spark are drawn over her. Collision and Fighter API unchanged. 413 tests pass.
+  Waiting for the author's playtest.
 - Next: M8 hammer + paper balls (PAUSE: changes the fighter's attack). Open questions: boss, bubble language, hand
   size limit, empty deck.

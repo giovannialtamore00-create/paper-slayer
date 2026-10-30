@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 01: Goblin Judges (group of 3). Attack: one shouts OBJECTION, the bubble flies as a pushback projectile. -->
+  <defs>
+    <!-- line boil: pen lines wobble like hand-drawn animation -->
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <!-- uneven Doodle Jump style coloring that leaks past the lines -->
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+
+    <!-- goblin: color layer -->
+    <symbol id="gob-fill" overflow="visible">
+      <g transform="translate(3 3)" opacity="0.9">
+        <path d="M-40,0 L-28,-70 Q0,-80 28,-70 L40,0 Z" fill="#3d3a52"/>
+        <ellipse cx="0" cy="-100" rx="29" ry="25" fill="#8fd14f"/>
+        <path d="M-27,-106 L-60,-120 L-30,-92 Z M27,-106 L60,-120 L30,-92 Z" fill="#8fd14f"/>
+        <circle cx="-36" cy="-32" r="7" fill="#8fd14f"/>
+        <circle cx="36" cy="-32" r="7" fill="#8fd14f"/>
+        <ellipse cx="-15" cy="2" rx="11" ry="5" fill="#6fb03a"/>
+        <ellipse cx="15" cy="2" rx="11" ry="5" fill="#6fb03a"/>
+        <path d="M-12,-73 L0,-50 L12,-73 Z" fill="#fffdf6"/>
+      </g>
+    </symbol>
+    <!-- goblin: pen layer -->
+    <symbol id="gob-line" overflow="visible">
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M-40,0 L-28,-70 Q0,-80 28,-70 L40,0 Z"/>
+        <!-- pen hatching on the robe -->
+        <path d="M-30,-10 L-22,-40 M-20,-6 L-14,-30 M22,-8 L28,-34 M30,-6 L34,-22" stroke-width="2"/>
+        <path d="M0,-50 L0,-4" stroke-width="2"/>
+        <path d="M-12,-73 L0,-50 L12,-73 M-8,-66 Q0,-62 8,-66" />
+        <ellipse cx="0" cy="-100" rx="29" ry="25"/>
+        <path d="M-27,-106 L-60,-120 L-30,-92 M27,-106 L60,-120 L30,-92"/>
+        <circle cx="-36" cy="-32" r="7"/>
+        <circle cx="36" cy="-32" r="7"/>
+        <ellipse cx="-15" cy="2" rx="11" ry="5"/>
+        <ellipse cx="15" cy="2" rx="11" ry="5"/>
+        <circle cx="-11" cy="-106" r="6" fill="#fffdf6"/>
+        <circle cx="11" cy="-106" r="6" fill="#fffdf6"/>
+        <circle cx="-9" cy="-105" r="2.5" fill="#1f1d24"/>
+        <circle cx="13" cy="-105" r="2.5" fill="#1f1d24"/>
+        <path d="M-21,-117 L-5,-112 M21,-117 L5,-112"/>
+        <path d="M-2,-104 Q16,-94 2,-89"/>
+        <path d="M-15,-84 Q0,-75 15,-84"/>
+        <path d="M-8,-81 L-6,-77 L-4,-80 M4,-80 L6,-77 L8,-81" stroke-width="2"/>
+      </g>
+    </symbol>
+  </defs>
+
+  <style>
+    .troop { animation: drift 4s ease-in-out infinite; }
+    .bob { animation: bob 0.5s ease-in-out infinite; }
+    .b2 { animation-delay: -0.17s; }
+    .b3 { animation-delay: -0.33s; }
+    .shouter { transform-box: fill-box; transform-origin: 50% 100%; animation: lunge 4s ease-in-out infinite; }
+    .bubble { transform-box: fill-box; transform-origin: 20% 100%; animation: pop 4s linear infinite; }
+    .shot { animation: fly 4s linear infinite; }
+    .tint2 { filter: hue-rotate(-25deg) saturate(1.2); }
+    .tint3 { filter: hue-rotate(30deg); }
+    @keyframes drift { 0%,100% { transform: translateX(0); } 50% { transform: translateX(28px); } }
+    @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+    @keyframes lunge {
+      0%,24% { transform: rotate(0) scale(1); }
+      30% { transform: rotate(-9deg) scale(0.96); }
+      34% { transform: rotate(7deg) scale(1.08) translateX(8px); }
+      46%,100% { transform: rotate(0) scale(1); }
+    }
+    /* bubble stays 2 s of the 4 s loop (33% -> 83%) */
+    @keyframes pop {
+      0%,32.9% { transform: scale(0); opacity: 0; }
+      33% { transform: scale(0.2); opacity: 1; }
+      36% { transform: scale(1.15); }
+      38%,81% { transform: scale(1); opacity: 1; }
+      83%,100% { transform: scale(0); opacity: 0; }
+    }
+    @keyframes fly {
+      0%,33.9% { transform: translateX(0); opacity: 0; }
+      34% { transform: translateX(0); opacity: 1; }
+      58% { transform: translateX(250px); opacity: 1; }
+      64%,100% { transform: translateX(290px); opacity: 0; }
+    }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <!-- label -->
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Goblin Judges</text>
+    <text x="250" y="44" font-size="15">law floor · group of 3</text>
+  </g>
+
+  <!-- ground scribble -->
+  <path d="M70,322 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <g class="troop">
+    <!-- back-left goblin -->
+    <g transform="translate(140 318) scale(0.85)">
+      <g class="bob b2">
+        <use href="#gob-fill" class="tint2" filter="url(#rough)"/>
+        <use href="#gob-line" filter="url(#wobble)"/>
+      </g>
+    </g>
+    <!-- back-right goblin -->
+    <g transform="translate(330 318) scale(0.85)">
+      <g class="bob b3">
+        <use href="#gob-fill" class="tint3" filter="url(#rough)"/>
+        <use href="#gob-line" filter="url(#wobble)"/>
+      </g>
+    </g>
+    <!-- front goblin: the shouter -->
+    <g transform="translate(235 330)">
+      <g class="bob">
+        <g class="shouter">
+          <use href="#gob-fill" filter="url(#rough)"/>
+          <use href="#gob-line" filter="url(#wobble)"/>
+        </g>
+      </g>
+      <!-- speech bubble: visible 2 s -->
+      <g class="bubble" filter="url(#wobble)">
+        <path d="M14,-150 Q-10,-150 -10,-170 Q-10,-200 50,-200 L150,-200 Q190,-200 190,-175 Q190,-150 150,-150 L44,-150 L20,-132 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round"/>
+        <text x="90" y="-168" text-anchor="middle" font-family="'Comic Sans MS','Segoe Print',cursive" font-size="22" font-weight="bold" fill="#c0392b">OBJECTION!</text>
+      </g>
+      <!-- the flying word projectile -->
+      <g class="shot" filter="url(#wobble)">
+        <g transform="translate(40 -90)">
+          <path d="M-28,-6 L-48,-6 M-26,6 L-56,6 M-30,-18 L-44,-18" stroke="#1f1d24" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="-24" y="-24" width="54" height="40" rx="14" fill="#ffe36b" stroke="#1f1d24" stroke-width="3"/>
+          <text x="3" y="5" text-anchor="middle" font-family="'Comic Sans MS',cursive" font-size="24" font-weight="bold" fill="#c0392b">!!</text>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

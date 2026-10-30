@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 05: Pencil Knight. Little knight that charges with a pencil lance, drawing a graphite line as it goes. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="8"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+  </defs>
+
+  <style>
+    .run { animation: run 4s ease-in-out infinite; }
+    .body { transform-box: fill-box; transform-origin: 50% 100%; animation: lean 4s ease-in-out infinite; }
+    .step { animation: step .3s ease-in-out infinite; }
+    .legL { animation: legs .3s ease-in-out infinite alternate; }
+    .legR { animation: legs .3s ease-in-out infinite alternate-reverse; }
+    .graphite { stroke-dasharray: 300; animation: draw 4s linear infinite; }
+    .speed { animation: speed 4s linear infinite; }
+    .dust { transform-box: fill-box; transform-origin: center; animation: dust 4s ease-out infinite; }
+    .d2 { animation-delay: .12s; }
+    .d3 { animation-delay: .24s; }
+    .bubble { transform-box: fill-box; transform-origin: 10% 100%; animation: pop 4s linear infinite; }
+    @keyframes run {
+      0%,30% { transform: translateX(0); }
+      52% { transform: translateX(270px); }
+      58% { transform: translateX(262px); }
+      70% { transform: translateX(262px); }
+      100% { transform: translateX(0); }
+    }
+    @keyframes lean {
+      0%,22% { transform: rotate(0); }
+      30% { transform: rotate(-12deg) translateX(-6px); }
+      36%,50% { transform: rotate(14deg); }
+      55% { transform: rotate(-8deg); }
+      62%,100% { transform: rotate(0); }
+    }
+    @keyframes step { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes legs { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+    @keyframes draw {
+      0%,30% { stroke-dashoffset: 300; opacity: 1; }
+      52%,80% { stroke-dashoffset: 0; opacity: 1; }
+      95%,100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes speed { 0%,32% { opacity: 0; } 35%,52% { opacity: 1; } 55%,100% { opacity: 0; } }
+    @keyframes dust {
+      0%,31% { transform: scale(0); opacity: 0; }
+      33% { transform: scale(.5); opacity: .9; }
+      48%,100% { transform: scale(1.6) translateX(-20px); opacity: 0; }
+    }
+    /* bubble visible 2 s (28% -> 78%) */
+    @keyframes pop {
+      0%,27.9% { transform: scale(0); opacity: 0; }
+      28% { transform: scale(.2); opacity: 1; }
+      31% { transform: scale(1.12); }
+      33%,76% { transform: scale(1); opacity: 1; }
+      78%,100% { transform: scale(0); opacity: 0; }
+    }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Pencil Knight</text>
+    <text x="240" y="44" font-size="15">history floor · charges with a pencil lance</text>
+  </g>
+
+  <path d="M70,322 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <!-- graphite line the lance draws on the paper during the charge -->
+  <path class="graphite" d="M246,276 Q340,280 400,274 T516,276" fill="none" stroke="#4a4a52" stroke-width="3" stroke-linecap="round" filter="url(#wobble)" opacity=".9"/>
+
+  <g class="run">
+    <!-- dust puffs behind -->
+    <g fill="#fffdf6" stroke="#8b7f6a" stroke-width="2" filter="url(#wobble)">
+      <circle class="dust" cx="100" cy="312" r="12"/>
+      <circle class="dust d2" cx="88" cy="300" r="9"/>
+      <circle class="dust d3" cx="108" cy="296" r="7"/>
+    </g>
+    <!-- speed lines -->
+    <g class="speed" stroke="#1f1d24" stroke-width="2.5" stroke-linecap="round" filter="url(#wobble)">
+      <path d="M60,250 L96,250 M50,270 L100,270 M66,290 L98,290"/>
+    </g>
+
+    <g transform="translate(130 320)">
+      <g class="step">
+        <g class="body">
+          <!-- color layer -->
+          <g transform="translate(3 3)" filter="url(#rough)" opacity=".9">
+            <rect x="-15" y="-26" width="11" height="26" fill="#9aa3b2"/>
+            <rect x="4" y="-26" width="11" height="26" fill="#9aa3b2"/>
+            <rect x="-24" y="-66" width="48" height="44" rx="10" fill="#b9c2d0"/>
+            <path d="M-21,-66 L-21,-96 Q0,-114 21,-96 L21,-66 Z" fill="#c9d0db"/>
+            <path d="M-4,-110 Q-20,-132 -2,-138 Q14,-128 6,-112" fill="#e2584a"/>
+            <rect x="-6" y="-54" width="96" height="14" fill="#f5c842"/>
+            <rect x="-24" y="-54" width="12" height="14" fill="#f2a0b5"/>
+            <path d="M90,-54 L116,-47 L90,-40 Z" fill="#e8c9a0"/>
+          </g>
+          <!-- pen layer -->
+          <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+            <rect class="legL" x="-15" y="-26" width="11" height="26" rx="3"/>
+            <rect class="legR" x="4" y="-26" width="11" height="26" rx="3"/>
+            <path d="M-20,0 L-2,0 M2,0 L20,0" stroke-width="4"/>
+            <rect x="-24" y="-66" width="48" height="44" rx="10"/>
+            <path d="M-24,-34 L24,-34" stroke-width="2.5"/>
+            <path d="M-12,-60 L-12,-40 M0,-62 L0,-38" stroke-width="1.6"/>
+            <!-- helmet with visor slit -->
+            <path d="M-21,-66 L-21,-96 Q0,-114 21,-96 L21,-66 Z"/>
+            <path d="M-14,-86 L16,-86" stroke-width="4"/>
+            <path d="M-8,-78 L-8,-70 M0,-78 L0,-70 M8,-78 L8,-70" stroke-width="1.6"/>
+            <!-- plume -->
+            <path d="M-4,-110 Q-20,-132 -2,-138 Q14,-128 6,-112 M0,-112 Q-6,-126 2,-132" stroke-width="2.5"/>
+            <!-- pencil lance -->
+            <rect x="-6" y="-54" width="96" height="14"/>
+            <path d="M-6,-47 L90,-47" stroke-width="1.5"/>
+            <rect x="-24" y="-54" width="12" height="14" rx="3"/>
+            <rect x="-12" y="-55" width="7" height="16" fill="#c9ccd2"/>
+            <path d="M90,-54 L116,-47 L90,-40 Z"/>
+            <path d="M108,-49.5 L116,-47 L108,-44.5 Z" fill="#3a3a42"/>
+            <!-- hand -->
+            <circle cx="16" cy="-47" r="8" fill="#b9c2d0"/>
+          </g>
+        </g>
+      </g>
+    </g>
+
+    <!-- bubble -->
+    <g class="bubble" filter="url(#wobble)">
+      <path d="M152,170 Q126,170 126,150 Q126,124 176,124 L270,124 Q302,124 302,148 Q302,170 270,170 L174,170 L144,198 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round"/>
+      <text x="214" y="156" text-anchor="middle" font-family="'Comic Sans MS','Segoe Print',cursive" font-size="22" font-weight="bold" fill="#c0392b">CHAAARGE!</text>
+    </g>
+  </g>
+</svg>

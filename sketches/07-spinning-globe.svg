@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 07: Spinning Globe. Classroom globe that spins faster and faster, wobbles toward you and flings continents. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="8"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+    <!-- one turn of continents = 140 px -->
+    <pattern id="lands" width="140" height="140" patternUnits="userSpaceOnUse" x="-70" y="-200">
+      <path d="M10,30 q14,-14 30,-4 q10,12 -2,24 q-8,14 4,28 q-6,12 -20,4 q-12,-16 -4,-30 q-14,-8 -8,-22 Z" fill="#7cc35a" stroke="#1f1d24" stroke-width="2.5"/>
+      <path d="M70,20 q20,-6 34,6 q8,14 -6,20 q-18,4 -26,-8 q-8,-10 -2,-18 Z" fill="#7cc35a" stroke="#1f1d24" stroke-width="2.5"/>
+      <path d="M78,62 q18,-4 26,10 q6,22 -8,34 q-14,6 -18,-10 q-12,-16 0,-34 Z" fill="#9bd36a" stroke="#1f1d24" stroke-width="2.5"/>
+      <path d="M118,100 q12,-2 16,8 q-2,10 -14,8 q-8,-8 -2,-16 Z" fill="#7cc35a" stroke="#1f1d24" stroke-width="2.5"/>
+    </pattern>
+    <clipPath id="ball"><circle cx="0" cy="-130" r="70"/></clipPath>
+  </defs>
+
+  <style>
+    .lands { animation: spin 4s linear infinite; }
+    .move { animation: move 4s ease-in-out infinite; }
+    .tilt { transform-box: fill-box; transform-origin: 50% 100%; animation: tilt 4s ease-in-out infinite; }
+    .whirl { animation: whirl 4s linear infinite; }
+    .chunk { animation: fling 4s ease-out infinite; }
+    .c2 { animation-delay: .25s; }
+    .bubble { transform-box: fill-box; transform-origin: 10% 100%; animation: pop 4s linear infinite; }
+    @keyframes spin {
+      0% { transform: translateX(0); }
+      30% { transform: translateX(-140px); }
+      40% { transform: translateX(-420px); }
+      55% { transform: translateX(-1120px); }
+      65% { transform: translateX(-1540px); }
+      80% { transform: translateX(-1820px); }
+      100% { transform: translateX(-1960px); }
+    }
+    @keyframes move { 0%,30% { transform: translateX(0); } 55% { transform: translateX(110px); } 70% { transform: translateX(110px); } 100% { transform: translateX(0); } }
+    @keyframes tilt {
+      0%,30% { transform: rotate(0); }
+      36% { transform: rotate(-6deg); } 40% { transform: rotate(6deg); }
+      44% { transform: rotate(-9deg); } 48% { transform: rotate(9deg); }
+      52% { transform: rotate(-9deg); } 56% { transform: rotate(8deg); }
+      62% { transform: rotate(-4deg); } 70%,100% { transform: rotate(0); }
+    }
+    @keyframes whirl { 0%,34% { opacity: 0; } 40%,62% { opacity: 1; } 68%,100% { opacity: 0; } }
+    @keyframes fling {
+      0%,46% { transform: translate(0,0) rotate(0) scale(.4); opacity: 0; }
+      47% { opacity: 1; transform: translate(0,0) scale(1); }
+      60% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 1; }
+      72% { transform: translate(var(--x2), var(--y2)) rotate(var(--r)); opacity: 1; }
+      78%,100% { transform: translate(var(--x2), var(--y2)) rotate(var(--r)); opacity: 0; }
+    }
+    /* bubble visible 2 s (32% -> 82%) */
+    @keyframes pop {
+      0%,31.9% { transform: scale(0); opacity: 0; }
+      32% { transform: scale(.2); opacity: 1; }
+      35% { transform: scale(1.12); }
+      37%,80% { transform: scale(1); opacity: 1; }
+      82%,100% { transform: scale(0); opacity: 0; }
+    }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Spinning Globe</text>
+    <text x="258" y="44" font-size="15">history floor · spins up, flings continents</text>
+  </g>
+
+  <path d="M70,332 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <g class="move">
+    <ellipse cx="180" cy="334" rx="50" ry="8" fill="#5a5146" opacity=".25"/>
+    <g transform="translate(180 330)">
+      <g class="tilt">
+        <!-- stand -->
+        <g stroke="#1f1d24" stroke-width="3" stroke-linejoin="round" filter="url(#wobble)">
+          <path d="M-40,0 Q0,-18 40,0 Z" fill="#a8622d"/>
+          <rect x="-5" y="-56" width="10" height="48" fill="#c98a4b"/>
+        </g>
+        <!-- ocean (uneven fill) -->
+        <circle cx="3" cy="-127" r="70" fill="#7fb8e8" filter="url(#rough)" opacity=".92"/>
+        <!-- scrolling continents -->
+        <g clip-path="url(#ball)">
+          <g filter="url(#wobble)">
+            <rect class="lands" x="-70" y="-200" width="2240" height="140" fill="url(#lands)"/>
+          </g>
+        </g>
+        <!-- outline, meridian ring, face -->
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+          <circle cx="0" cy="-130" r="70"/>
+          <path d="M-62,-80 A80,80 0 1,1 62,-80" stroke="#b08a2e" stroke-width="6"/>
+          <path d="M-62,-80 A80,80 0 1,1 62,-80" stroke-width="2"/>
+          <path d="M-56,-152 Q0,-140 56,-152" stroke-width="1.5" stroke-dasharray="6 6"/>
+          <circle cx="-20" cy="-136" r="10" fill="#fffdf6"/>
+          <circle cx="20" cy="-136" r="10" fill="#fffdf6"/>
+          <circle cx="-17" cy="-134" r="4" fill="#1f1d24"/>
+          <circle cx="23" cy="-134" r="4" fill="#1f1d24"/>
+          <path d="M-32,-152 L-12,-148 M32,-152 L12,-148"/>
+          <path d="M-22,-110 Q0,-94 22,-110 Z" fill="#7a2a2a"/>
+        </g>
+        <!-- whirl lines while spinning fast -->
+        <g class="whirl" fill="none" stroke="#1f1d24" stroke-width="2.5" stroke-linecap="round" filter="url(#wobble)">
+          <path d="M-84,-160 Q-96,-130 -84,-100"/>
+          <path d="M84,-160 Q96,-130 84,-100"/>
+          <path d="M-96,-150 Q-106,-130 -96,-110"/>
+          <path d="M96,-150 Q106,-130 96,-110"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- flung continents -->
+    <g transform="translate(250 200)" stroke="#1f1d24" stroke-width="2.5" filter="url(#wobble)">
+      <path class="chunk" style="--x:120px; --y:-60px; --x2:240px; --y2:40px; --r:400deg" d="M-14,-10 q14,-12 26,0 q8,14 -6,22 q-16,6 -22,-8 Z" fill="#7cc35a"/>
+      <path class="chunk c2" style="--x:110px; --y:-10px; --x2:220px; --y2:110px; --r:-420deg" d="M-10,-14 q16,0 18,14 q-2,16 -16,12 q-12,-10 -2,-26 Z" fill="#9bd36a"/>
+    </g>
+
+    <!-- bubble -->
+    <g class="bubble" filter="url(#wobble)">
+      <path d="M250,112 Q222,112 222,92 Q222,66 272,66 L440,66 Q476,66 476,90 Q476,112 440,112 L272,112 L234,140 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round"/>
+      <text x="351" y="98" text-anchor="middle" font-family="'Comic Sans MS','Segoe Print',cursive" font-size="18" font-weight="bold" fill="#c0392b">THE WORLD IS FLAT!</text>
+    </g>
+  </g>
+</svg>

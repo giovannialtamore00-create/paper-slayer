@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 02: Floating Gavel. Hovers toward the player, winds up and slams down with a shockwave. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+  </defs>
+
+  <style>
+    .drift { animation: drift 4s ease-in-out infinite; }
+    .swing { animation: swing 4s ease-in-out infinite; }
+    .shadow { transform-box: fill-box; transform-origin: center; animation: shadow 4s ease-in-out infinite; }
+    .wave { transform-box: fill-box; transform-origin: center; animation: wave 4s ease-out infinite; }
+    .impact { transform-box: fill-box; transform-origin: center; animation: impact 4s linear infinite; }
+    .whoosh { animation: whoosh 4s linear infinite; }
+    .bubble { transform-box: fill-box; transform-origin: 10% 100%; animation: pop 4s linear infinite; }
+    @keyframes drift { 0% { transform: translateX(0); } 28%,62% { transform: translateX(130px); } 100% { transform: translateX(0); } }
+    @keyframes swing {
+      0%,14%,28% { transform: translateY(0) rotate(0); }
+      7%,21% { transform: translateY(-9px) rotate(-3deg); }
+      38% { transform: translateY(-48px) rotate(68deg); }
+      42.5% { transform: translateY(26px) rotate(-6deg); }
+      45%,58% { transform: translateY(22px) rotate(0); }
+      72%,100% { transform: translateY(0) rotate(0); }
+    }
+    @keyframes shadow {
+      0%,28% { transform: scale(1); opacity: .35; }
+      38% { transform: scale(.55); opacity: .2; }
+      42.5%,58% { transform: scale(1.25); opacity: .45; }
+      72%,100% { transform: scale(1); opacity: .35; }
+    }
+    @keyframes wave {
+      0%,42.4% { transform: scale(.2); opacity: 0; }
+      42.5% { transform: scale(.3); opacity: 1; }
+      62%,100% { transform: scale(2.6); opacity: 0; }
+    }
+    @keyframes impact {
+      0%,42.4% { transform: scale(0); opacity: 0; }
+      43% { transform: scale(1.2); opacity: 1; }
+      50% { transform: scale(1); opacity: 1; }
+      54%,100% { transform: scale(0); opacity: 0; }
+    }
+    @keyframes whoosh { 0%,38% { opacity: 0; } 40%,44% { opacity: 1; } 47%,100% { opacity: 0; } }
+    /* bubble visible 2 s (44% -> 94%) */
+    @keyframes pop {
+      0%,43.9% { transform: scale(0); opacity: 0; }
+      44% { transform: scale(.2); opacity: 1; }
+      47% { transform: scale(1.15); }
+      49%,92% { transform: scale(1); opacity: 1; }
+      94%,100% { transform: scale(0); opacity: 0; }
+    }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Floating Gavel</text>
+    <text x="255" y="44" font-size="15">law floor · hovers, winds up, slams</text>
+  </g>
+
+  <path d="M70,332 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <g class="drift">
+    <ellipse class="shadow" cx="170" cy="334" rx="52" ry="9" fill="#5a5146"/>
+
+    <!-- shockwave + impact burst on the ground -->
+    <ellipse class="wave" cx="170" cy="332" rx="40" ry="10" fill="none" stroke="#1f1d24" stroke-width="3" filter="url(#wobble)"/>
+    <g class="impact" filter="url(#wobble)">
+      <path d="M170,300 L178,320 L200,312 L186,328 L210,334 L184,338 L194,356 L172,342 L160,360 L156,340 L132,346 L150,332 L128,320 L152,322 L146,302 L162,318 Z" fill="#ffe36b" stroke="#1f1d24" stroke-width="2.5" stroke-linejoin="round"/>
+    </g>
+
+    <!-- the gavel, pivot = top of handle -->
+    <g transform="translate(170 175)">
+      <g class="swing">
+        <!-- swing motion lines -->
+        <g class="whoosh" fill="none" stroke="#1f1d24" stroke-width="2.5" stroke-linecap="round" filter="url(#wobble)">
+          <path d="M-90,60 Q-80,120 -40,150"/>
+          <path d="M-110,40 Q-104,110 -64,150"/>
+        </g>
+        <!-- color layer -->
+        <g transform="translate(3 3)" filter="url(#rough)" opacity="0.9">
+          <rect x="-6" y="-4" width="12" height="96" fill="#c98a4b"/>
+          <rect x="-52" y="90" width="104" height="46" rx="12" fill="#a8622d"/>
+          <rect x="-40" y="90" width="10" height="46" fill="#e8c14f"/>
+          <rect x="30" y="90" width="10" height="46" fill="#e8c14f"/>
+        </g>
+        <!-- pen layer -->
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+          <rect x="-6" y="-4" width="12" height="96" rx="4"/>
+          <path d="M-2,10 L-2,30 M2,44 L2,64" stroke-width="1.8"/>
+          <rect x="-52" y="90" width="104" height="46" rx="12"/>
+          <path d="M-40,90 L-40,136 M-30,90 L-30,136 M30,90 L30,136 M40,90 L40,136"/>
+          <!-- angry face -->
+          <circle cx="-13" cy="110" r="6.5" fill="#fffdf6"/>
+          <circle cx="13" cy="110" r="6.5" fill="#fffdf6"/>
+          <circle cx="-11" cy="111" r="2.6" fill="#1f1d24"/>
+          <circle cx="15" cy="111" r="2.6" fill="#1f1d24"/>
+          <path d="M-22,99 L-6,104 M22,99 L6,104"/>
+          <path d="M-10,127 Q0,120 10,127"/>
+          <!-- wood grain -->
+          <path d="M-22,96 Q-16,98 -10,96 M8,131 Q14,133 20,131" stroke-width="1.6"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- ORDER! bubble -->
+    <g class="bubble" filter="url(#wobble)">
+      <path d="M232,170 Q210,170 210,150 Q210,124 262,124 L330,124 Q362,124 362,148 Q362,170 330,170 L258,170 L226,196 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round"/>
+      <text x="286" y="156" text-anchor="middle" font-family="'Comic Sans MS','Segoe Print',cursive" font-size="24" font-weight="bold" fill="#c0392b">ORDER!</text>
+    </g>
+  </g>
+</svg>

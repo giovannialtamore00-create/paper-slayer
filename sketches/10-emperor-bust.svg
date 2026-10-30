@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 10: Bust of Some Emperor. Smug marble bust on chicken legs; struts slowly, then summons running mini-busts. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+
+    <!-- the bust, feet at (0,0) -->
+    <symbol id="bust" overflow="visible">
+      <!-- chicken legs -->
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+        <g class="legA">
+          <path d="M-12,-40 L-14,-18 L-10,0" stroke="#e39a2a" stroke-width="5"/>
+          <path d="M-12,-40 L-14,-18 L-10,0"/>
+          <path d="M-10,0 L-22,2 M-10,0 L-4,4 M-10,0 L-12,-2 L-18,-6" />
+        </g>
+        <g class="legB">
+          <path d="M12,-40 L14,-18 L10,0" stroke="#e39a2a" stroke-width="5"/>
+          <path d="M12,-40 L14,-18 L10,0"/>
+          <path d="M10,0 L22,2 M10,0 L4,4 M10,0 L18,-6"/>
+        </g>
+      </g>
+      <g class="chest">
+        <!-- marble color -->
+        <g transform="translate(3 3)" filter="url(#rough)" opacity=".95">
+          <rect x="-26" y="-56" width="52" height="16" fill="#d9d6e2"/>
+          <path d="M-48,-56 Q-50,-92 -18,-100 L18,-100 Q50,-92 48,-56 Z" fill="#ecebf2"/>
+          <rect x="-10" y="-112" width="20" height="14" fill="#ecebf2"/>
+          <ellipse cx="0" cy="-136" rx="28" ry="30" fill="#f2f1f6"/>
+          <path d="M-30,-150 Q-36,-170 -18,-172 M30,-150 Q36,-170 18,-172" fill="none" stroke="#6fb03a" stroke-width="10"/>
+        </g>
+        <!-- pen -->
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+          <rect x="-26" y="-56" width="52" height="16"/>
+          <path d="M-48,-56 Q-50,-92 -18,-100 L18,-100 Q50,-92 48,-56 Z"/>
+          <!-- toga folds -->
+          <path d="M-30,-90 Q-10,-70 20,-58 M-20,-98 Q0,-80 30,-70" stroke-width="2"/>
+          <path d="M-10,-100 L-10,-112 M10,-100 L10,-112"/>
+          <ellipse cx="0" cy="-136" rx="28" ry="30"/>
+          <!-- curls -->
+          <path d="M-24,-152 q4,-6 8,0 q4,-6 8,0 q4,-6 8,0 q4,-6 8,0 q4,-6 8,0 q4,-6 8,0" stroke-width="2"/>
+          <!-- smug blank marble eyes -->
+          <path d="M-18,-138 Q-11,-134 -4,-138 M4,-138 Q11,-134 18,-138"/>
+          <path d="M-20,-142 L-4,-140 M20,-142 L4,-140" stroke-width="2.5"/>
+          <!-- roman nose + smug smile -->
+          <path d="M0,-138 L5,-124 L-1,-122"/>
+          <path d="M-10,-114 Q2,-108 12,-117"/>
+          <!-- laurel crown -->
+          <path d="M-28,-150 Q-34,-168 -16,-172 M28,-150 Q34,-168 16,-172" stroke="#3f7a2a" stroke-width="2.5"/>
+          <path d="M-31,-156 l-8,-2 M-30,-164 l-7,-6 M-24,-170 l-4,-8 M31,-156 l8,-2 M30,-164 l7,-6 M24,-170 l4,-8" stroke="#3f7a2a" stroke-width="4"/>
+          <!-- marble veins -->
+          <path d="M30,-80 q-6,6 -2,12 M-36,-70 q6,4 2,10" stroke="#9c98ac" stroke-width="1.5"/>
+        </g>
+      </g>
+    </symbol>
+  </defs>
+
+  <style>
+    .legA { animation: legA .6s ease-in-out infinite alternate; }
+    .legB { animation: legA .6s ease-in-out infinite alternate-reverse; }
+    .walk { animation: walk 4s ease-in-out infinite; }
+    .heavy { animation: heavy .6s ease-in-out infinite; }
+    .boss { transform-box: fill-box; transform-origin: 50% 100%; animation: puff 4s ease-in-out infinite; }
+    .mini { animation: mini 4s ease-out infinite; }
+    .mini2 { animation-delay: .2s; }
+    .minirun { animation: heavy .2s ease-in-out infinite; }
+    .smoke { transform-box: fill-box; transform-origin: center; animation: smoke 4s ease-out infinite; }
+    .s2 { animation-delay: .2s; }
+    .bubble { transform-box: fill-box; transform-origin: 10% 100%; animation: pop 4s linear infinite; }
+    @keyframes legA { from { transform: translateX(-4px); } to { transform: translateX(4px); } }
+    @keyframes walk { 0% { transform: translateX(0); } 35%,85% { transform: translateX(60px); } 100% { transform: translateX(0); } }
+    @keyframes heavy { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes puff {
+      0%,35% { transform: scale(1) rotate(0); }
+      40% { transform: scale(1.08) rotate(-5deg); }
+      46% { transform: scale(1.06) rotate(-4deg); }
+      60%,100% { transform: scale(1) rotate(0); }
+    }
+    @keyframes mini {
+      0%,42% { transform: translateX(0) scale(0); opacity: 0; }
+      45% { transform: translateX(0) scale(.45); opacity: 1; }
+      80% { transform: translateX(230px) scale(.45); opacity: 1; }
+      86%,100% { transform: translateX(250px) scale(.45); opacity: 0; }
+    }
+    @keyframes smoke {
+      0%,41% { transform: scale(0); opacity: 0; }
+      43% { transform: scale(.8); opacity: 1; }
+      55%,100% { transform: scale(1.8); opacity: 0; }
+    }
+    /* bubble visible 2 s (38% -> 88%) */
+    @keyframes pop {
+      0%,37.9% { transform: scale(0); opacity: 0; }
+      38% { transform: scale(.2); opacity: 1; }
+      41% { transform: scale(1.12); }
+      43%,86% { transform: scale(1); opacity: 1; }
+      88%,100% { transform: scale(0); opacity: 0; }
+    }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Bust of Some Emperor</text>
+    <text x="345" y="44" font-size="15">history floor · summons mini-busts</text>
+  </g>
+
+  <path d="M70,332 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <g class="walk">
+    <ellipse cx="150" cy="334" rx="50" ry="8" fill="#5a5146" opacity=".28"/>
+
+    <!-- summon smoke -->
+    <g fill="#fffdf6" stroke="#8b7f6a" stroke-width="2.5" filter="url(#wobble)">
+      <path class="smoke" d="M210,330 q-10,-16 6,-22 q8,-14 22,-4 q16,-4 16,12 q8,12 -8,16 Z"/>
+      <path class="smoke s2" d="M226,276 q-10,-16 6,-22 q8,-14 22,-4 q16,-4 16,12 q8,12 -8,16 Z"/>
+    </g>
+
+    <!-- mini-busts running toward the player -->
+    <g transform="translate(230 332)"><g class="mini"><g class="minirun"><use href="#bust"/></g></g></g>
+    <g transform="translate(244 284)"><g class="mini mini2"><g class="minirun"><use href="#bust"/></g></g></g>
+
+    <g transform="translate(150 332)">
+      <g class="heavy">
+        <g class="boss"><use href="#bust"/></g>
+      </g>
+    </g>
+
+    <!-- bubble -->
+    <g class="bubble" filter="url(#wobble)">
+      <path d="M210,128 Q184,128 184,108 Q184,82 234,82 L346,82 Q380,82 380,106 Q380,128 346,128 L230,128 L190,154 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round"/>
+      <text x="282" y="113" text-anchor="middle" font-family="'Comic Sans MS','Segoe Print',cursive" font-size="20" font-weight="bold" fill="#c0392b">KNEEL, PEASANT!</text>
+    </g>
+  </g>
+</svg>

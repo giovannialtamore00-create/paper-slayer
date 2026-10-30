@@ -13,6 +13,8 @@ const INK_SOFT := Color(0.13, 0.23, 0.55, 0.35)
 const MARGIN := 6                 # extra paper tiles around the floor (camera limit)
 const PAPER_OVERHANG := 20        # paper tiles drawn beyond that, so no bare background ever shows
 const HATCH_DEPTH := 1            # void tiles next to a wall that get hatching; the rest stays blank paper
+const SMUDGE := Color(0.6, 0.59, 0.63, 0.45)
+const ERASABLE := ["column", "pedestal", "tomb", "table", "desk", "bench", "shelf", "cabinet"]   # not pits
 
 var data: Dictionary
 var size: Vector2i
@@ -21,6 +23,8 @@ var floor_tiles := {}             # Vector2i -> true (floor tiles, obstacles inc
 var room_of := {}                 # Vector2i -> room id
 var mobs_by_room := {}            # room id -> Array of its living Mobs
 var barriers := {}                # room id -> DoorBarrier while its doorways are locked
+var obstacle_bodies := {}         # obstacle Rect2i -> its StaticBody2D
+var erased := {}                  # obstacle Rect2i -> true once the Revisionist rubbed it off
 var _font: Font = ThemeDB.fallback_font
 
 static func make_mob(mob_id: String) -> Mob:
@@ -29,6 +33,12 @@ static func make_mob(mob_id: String) -> Mob:
 		"floating_gavel": return FloatingGavel.new()
 		"paper_hole": return PaperHole.new()
 		"appeal_ghost": return AppealGhost.new()
+		"pencil_knight": return PencilKnight.new()
+		"foot_monster": return FootMonster.new()
+		"spinning_globe": return SpinningGlobe.new()
+		"tombstone": return Tombstone.new()
+		"revisionist": return Revisionist.new()
+		"emperor_bust": return EmperorBust.new()
 	push_error("Unknown mob id: %s" % mob_id)
 	return null
 
@@ -133,7 +143,7 @@ func bounds_px() -> Rect2:
 
 # ---------- collision ----------
 
-func _add_body(rect: Rect2, circle := false) -> void:
+func _add_body(rect: Rect2, circle := false) -> StaticBody2D:
 	var body := StaticBody2D.new()
 	var shape := CollisionShape2D.new()
 	if circle:
@@ -147,9 +157,32 @@ func _add_body(rect: Rect2, circle := false) -> void:
 	shape.position = rect.get_center()
 	body.add_child(shape)
 	add_child(body)
+	return body
 
 func _add_obstacle_body(kind: String, rect: Rect2i) -> void:
-	_add_body(px(rect), kind == "column" or kind == "pedestal")
+	obstacle_bodies[rect] = _add_body(px(rect), kind == "column" or kind == "pedestal")
+
+## Obstacles of a room the Revisionist can erase, not erased yet: [{"kind", "rect"}].
+func erasable_obstacles(room_id: String) -> Array:
+	var out := []
+	for r in data.rooms:
+		if r.id == room_id:
+			for o in r.obstacles:
+				if o[0] in ERASABLE and not erased.has(o[1]):
+					out.append({"kind": o[0], "rect": o[1]})
+	return out
+
+## Rubs an obstacle off the page: no collision, walkable, drawn as a grey smudge.
+## Comes back when the floor is rebuilt (room reset after the fighter dies, floor change).
+func erase_obstacle(rect: Rect2i) -> void:
+	if erased.has(rect) or not obstacle_bodies.has(rect):
+		return
+	erased[rect] = true
+	obstacle_bodies[rect].queue_free()
+	obstacle_bodies.erase(rect)
+	for t in _tiles(rect):
+		walkable[t] = true
+	queue_redraw()
 
 ## Every non-floor tile touching a floor tile is wall; merged into horizontal runs.
 func _add_wall_bodies() -> void:
@@ -242,7 +275,10 @@ func _draw() -> void:
 		_draw_stairs(s)
 	for r in data.rooms:
 		for o in r.obstacles:
-			_draw_obstacle(o[0], px(o[1]))
+			if erased.has(o[1]):
+				_draw_smudge(px(o[1]))
+			else:
+				_draw_obstacle(o[0], px(o[1]))
 		var label_tile: Vector2i = r.rect.position + Vector2i(1, 1)
 		for cut in r.cuts:
 			if cut.has_point(label_tile):
@@ -287,6 +323,16 @@ func _draw_stairs(s: Dictionary) -> void:
 			_ink_line(Vector2(r.position.x, yy), Vector2(r.end.x, yy), INK, 1.5)
 	var label := "UP" if s.dir == "up" else "DOWN"
 	draw_string(_font, r.get_center() + Vector2(-22, 6), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+
+## Grey eraser smudge where the Revisionist rubbed an obstacle away.
+func _draw_smudge(r: Rect2) -> void:
+	var y := r.position.y + 8.0
+	var i := 0
+	while y < r.end.y - 4.0:
+		var dx := 4.0 if i % 2 == 0 else -4.0
+		draw_line(Vector2(r.position.x + 6 + dx, y), Vector2(r.end.x - 6 + dx, y + 3), SMUDGE, 7.0)
+		y += 11.0
+		i += 1
 
 func _draw_obstacle(kind: String, r: Rect2) -> void:
 	var inner := r.grow(-4)

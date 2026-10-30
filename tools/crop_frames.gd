@@ -13,11 +13,22 @@ const ANCHORS := {
 	"paper_hole": Vector2(200, 256),
 	"appeal_ghost": Vector2(200, 338),
 	"legal_paper": Vector2(260, 240),
+	"pencil_knight": Vector2(130, 320),
+	"foot_monster": Vector2(150, 322),
+	"spinning_globe": Vector2(180, 330),
+	"continent_chunk": Vector2(250, 200),
+	"tombstone": Vector2(150, 322),
+	"skeleton_hand": Vector2(250, 322),
+	"revisionist": Vector2(190, 322),
+	"emperor_bust": Vector2(150, 332),
+	"mini_bust": Vector2(230, 332),
 }
 
 func _initialize() -> void:
 	for mob in ANCHORS:
 		var dir := ProjectSettings.globalize_path("res://assets/mobs/%s" % mob)
+		if FileAccess.file_exists(dir.path_join("meta.json")):
+			continue                         # already cropped (e.g. the Law mobs after `bake_mobs.sh history`)
 		var files := Array(DirAccess.get_files_at(dir)).filter(func(f: String): return f.ends_with(".png"))
 		files.sort()
 		var images: Array[Image] = []

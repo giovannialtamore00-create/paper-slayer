@@ -14,6 +14,7 @@ FREEZE='.drift, .slide, .float { animation: none !important; }'
 ONLY_SHOT='* { visibility: hidden; } .shot, .shot * { visibility: visible; } .shot { animation: none !important; opacity: 1 !important; }'
 ONLY_PAPER='* { visibility: hidden; } .p, #sheet, #sheet * { visibility: visible; } .p { animation: none !important; opacity: 1 !important; }'
 
+if [ "$1" != "history" ]; then
 rm -rf assets/mobs
 node tools/bake_svg_frames.mjs sketches/01-goblin-judges.svg assets/mobs/goblin_judges "$TIMES" "$BG, .shot" "$FREEZE"
 node tools/bake_svg_frames.mjs sketches/01-goblin-judges.svg assets/mobs/objection_shot 1.6 "$BG" "$ONLY_SHOT"
@@ -21,3 +22,19 @@ node tools/bake_svg_frames.mjs sketches/02-floating-gavel.svg assets/mobs/floati
 node tools/bake_svg_frames.mjs sketches/03-paper-hole.svg assets/mobs/paper_hole "$TIMES" "$BG, svg > g[fill=\"#fffdf6\"], .trail" "$FREEZE"
 node tools/bake_svg_frames.mjs sketches/04-appeal-ghost.svg assets/mobs/appeal_ghost "$TIMES" "$BG, .p" "$FREEZE"
 node tools/bake_svg_frames.mjs sketches/04-appeal-ghost.svg assets/mobs/legal_paper 0 "$BG" "$ONLY_PAPER"
+fi
+
+# History floor (bash tools/bake_mobs.sh history = only these). The game moves the mobs, draws the
+# graphite line, the Foot Monster's hops/leap/shadow/crack and the erased patch itself.
+HFREEZE='.run, .mx, .my, .move, .walk { animation: none !important; }'
+STILL='{ animation: none !important; opacity: 1 !important; }'
+rm -rf assets/mobs/{pencil_knight,foot_monster,spinning_globe,continent_chunk,tombstone,skeleton_hand,revisionist,emperor_bust,mini_bust}
+node tools/bake_svg_frames.mjs sketches/05-pencil-knight.svg assets/mobs/pencil_knight "$TIMES" "$BG" "$HFREEZE"
+node tools/bake_svg_frames.mjs sketches/06-foot-monster.svg assets/mobs/foot_monster "$TIMES" "$BG, .shadow, .crack" "$HFREEZE"
+node tools/bake_svg_frames.mjs sketches/07-spinning-globe.svg assets/mobs/spinning_globe "$TIMES" "$BG, .chunk" "$HFREEZE"
+node tools/bake_svg_frames.mjs sketches/07-spinning-globe.svg assets/mobs/continent_chunk 0 "$BG, .tilt, .c2, .move > ellipse" ".chunk $STILL"
+node tools/bake_svg_frames.mjs sketches/08-tombstone.svg assets/mobs/tombstone "$TIMES" "$BG, .h, .m" "$HFREEZE"
+node tools/bake_svg_frames.mjs sketches/08-tombstone.svg assets/mobs/skeleton_hand 0 "$BG, .walk > ellipse, .stone, .dust, .h2, .h3, .m2, .m3" ".h, .m $STILL"
+node tools/bake_svg_frames.mjs sketches/09-revisionist.svg assets/mobs/revisionist "$TIMES" "$BG, svg > g[mask], .crumbs" "$HFREEZE"
+node tools/bake_svg_frames.mjs sketches/10-emperor-bust.svg assets/mobs/emperor_bust "$TIMES" "$BG, .mini" "$HFREEZE"
+node tools/bake_svg_frames.mjs sketches/10-emperor-bust.svg assets/mobs/mini_bust 0 "$BG, .walk > ellipse, .boss, .mini2, .smoke" ".walk, .minirun { animation: none !important; } .mini $STILL"

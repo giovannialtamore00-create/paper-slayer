@@ -34,6 +34,8 @@ func _run() -> void:
 	_test_mob_art()
 	_test_mob_spawns()
 	await _test_mob_attacks()
+	_test_history_art_and_spawns()
+	await _test_history_attacks()
 	await _test_room_locks()
 	await _test_death_respawn()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
@@ -646,6 +648,155 @@ func _test_mob_attacks() -> void:
 	mob.take_damage(99)
 	_check(beaten[0], "second defeat is final")
 
+# ---------- M5: History mobs ----------
+
+const HISTORY_MOB_IDS := ["pencil_knight", "foot_monster", "spinning_globe", "tombstone", "revisionist", "emperor_bust"]
+
+func _test_history_art_and_spawns() -> void:
+	print("History mob art and rooms")
+	for id in HISTORY_MOB_IDS:
+		var meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/mobs/%s/meta.json" % id))
+		_check(meta != null and int(meta.frames) == 48, "%s: 48 frames" % id)
+		var ok := true
+		for i in 48:
+			ok = ok and load("res://assets/mobs/%s/frame_%02d.png" % [id, i]) is Texture2D
+		_check(ok, "%s: every frame loads" % id)
+		var spawned := FloorView.make_mob(id)
+		_check(spawned != null, "%s can be spawned" % id)
+		if spawned:
+			spawned.free()
+	for id in ["continent_chunk", "skeleton_hand", "mini_bust"]:
+		_check(load("res://assets/mobs/%s/frame_00.png" % id) is Texture2D, "%s sprite loads" % id)
+	var hist: Dictionary = LevelData.FLOORS[2]
+	var v := _floor_view(2)
+	var counts := []
+	var kinds := {}
+	for r in hist.rooms:
+		counts.append(r.mobs.size())
+		var ok := true
+		for m in r.mobs:
+			kinds[m[0]] = true
+			ok = ok and v.walkable.has(m[1]) and v.room_of.get(m[1], "") == r.id
+		_check(ok, "%s mobs stand on free tiles inside the room" % r.name)
+		_check(v.doorway_tiles(r.id).size() == 4, "%s has one 4-tile doorway" % r.name)
+	_check(counts == [3, 3, 3, 4], "mobs per History room: 3, 3, 3, 4 (%s)" % [counts])
+	_check(kinds.size() == 6, "all 6 History mob kinds placed")
+	v.free()
+	_check(LevelData.FLOORS[0].rooms[0].unlock_when_cleared == [1, 2], "auditorium waits for Law and History")
+
+func _shots(d: Dungeon) -> Array:
+	return d.view.get_children().filter(func(n): return n is MobShot)
+
+func _test_history_attacks() -> void:
+	print("History mob attacks (sketch timing)")
+	# Pencil Knight: charges in a line, runs the fighter over (damage + push), leaves a graphite line.
+	var duel := await _mob_duel("pencil_knight", 6)
+	var d: Dungeon = duel[0]
+	var mob: Mob = duel[1]
+	var f := d.fighter
+	var x0 := f.global_position.x
+	await _frames(70)   # 1.17 s
+	_check(mob.bubble.text == "CHAAARGE!" and mob.bubble.is_showing(), "Pencil Knight shouts CHAAARGE!")
+	_check(f.health == f.max_health, "no damage before the charge")
+	await _frames(50)   # 2.0 s
+	_check(mob.charges == 1, "Pencil Knight charges once per loop")
+	_check(f.health == f.max_health - PencilKnight.PLACEHOLDER_CHARGE_DAMAGE, "the charge hurts (%d)" % f.health)
+	_check(f.global_position.x > x0 + 20.0, "the charge pushes the fighter (%.0f px)" % (f.global_position.x - x0))
+	var lines := d.view.get_children().filter(func(n): return n is PencilKnight.GraphiteLine)
+	_check(lines.size() == 1 and lines[0].points.size() > 10, "the lance draws a graphite line")
+	await _frames(170)  # 4.83 s: faded, before the next charge
+	_check(lines.size() == 1 and not is_instance_valid(lines[0]), "the graphite line fades")
+	# Foot Monster: hops, leaps out of reach, shadow under the fighter, stomp hurts.
+	duel = await _mob_duel("foot_monster", 3)
+	d = duel[0]
+	mob = duel[1]
+	f = d.fighter
+	await _frames(100)  # 1.67 s: in the air
+	var hp: int = mob.health
+	mob.take_damage(1)
+	_check(mob.is_airborne() and mob.health == hp, "Foot Monster can't be cut in the air")
+	await _frames(17)   # 1.95 s
+	_check(mob.global_position.distance_to(f.global_position) < 20.0, "its shadow is under the fighter")
+	_check(f.health == f.max_health, "no damage before the stomp")
+	await _frames(20)   # 2.28 s
+	_check(mob.stomps == 1 and f.health == f.max_health - FootMonster.PLACEHOLDER_STOMP_DAMAGE, "the stomp hurts (%d)" % f.health)
+	_check(mob.bubble.text == "SEE BELOW!", "Foot Monster says SEE BELOW!")
+	duel = await _mob_duel("foot_monster", 3)
+	d = duel[0]
+	f = d.fighter
+	await _frames(120)  # 2.0 s: shadow locked
+	f.dash(Vector2.RIGHT)
+	await _frames(20)
+	_check(duel[1].stomps == 1 and f.health == f.max_health, "a dash out of the shadow dodges the stomp")
+	# Spinning Globe: flings 3 continent chunks.
+	duel = await _mob_duel("spinning_globe", 6)
+	d = duel[0]
+	mob = duel[1]
+	f = d.fighter
+	await _frames(115)  # 1.92 s
+	_check(_shots(d).size() == 3, "Spinning Globe flings 3 chunks")
+	_check(mob.bubble.text == "THE WORLD IS FLAT!", "Globe says THE WORLD IS FLAT!")
+	await _frames(60)
+	_check(f.health < f.max_health, "a chunk hits (%d)" % f.health)
+	# Tombstone: slams, a line of 4 skeleton hands toward the fighter; the one under the fighter hurts.
+	duel = await _mob_duel("tombstone", 4)
+	d = duel[0]
+	mob = duel[1]
+	f = d.fighter
+	await _frames(100)  # 1.67 s
+	var hands := d.view.get_children().filter(func(n): return n is Tombstone.SkeletonHand)
+	_check(mob.slams == 1 and hands.size() == 4, "Tombstone slam raises 4 skeleton hands (%d)" % hands.size())
+	_check(hands.all(func(h): return absf(h.global_position.y - mob.global_position.y) < 2.0 and h.global_position.x > mob.global_position.x), "the hands rise in a line toward the fighter")
+	_check(mob.bubble.text == "REST IN PIECES!", "Tombstone says REST IN PIECES!")
+	await _frames(70)
+	_check(f.health == f.max_health - Tombstone.PLACEHOLDER_HAND_DAMAGE, "a hand hurts the fighter once (%d)" % f.health)
+	await _frames(90)
+	_check(not d.view.get_children().any(func(n): return n is Tombstone.SkeletonHand), "the hands sink back")
+	# Emperor Bust: summons 2 mini-busts that run at the fighter; at most 4; one hit kills one.
+	duel = await _mob_duel("emperor_bust", 6)
+	d = duel[0]
+	var bust: EmperorBust = duel[1]
+	f = d.fighter
+	await _frames(106)  # 1.77 s
+	_check(bust.alive_minis().size() == 2, "Emperor Bust summons 2 mini-busts")
+	_check(bust.bubble.text == "KNEEL, PEASANT!", "Bust says KNEEL, PEASANT!")
+	await _frames(90)
+	_check(f.health < f.max_health, "a mini-bust runs into the fighter (%d)" % f.health)
+	for i in 4:
+		bust._on_event("summon")
+	_check(bust.alive_minis().size() == EmperorBust.PLACEHOLDER_MAX_MINIS, "never more than %d mini-busts" % EmperorBust.PLACEHOLDER_MAX_MINIS)
+	var mini: MiniBust = bust.alive_minis()[0]
+	mini.take_damage(1)
+	_check(bust.alive_minis().size() == EmperorBust.PLACEHOLDER_MAX_MINIS - 1, "one hit kills a mini-bust")
+	bust.take_damage(bust.max_health)
+	await _frames(2)
+	_check(not d.view.get_children().any(func(n): return n is MiniBust), "mini-busts go with their emperor")
+	# Revisionist: walks to the nearest obstacle of its room and rubs it off; it comes back on a room reset.
+	d = await _load_level()
+	_clear_all_rooms(d)
+	d.go_to_floor(2, Vector2i(41, 12))
+	await _frames(2)
+	f = d.fighter
+	var rev := FloorView.make_mob("revisionist") as Revisionist
+	rev.room_id = "hist_maps"
+	rev.position = FloorView.tile_center(Vector2i(35, 7))
+	d.view.add_child(rev)
+	await _frames(1)
+	rev.activate(f)
+	var ped := Rect2i(32, 7, 1, 1)
+	_check(d.view.obstacle_bodies.has(ped) and not d.view.walkable.has(ped.position), "pedestal is solid before")
+	await _frames(150)  # 2.5 s
+	_check(rev.erases == 1 and d.view.erased.has(ped), "Revisionist erases the nearest pedestal")
+	_check(not d.view.obstacle_bodies.has(ped) and d.view.walkable.has(ped.position), "the erased pedestal is walkable")
+	_check(rev.bubble.text == "THAT NEVER HAPPENED!", "Revisionist says THAT NEVER HAPPENED!")
+	_check(f.health == f.max_health, "the Revisionist never hurts")
+	var walls_before: int = LevelData.FLOORS[2].rooms.filter(func(r): return r.id == "hist_maps")[0].obstacles.size()
+	_check(d.view.erasable_obstacles("hist_maps").size() == walls_before - 1, "only the room's obstacles are erasable (no walls, no pits)")
+	_check(d.view.erasable_obstacles("hist_crypt").all(func(o): return o.kind != "pit"), "pits can't be erased")
+	d.go_to_floor(2, Vector2i(41, 12))   # same rebuild as a room reset after dying
+	await _frames(2)
+	_check(d.view.erased.is_empty() and d.view.obstacle_bodies.has(ped), "erased obstacles come back when the room resets")
+
 ## Fights the room's mobs with real snips until none are left (fighter can't be hurt; capped).
 func _fight_room(d: Dungeon, room_id: String) -> bool:
 	var f := d.fighter
@@ -672,30 +823,37 @@ func _test_room_locks() -> void:
 	var aud: Dictionary = LevelData.FLOORS[0].rooms[0]
 	var ok := await _walk(d, _room_target(d.view, aud), {})
 	_check(not ok and d.room_at(f.global_position) != "auditorium", "can't walk into the locked auditorium")
-	d.go_to_floor(1, LevelData.FLOORS[0].stairs[0].arrive)
-	await _frames(2)
 	var locked := []
 	d.room_locked.connect(func(id): locked.append(id))
 	var room_cleared := []
 	d.room_cleared.connect(func(id): room_cleared.append(id))
-	for r in LevelData.FLOORS[1].rooms:
-		var mobs := d.view.living_mobs(r.id)
-		_check(mobs.all(func(m): return not m.active), "%s mobs wait until you come in" % r.name)
-		await _walk(d, _room_target(d.view, r), {})
-		_check(d.view.is_locked(r.id) and r.id in locked, "walking into %s locks it" % r.name)
-		_check(d.view.living_mobs(r.id).all(func(m): return m.active), "%s mobs wake up" % r.name)
-		var corridor := Vector2i(r.rect.get_center().x, 18)
-		ok = await _walk(d, corridor, {})
-		_check(not ok and d.room_at(f.global_position) == r.id, "can't leave %s while mobs live" % r.name)
-		_check(await _fight_room(d, r.id), "beat every mob in %s" % r.name)
+	for fi in [1, 2]:
+		d.go_to_floor(fi, LevelData.FLOORS[fi - 1].stairs.filter(func(s): return s.to == fi)[0].arrive)
 		await _frames(2)
-		_check(not d.view.is_locked(r.id) and d.cleared.has(r.id) and r.id in room_cleared, "%s unlocks when cleared" % r.name)
-		ok = await _walk(d, corridor, {})
-		_check(ok, "walk out of %s" % r.name)
-	_check(d.is_floor_cleared(1), "Law floor cleared")
-	var stair: Dictionary = LevelData.FLOORS[1].stairs.filter(func(s): return s.dir == "down")[0]
+		for r in LevelData.FLOORS[fi].rooms:
+			var mobs := d.view.living_mobs(r.id)
+			_check(mobs.all(func(m): return not m.active), "%s mobs wait until you come in" % r.name)
+			await _walk(d, _room_target(d.view, r), {})
+			_check(d.view.is_locked(r.id) and r.id in locked, "walking into %s locks it" % r.name)
+			_check(d.view.living_mobs(r.id).all(func(m): return m.active), "%s mobs wake up" % r.name)
+			var corridor := Vector2i(r.rect.get_center().x, 18)
+			ok = await _walk(d, corridor, {})
+			_check(not ok and d.room_at(f.global_position) == r.id, "can't leave %s while mobs live" % r.name)
+			_check(await _fight_room(d, r.id), "beat every mob in %s" % r.name)
+			await _frames(2)
+			_check(not d.view.is_locked(r.id) and d.cleared.has(r.id) and r.id in room_cleared, "%s unlocks when cleared" % r.name)
+			ok = await _walk(d, corridor, {})
+			_check(ok, "walk out of %s" % r.name)
+		_check(d.is_floor_cleared(fi), "%s floor cleared" % LevelData.FLOORS[fi].name)
+		if fi == 1:
+			d.go_to_floor(0, LevelData.FLOORS[0].start)
+			await _frames(2)
+			_check(d.view.is_locked("auditorium"), "auditorium still locked with only the Law floor cleared")
+	var stair: Dictionary = LevelData.FLOORS[2].stairs.filter(func(s): return s.dir == "down")[0]
 	await _walk(d, stair.rect.get_center(), {})
-	_check(d.floor_index == 0 and not d.view.is_locked("auditorium"), "auditorium unlocked after the Law floor")
+	stair = LevelData.FLOORS[1].stairs.filter(func(s): return s.dir == "down")[0]
+	await _walk(d, stair.rect.get_center(), {})
+	_check(d.floor_index == 0 and not d.view.is_locked("auditorium"), "auditorium unlocked after the Law and History floors")
 	ok = await _walk(d, _room_target(d.view, aud), {})
 	_check(ok and d.room_at(f.global_position) == "auditorium", "walk into the Great Auditorium")
 	d.go_to_floor(1, LevelData.FLOORS[0].stairs[0].arrive)

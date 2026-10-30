@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
-  <!-- Paper Slayer sketch 09: Revisionist. Small sneaky monster with a giant eraser; scurries to a wall and erases it. -->
+  <!-- Paper Slayer sketch 09: Revisionist (redesign). Tiny hooded scribe, face hidden except glinting spectacles and a long nose.
+       Tiptoes to a wall, scrubs it away with a giant eraser (the notebook lines go too), checks nobody saw, tiptoes off. -->
   <defs>
     <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
@@ -13,53 +14,67 @@
       </feTurbulence>
       <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
     </filter>
+    <filter id="smear" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="8"/>
+      <feDisplacementMap in="SourceGraphic" scale="14"/>
+      <feGaussianBlur stdDeviation="2"/>
+    </filter>
     <filter id="grain">
       <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
       <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
     </filter>
-    <!-- erased part of the wall: black = gone -->
+    <!-- the erased patch: black = gone. Applies to the wall AND the notebook lines -->
     <mask id="erase" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="400">
       <rect width="600" height="400" fill="#fff"/>
-      <rect class="gone" x="350" y="186" width="150" height="144" fill="#000"/>
+      <rect class="gone" x="356" y="176" width="140" height="156" rx="30" fill="#000" filter="url(#smear)"/>
     </mask>
   </defs>
 
   <style>
     .walk { animation: walk 4s ease-in-out infinite; }
-    .hop { animation: hop .22s ease-in-out infinite; }
-    .scrub { animation: scrub 4s linear infinite; }
-    .gone { transform-box: fill-box; transform-origin: 50% 0; animation: gone 4s linear infinite; }
+    .tiptoe { animation: tiptoe 4s ease-in-out infinite; }
+    .face { transform-box: fill-box; transform-origin: 50% 100%; animation: face 4s steps(1) infinite; }
+    .shake { animation: shake 4s linear infinite; }
+    .glint { animation: glint 4s linear infinite; }
+    .gone { transform-box: fill-box; transform-origin: 0 50%; animation: gone 4s linear infinite; }
+    .smudge { animation: smudge 4s linear infinite; }
     .crumbs { animation: crumbgate 4s linear infinite; }
-    .crumb { animation: fall .6s ease-in infinite; }
-    .k2 { animation-delay: -.2s; } .k3 { animation-delay: -.4s; } .k4 { animation-delay: -.1s; } .k5 { animation-delay: -.5s; }
+    .crumb { animation: fall .55s ease-in infinite; }
+    .k2 { animation-delay: -.18s; } .k3 { animation-delay: -.36s; } .k4 { animation-delay: -.1s; } .k5 { animation-delay: -.45s; }
     .bubble { transform-box: fill-box; transform-origin: 10% 100%; animation: pop 4s linear infinite; }
-    @keyframes walk { 0% { transform: translateX(0); } 26%,66% { transform: translateX(170px); } 92%,100% { transform: translateX(0); } }
-    @keyframes hop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-    @keyframes scrub {
-      0%,28% { transform: translate(0,0) rotate(0); }
-      30% { transform: translate(8px,-30px) rotate(-12deg); }
-      32.5% { transform: translate(-6px,-14px) rotate(10deg); }
-      35% { transform: translate(8px,-24px) rotate(-12deg); }
-      37.5% { transform: translate(-6px,-6px) rotate(10deg); }
-      40% { transform: translate(8px,-16px) rotate(-12deg); }
-      42.5% { transform: translate(-6px,4px) rotate(10deg); }
-      45% { transform: translate(8px,-8px) rotate(-12deg); }
-      47.5% { transform: translate(-6px,14px) rotate(10deg); }
-      50% { transform: translate(8px,2px) rotate(-12deg); }
-      52.5% { transform: translate(-6px,22px) rotate(10deg); }
-      55% { transform: translate(8px,12px) rotate(-12deg); }
-      57.5% { transform: translate(-6px,30px) rotate(10deg); }
-      60% { transform: translate(6px,20px) rotate(-8deg); }
-      66%,100% { transform: translate(0,0) rotate(0); }
+    @keyframes walk { 0% { transform: translateX(0); } 28%,66% { transform: translateX(150px); } 94%,100% { transform: translateX(0); } }
+    /* exaggerated cartoon tiptoe: slow high steps */
+    @keyframes tiptoe {
+      0%,7%,14%,21%,28% { transform: translateY(0) rotate(6deg); }
+      3.5%,10.5%,17.5%,24.5% { transform: translateY(-14px) rotate(10deg); }
+      29%,64% { transform: translateY(0) rotate(0); }
+      66%,73%,80%,87%,94% { transform: translateY(0) rotate(-6deg); }
+      69.5%,76.5%,83.5%,90.5% { transform: translateY(-14px) rotate(-10deg); }
+      100% { transform: translateY(0) rotate(0); }
     }
+    /* turns around to check nobody saw, then sneaks off facing left */
+    @keyframes face { 0% { transform: scaleX(1); } 61% { transform: scaleX(-1); } 63% { transform: scaleX(1); } 65%,94% { transform: scaleX(-1); } 95%,100% { transform: scaleX(1); } }
+    @keyframes shake {
+      0%,29% { transform: translate(0,0); }
+      31% { transform: translate(7px,-8px); } 33% { transform: translate(-5px,6px); }
+      35% { transform: translate(8px,2px); } 37% { transform: translate(-6px,-6px); }
+      39% { transform: translate(7px,8px); } 41% { transform: translate(-5px,-2px); }
+      43% { transform: translate(8px,-8px); } 45% { transform: translate(-6px,6px); }
+      47% { transform: translate(7px,2px); } 49% { transform: translate(-5px,-6px); }
+      51% { transform: translate(8px,8px); } 53% { transform: translate(-6px,-2px); }
+      55% { transform: translate(7px,-6px); } 57% { transform: translate(-5px,6px); }
+      59%,100% { transform: translate(0,0); }
+    }
+    @keyframes glint { 0%,60% { opacity: 0; } 61%,64% { opacity: 1; } 65%,100% { opacity: 0; } }
     @keyframes gone {
-      0%,29% { transform: scaleY(0); opacity: 1; }
-      60% { transform: scaleY(1); opacity: 1; }
-      82% { transform: scaleY(1); opacity: 1; }
-      96%,100% { transform: scaleY(1); opacity: 0; }
+      0%,29% { transform: scaleX(0); opacity: 1; }
+      58% { transform: scaleX(1); opacity: 1; }
+      84% { transform: scaleX(1); opacity: 1; }
+      97%,100% { transform: scaleX(1); opacity: 0; }
     }
-    @keyframes crumbgate { 0%,29% { opacity: 0; } 31%,60% { opacity: 1; } 63%,100% { opacity: 0; } }
-    @keyframes fall { from { transform: translate(0,0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), 70px) rotate(200deg); opacity: 0; } }
+    @keyframes smudge { 0%,32% { opacity: 0; } 50%,84% { opacity: .5; } 97%,100% { opacity: 0; } }
+    @keyframes crumbgate { 0%,29% { opacity: 0; } 31%,58% { opacity: 1; } 61%,100% { opacity: 0; } }
+    @keyframes fall { from { transform: translate(0,0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), 80px) rotate(220deg); opacity: 0; } }
     /* bubble visible 2 s (30% -> 80%) */
     @keyframes pop {
       0%,29.9% { transform: scale(0); opacity: 0; }
@@ -70,9 +85,9 @@
     }
   </style>
 
-  <!-- paper sheet -->
+  <!-- paper sheet: the ruled lines can be erased too -->
   <rect width="600" height="400" fill="#fbf8ee"/>
-  <g stroke="#a8c4e6" stroke-width="1.2">
+  <g stroke="#a8c4e6" stroke-width="1.2" mask="url(#erase)">
     <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
     <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
     <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
@@ -86,15 +101,15 @@
 
   <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
     <text x="70" y="44" font-size="22" font-weight="bold">Revisionist</text>
-    <text x="210" y="44" font-size="15">history floor · erases walls with a giant eraser</text>
+    <text x="210" y="44" font-size="15">history floor · erases walls (and the page)</text>
   </g>
 
-  <path d="M70,322 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+  <path d="M70,322 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7" mask="url(#erase)"/>
 
-  <!-- the doodled brick wall that gets erased -->
+  <!-- the doodled stone wall -->
   <g mask="url(#erase)">
     <g transform="translate(3 3)" filter="url(#rough)" opacity=".85">
-      <rect x="370" y="196" width="110" height="126" fill="#d98a63"/>
+      <rect x="370" y="196" width="110" height="126" fill="#c9b79a"/>
     </g>
     <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round" filter="url(#wobble)">
       <rect x="370" y="196" width="110" height="126"/>
@@ -102,52 +117,54 @@
       <path d="M406,196 L406,227 M444,196 L444,227 M388,227 L388,259 M426,227 L426,259 M464,227 L464,259 M406,259 L406,291 M444,259 L444,291 M388,291 L388,322 M426,291 L426,322 M464,291 L464,322" stroke-width="2.2"/>
     </g>
   </g>
-  <!-- faint ghost outline where the wall was -->
-  <rect x="370" y="196" width="110" height="126" fill="none" stroke="#c9bfa8" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <!-- grey eraser smudge left behind -->
+  <path class="smudge" d="M372,206 q30,-8 56,4 q40,10 50,-4 M366,240 q40,12 70,-2 q30,-10 50,6 M372,280 q36,-10 64,4 q24,8 46,-6 M380,312 q30,6 80,-2" fill="none" stroke="#9a96a0" stroke-width="10" stroke-linecap="round" filter="url(#smear)"/>
 
   <!-- eraser crumbs -->
   <g class="crumbs" fill="#f2a0b5" stroke="#1f1d24" stroke-width="1.5">
-    <path class="crumb" style="--dx:-20px" d="M372,240 l6,-2 l2,6 l-6,2 Z"/>
-    <path class="crumb k2" style="--dx:-34px" d="M376,260 l5,0 l0,5 l-5,0 Z"/>
-    <path class="crumb k3" style="--dx:-12px" d="M370,220 l6,2 l-2,6 l-6,-2 Z" fill="#a9abb6"/>
-    <path class="crumb k4" style="--dx:-28px" d="M374,280 l6,-1 l1,5 l-6,1 Z"/>
-    <path class="crumb k5" style="--dx:-40px" d="M378,250 l4,-3 l3,4 l-4,3 Z" fill="#a9abb6"/>
+    <path class="crumb" style="--dx:-24px" d="M380,236 l6,-2 l2,6 l-6,2 Z"/>
+    <path class="crumb k2" style="--dx:-36px" d="M386,262 l5,0 l0,5 l-5,0 Z" fill="#a9abb6"/>
+    <path class="crumb k3" style="--dx:-14px" d="M378,214 l6,2 l-2,6 l-6,-2 Z"/>
+    <path class="crumb k4" style="--dx:-30px" d="M384,284 l6,-1 l1,5 l-6,1 Z" fill="#a9abb6"/>
+    <path class="crumb k5" style="--dx:-44px" d="M388,248 l4,-3 l3,4 l-4,3 Z"/>
   </g>
 
   <g class="walk">
-    <ellipse cx="160" cy="324" rx="30" ry="6" fill="#5a5146" opacity=".25"/>
-    <g transform="translate(160 322)">
-      <g class="hop">
-        <!-- color -->
-        <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
-          <ellipse cx="0" cy="-30" rx="26" ry="28" fill="#b48ad8"/>
-          <path d="M-14,-56 L-10,-74 L-2,-56 Z M14,-56 L10,-74 L2,-56 Z" fill="#b48ad8"/>
-        </g>
-        <!-- pen -->
-        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
-          <ellipse cx="0" cy="-30" rx="26" ry="28"/>
-          <path d="M-14,-56 L-10,-74 L-2,-57 M14,-56 L10,-74 L2,-57"/>
-          <path d="M-12,0 L-12,4 M12,0 L12,4" stroke-width="4"/>
-          <!-- shifty eyes looking at the wall -->
-          <ellipse cx="-6" cy="-36" rx="8" ry="9" fill="#fffdf6"/>
-          <ellipse cx="12" cy="-36" rx="8" ry="9" fill="#fffdf6"/>
-          <circle cx="-1" cy="-35" r="3.5" fill="#1f1d24"/>
-          <circle cx="17" cy="-35" r="3.5" fill="#1f1d24"/>
-          <path d="M-14,-46 L0,-42 M20,-46 L6,-42"/>
-          <!-- sneaky grin -->
-          <path d="M-8,-18 Q6,-10 18,-20"/>
-          <path d="M14,-18 L16,-13" stroke-width="2"/>
-          <!-- arm up to the eraser -->
-          <path d="M20,-38 Q34,-50 36,-62"/>
-        </g>
-        <!-- giant eraser -->
-        <g transform="translate(40 -66)">
-          <g class="scrub">
-            <g stroke="#1f1d24" stroke-width="3" stroke-linejoin="round" filter="url(#wobble)">
-              <path d="M-6,-46 L46,-36 L46,10 L-6,0 Z" fill="#f2a0b5"/>
-              <path d="M46,-36 L60,-44 L60,2 L46,10 Z" fill="#e07d98"/>
-              <path d="M-6,-46 L8,-54 L60,-44 L46,-36 Z" fill="#f7c0cf"/>
-              <path d="M-6,-24 L46,-14 L60,-22" fill="none" stroke="#2b4a8a" stroke-width="2.5"/>
+    <ellipse cx="190" cy="324" rx="30" ry="6" fill="#5a5146" opacity=".25"/>
+    <g transform="translate(190 322)">
+      <g class="tiptoe">
+        <g class="face">
+          <g class="shake">
+            <!-- color -->
+            <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+              <path d="M-26,0 Q-32,-40 -18,-64 Q-6,-98 16,-94 Q30,-90 34,-74 L22,-62 Q30,-36 26,0 Z" fill="#8a3f55"/>
+              <rect x="22" y="-52" width="66" height="30" fill="#f2a0b5"/>
+              <rect x="40" y="-52" width="20" height="30" fill="#5b8ad6"/>
+            </g>
+            <!-- pen -->
+            <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+              <!-- pointed tiptoe shoes -->
+              <path d="M-16,0 L-4,-2 L4,-8 M6,0 L18,-2 L26,-8" stroke-width="3.5"/>
+              <!-- robe with drooping hood -->
+              <path d="M-26,0 Q-32,-40 -18,-64 Q-6,-98 16,-94 Q30,-90 34,-74 L22,-62 Q30,-36 26,0 Z"/>
+              <path d="M-14,-10 L-10,-50 M0,-6 L2,-40" stroke-width="1.8"/>
+              <!-- dark face opening -->
+              <ellipse cx="10" cy="-66" rx="13" ry="11" fill="#1a1418"/>
+              <!-- round spectacles: no eyes visible, just the lenses -->
+              <circle cx="5" cy="-67" r="5.5" fill="#dfeaf6" stroke-width="2"/>
+              <circle cx="17" cy="-67" r="5.5" fill="#dfeaf6" stroke-width="2"/>
+              <path d="M10.5,-67 L11.5,-67" stroke-width="2"/>
+              <!-- long pointy nose poking out -->
+              <path d="M12,-62 L36,-56 L13,-57 Z" fill="#d9a08a" stroke-width="2.5"/>
+              <!-- hands + giant eraser held like a battering ram -->
+              <circle cx="18" cy="-38" r="5" fill="#d9a08a" stroke-width="2.5"/>
+              <rect x="22" y="-52" width="66" height="30" rx="5"/>
+              <path d="M40,-52 L40,-22 M60,-52 L60,-22" stroke-width="2.5"/>
+              <path d="M22,-52 L30,-58 L94,-58 L88,-52 M88,-22 L94,-28 L94,-58"/>
+            </g>
+            <!-- lens glint when it checks around -->
+            <g class="glint" stroke="#fff" stroke-width="2" stroke-linecap="round">
+              <path d="M2,-69 L6,-65 M14,-69 L18,-65"/>
             </g>
           </g>
         </g>
@@ -156,8 +173,8 @@
 
     <!-- bubble -->
     <g class="bubble" filter="url(#wobble)">
-      <path d="M140,170 Q112,170 112,150 Q112,124 162,124 L330,124 Q366,124 366,148 Q366,170 330,170 L172,170 L150,200 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round"/>
-      <text x="239" y="154" text-anchor="middle" font-family="'Comic Sans MS','Segoe Print',cursive" font-size="17" font-weight="bold" fill="#c0392b">THAT NEVER HAPPENED!</text>
+      <path d="M150,170 Q122,170 122,150 Q122,124 172,124 L340,124 Q376,124 376,148 Q376,170 340,170 L192,170 L176,200 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round"/>
+      <text x="249" y="154" text-anchor="middle" font-family="'Comic Sans MS','Segoe Print',cursive" font-size="17" font-weight="bold" fill="#c0392b">THAT NEVER HAPPENED!</text>
     </g>
   </g>
 </svg>

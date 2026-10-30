@@ -27,6 +27,8 @@
     .impact { transform-box: fill-box; transform-origin: center; animation: impact 4s linear infinite; }
     .whoosh { animation: whoosh 4s linear infinite; }
     .bubble { transform-box: fill-box; transform-origin: 10% 100%; animation: pop 4s linear infinite; }
+    .lid { transform-box: fill-box; transform-origin: 50% 0; animation: lid 4s linear infinite; }
+    @keyframes lid { 0%,36% { transform: scaleY(1); } 40%,50% { transform: scaleY(.15); } 56%,78% { transform: scaleY(1); } 80% { transform: scaleY(2.3); } 83%,100% { transform: scaleY(1); } }
     @keyframes drift { 0% { transform: translateX(0); } 28%,62% { transform: translateX(130px); } 100% { transform: translateX(0); } }
     @keyframes swing {
       0%,14%,28% { transform: translateY(0) rotate(0); }
@@ -115,13 +117,13 @@
           <path d="M-2,10 L-2,30 M2,44 L2,64" stroke-width="1.8"/>
           <rect x="-52" y="90" width="104" height="46" rx="12"/>
           <path d="M-40,90 L-40,136 M-30,90 L-30,136 M30,90 L30,136 M40,90 L40,136"/>
-          <!-- angry face -->
-          <circle cx="-13" cy="110" r="6.5" fill="#fffdf6"/>
-          <circle cx="13" cy="110" r="6.5" fill="#fffdf6"/>
-          <circle cx="-11" cy="111" r="2.6" fill="#1f1d24"/>
-          <circle cx="15" cy="111" r="2.6" fill="#1f1d24"/>
-          <path d="M-22,99 L-6,104 M22,99 L6,104"/>
-          <path d="M-10,127 Q0,120 10,127"/>
+          <!-- one eye: a knot in the wood grain -->
+          <path d="M-24,113 Q0,94 24,113 Q0,132 -24,113" stroke-width="2" stroke="#5a3418"/>
+          <path d="M-18,113 Q0,99 18,113 Q0,127 -18,113" stroke-width="2" stroke="#5a3418"/>
+          <path d="M-12,113 Q0,104 12,113 Q0,122 -12,113 Z" fill="#f2d27a" stroke-width="2.5"/>
+          <ellipse cx="2" cy="113" rx="2" ry="5" fill="#1f1d24" stroke="none"/>
+          <!-- heavy lid, angled down = angry -->
+          <path class="lid" d="M-13,110 Q0,100 13,106 Z" fill="#a8622d" stroke-width="2.5"/>
           <!-- wood grain -->
           <path d="M-22,96 Q-16,98 -10,96 M8,131 Q14,133 20,131" stroke-width="1.6"/>
         </g>

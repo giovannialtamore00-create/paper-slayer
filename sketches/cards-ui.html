@@ -246,29 +246,34 @@ function frameA(c, icon) {
   const chamfer = (i, w, h, k) => `M${i + k} ${i} H${w - i - k} L${w - i} ${i + k} V${h - i - k} L${w - i - k} ${h - i} H${i + k} L${i} ${h - i - k} V${i + k} Z`;
   const lines = wrap(c.text, 20);
   const rivet = (x, y) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#25418a" stroke-width="2"/><path d="M${x - 2.5} ${y - 2.5} l5 5 M${x + 2.5} ${y - 2.5} l-5 5" stroke="#25418a" stroke-width="1.2"/>`;
-  const ns = nameSize(c.name, 21, 150);
+  const ns = nameSize(c.name, 21, 124);
   return `<svg viewBox="0 0 240 340" style="--acc:${c.acc}">
     <g filter="url(#wob)">
       <path d="${chamfer(6, 240, 338, 20)}" fill="url(#hat)" stroke="#25418a" stroke-width="3.2" stroke-linejoin="round"/>
       <path d="${chamfer(20, 240, 338, 14)}" fill="#f8f6ee" stroke="#25418a" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M36 62 H204 M36 64 H204" stroke="#25418a" stroke-width="1"/>
-      <rect x="38" y="76" width="164" height="132" fill="#fff" stroke="#25418a" stroke-width="3"/>
-      <rect x="44" y="82" width="152" height="120" fill="#f3f1e6" stroke="#25418a" stroke-width="1.2"/>
-      <path d="M44 100 H196 M44 118 H196 M44 136 H196 M44 154 H196 M44 172 H196 M44 190 H196" stroke="#8aa4d8" stroke-width=".9"/>
-      <circle cx="120" cy="142" r="44" fill="${c.acc}" fill-opacity=".22"/>
-      ${iconAt(icon, 52, 80, 1.36)}
-      <path d="M44 38 H196 L206 48 L196 62 H44 L34 48 Z" fill="#fff" stroke="#25418a" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M40 220 H200 V310 H40Z" fill="#fff" stroke="#25418a" stroke-width="3"/>
-      <path d="M40 228 H200" stroke="#25418a" stroke-width="1"/>
-      <path d="M46 244 H194 M46 262 H194 M46 280 H194 M46 298 H194" stroke="#8aa4d8" stroke-width=".9"/>
+      <g transform="rotate(-1.5 120 104)">
+        <rect x="46" y="32" width="148" height="144" fill="#fff" stroke="#25418a" stroke-width="2.8"/>
+        <rect x="53" y="39" width="134" height="122" fill="#f3f1e6" stroke="#25418a" stroke-width="1.2"/>
+        <path d="M53 57 H187 M53 75 H187 M53 93 H187 M53 111 H187 M53 129 H187 M53 147 H187" stroke="#8aa4d8" stroke-width=".9"/>
+        <circle cx="120" cy="100" r="44" fill="${c.acc}" fill-opacity=".22"/>
+        ${iconAt(icon, 56, 38, 1.28)}
+        <path d="M168 26 l22 8 l-6 14 l-22 -8z" fill="${c.acc}" fill-opacity=".55" stroke="#25418a" stroke-width="1.4"/>
+        <path d="M44 156 l20 -10 l8 12 l-20 10z" fill="${c.acc}" fill-opacity=".55" stroke="#25418a" stroke-width="1.4"/>
+        <path d="M164 168 l20 -8 l8 12 l-20 8z" fill="${c.acc}" fill-opacity=".55" stroke="#25418a" stroke-width="1.4"/>
+      </g>
+      <path d="M26 186 L38 198 V228 L26 224 L34 214Z M214 186 L202 198 V228 L214 224 L206 214Z" fill="#e3d1a2" stroke="#25418a" stroke-width="2"/>
+      <path d="M38 192 H202 V226 H38Z" fill="#fff" stroke="#25418a" stroke-width="3"/>
+      <path d="M44 198 H196 M44 220 H196" stroke="${c.acc}" stroke-width="2"/>
+      <path d="M40 238 H200 V312 H40Z" fill="#fff" stroke="#25418a" stroke-width="3"/>
+      <path d="M46 256 H194 M46 274 H194 M46 292 H194" stroke="#8aa4d8" stroke-width=".9"/>
       <path d="M34 22 l12 -12 M196 10 l12 12" stroke="#25418a" stroke-width="1.5"/>
       <circle cx="40" cy="44" r="23" fill="${c.acc}" fill-opacity=".85" stroke="#25418a" stroke-width="3.2"/>
       <circle cx="40" cy="44" r="17" fill="none" stroke="#25418a" stroke-width="1.4" stroke-dasharray="3 3"/>
       ${rivet(24, 26)}${rivet(216, 26)}${rivet(24, 314)}${rivet(216, 314)}
     </g>
     <text x="40" y="53" text-anchor="middle" font-size="26" font-weight="700" style="fill:#fff;stroke:#25418a;stroke-width:1.1;paint-order:stroke">${c.cost}</text>
-    <text x="127" y="${55 - (21 - ns) / 6}" text-anchor="middle" font-size="${ns}" font-weight="700">${c.name}</text>
-    ${lines.map((l, i) => `<text x="50" y="${240 + i * 18}" font-size="13.5">${l}</text>`).join('')}
+    <text x="120" y="${215 - (21 - ns) / 6}" text-anchor="middle" font-size="${ns}" font-weight="700">${c.name}</text>
+    ${lines.map((l, i) => `<text x="48" y="${254 + i * 18}" font-size="13.5">${l}</text>`).join('')}
   </svg>`;
 }
 
@@ -338,7 +343,7 @@ function frameC(c, icon) {
   </svg>`;
 }
 
-const FRAMES = [['A', frameA], ['B', frameB], ['C', frameC]];
+const FRAMES = [['A', frameA]]; // chosen frame; frameB / frameC kept above for reference
 document.getElementById('root').innerHTML = CARDS.map(c => `
   <h2>${c.name}</h2>
   ${FRAMES.map(([letter, fn]) => `<div class="row">${ICONS[c.id].map((ic, i) => `<div class="cell">${fn(c, ic)}<b>${c.name} ${letter}${i + 1}</b></div>`).join('')}</div>`).join('')}

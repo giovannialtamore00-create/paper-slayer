@@ -73,5 +73,11 @@
   mobs, hurts each mob once, columns/walls stop it; `Fighter.roll()`, `rotolata.gd`). Low furniture is now physics
   layer 2 (`Fighter.LAYER_LOW`); mobs collide with 1|2. Fighter API only gained: `roll()`, `is_rolling()`,
   `rolled`, `reach_multiplier`. Deck = 13 cards x2. 360 tests pass. Waiting for the author's playtest.
+- Branch `hero-sprite` (folder `Papers Slayers-hero`, from `level-1`): the fighter is now hero V1 Pigtails
+  (`sketches/hero-a2-pigtails.svg`). `bash tools/bake_hero.sh`, then `tools/crop_frames.gd` -> `assets/hero/pigtails/`
+  idle / walk (walk cycle added at bake, the sketch has none) / attack (arm thrust + SNIP, played over one swing).
+  Mirrored when facing left, tumbles in a roll, turns once on the spin cut. Size `PLACEHOLDER_HERO_SCALE`. Collision
+  and Fighter API unchanged. 369 tests pass. Web build: port 5324 (`hero-web` in main's launch.json). Waiting for the
+  author's playtest.
 - Next: M7 Law cards (icons to draw in the card template first). Open questions: boss, bubble language, hand size
   limit, empty deck.

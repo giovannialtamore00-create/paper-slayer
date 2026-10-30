@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_level_layout()
 	await _test_level_walkthrough()
 	await _test_level_card_teleport()
+	await _test_level_camera_above_cards()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -415,3 +416,18 @@ func _test_level_card_teleport() -> void:
 	ui.activate(0)
 	ui.confirm_aim(aim_screen)
 	_check(f.global_position.distance_to(target_world) < 1.0, "teleport lands where B aimed on screen (%s vs %s)" % [f.global_position, target_world])
+
+func _test_level_camera_above_cards() -> void:
+	print("level 1: fighter centred above the card hand")
+	var d := await _load_level()
+	var ui = _main.get_node("Cards/CardHand")
+	d.go_to_floor(1, Vector2i(28, 18))    # middle of the Law corridor, away from the map edges
+	await _frames(30)
+	var on_screen: Vector2 = ui.to_screen(d.fighter.global_position)
+	var free_h: float = ui.hand_top()
+	_check(absf(on_screen.y - free_h * 0.5) < 3.0, "fighter in the middle of the space above the cards (y=%.0f, want %.0f)" % [on_screen.y, free_h * 0.5])
+	_check(absf(on_screen.x - ui.screen_size().x * 0.5) < 3.0, "fighter centred left-right (x=%.0f)" % on_screen.x)
+	d.go_to_floor(1, Vector2i(28, 33))    # bottom of the Moot Court: the map must scroll so it is not under the cards
+	await _frames(30)
+	var bottom_wall: Vector2 = ui.to_screen(Vector2(0, 36 * LevelData.TILE))
+	_check(bottom_wall.y <= free_h + 1.0, "bottom wall of the floor shows above the cards (y=%.0f)" % bottom_wall.y)

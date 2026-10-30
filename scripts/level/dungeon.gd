@@ -7,7 +7,6 @@ signal floor_changed(index: int, floor_name: String)
 
 const PLACEHOLDER_CAMERA_ZOOM := 0.9
 const PLACEHOLDER_STAIRS_COOLDOWN := 0.5   # seconds after arriving before stairs work again
-
 @export var fighter_path: NodePath = ^"../Fighter"
 
 var fighter: Fighter
@@ -51,11 +50,15 @@ func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 	fighter.teleport_to(FloorView.tile_center(arrive_tile))
 	_stairs_cooldown = PLACEHOLDER_STAIRS_COOLDOWN
 	if camera:
+		# The card hand covers the bottom of the screen: centre the fighter in the space above it,
+		# and let the map scroll far enough that its bottom edge can sit above the cards.
+		var hidden := card_area_height() / camera.zoom.y
+		camera.offset = Vector2(0, hidden * 0.5)
 		var b := view.bounds_px()
 		camera.limit_left = int(b.position.x)
 		camera.limit_top = int(b.position.y)
 		camera.limit_right = int(b.end.x)
-		camera.limit_bottom = int(b.end.y)
+		camera.limit_bottom = int(b.end.y + hidden)
 		camera.reset_smoothing()
 	var label := get_node_or_null("../HUD/Floor") as Label
 	if label:
@@ -70,6 +73,12 @@ func _on_stairs(stair: Dictionary) -> void:
 		return
 	go_to_floor.call_deferred(stair.to, stair.arrive)
 	_stairs_cooldown = PLACEHOLDER_STAIRS_COOLDOWN
+
+## Screen height taken by Player B's hand. Looked up at runtime (no card class reference: tests compile this
+## script before the Game autoload exists).
+func card_area_height() -> float:
+	var hand := get_node_or_null("../Cards/CardHand")
+	return get_viewport_rect().size.y - hand.hand_top() if hand else 0.0
 
 func room_at(p: Vector2) -> String:
 	return view.room_at(p) if view else ""

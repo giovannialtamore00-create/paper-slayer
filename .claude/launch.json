@@ -6,6 +6,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--no-install", "http-server", "-p", "5317", "-c-1", "."],
       "port": 5317
+    },
+    {
+      "name": "cards-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--no-install", "http-server", "build/web", "-p", "5321", "-c-1"],
+      "port": 5321
     }
   ]
 }

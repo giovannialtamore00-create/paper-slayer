@@ -1,0 +1,268 @@
+extends Node2D
+class_name CardHandUI
+## Player B's hand on screen: draw cards, pick and play them.
+## Controller (pad 1): D-pad picks, A plays. Map cards: A starts aiming, stick moves the cursor,
+## A confirms, B cancels. Mouse: click a card to play it, drag a map card onto the map.
+## Mana is only checked when the card activates (deck.play), so it can fail after aiming.
+
+const CARD_SIZE := Vector2(130, 180)
+const GAP := 10.0
+const BOTTOM_MARGIN := 10.0
+const SELECT_RAISE := 22.0
+const DRAG_THRESHOLD := 12.0
+const AIM_SPEED := 650.0
+const ARENA_MIN := Vector2(42, 42)
+const ARENA_MAX := Vector2(1238, 678)
+const INK := Color(0.17, 0.29, 0.54)
+const RED := Color(0.85, 0.2, 0.2)
+
+var deck: Deck
+var fighter: Fighter
+var selected := 0
+var aiming := false          # a map card is waiting for its spot
+var aim_pos := Vector2.ZERO
+var _press_index := -1
+var _press_pos := Vector2.ZERO
+var _dragging := false
+var _mouse_pos := Vector2.ZERO
+var _messages: Array = []    # {text, pos, t}
+var _shake := {}             # card index -> seconds left
+var _font: Font = ThemeDB.fallback_font
+
+func setup(d: Deck, f: Fighter) -> void:
+	deck = d
+	fighter = f
+	deck.changed.connect(queue_redraw)
+	Game.mana_changed.connect(func(_m, _mx): queue_redraw())
+
+# ---------- playing ----------
+
+## Starts playing hand[i]: instant cards play now, map cards start aiming.
+func activate(i: int) -> void:
+	if i < 0 or i >= deck.hand.size():
+		return
+	selected = i
+	if CardLibrary.needs_target(deck.hand[i]):
+		aiming = true
+		aim_pos = fighter.global_position
+	else:
+		try_play(i, {})
+
+func confirm_aim(pos: Vector2) -> Deck.PlayResult:
+	aiming = false
+	return try_play(selected, {"target": clamp_to_arena(pos)})
+
+func try_play(i: int, ctx: Dictionary) -> Deck.PlayResult:
+	ctx["fighter"] = fighter
+	var rect := card_rect(i)
+	var res := deck.play(i, ctx)
+	if res == Deck.PlayResult.NOT_ENOUGH_MANA:
+		_messages.append({"text": "Not enough mana", "pos": rect.position + Vector2(0, -10), "t": 1.2})
+		_shake[i] = 0.35
+	selected = clampi(selected, 0, maxi(deck.hand.size() - 1, 0))
+	queue_redraw()
+	return res
+
+func clamp_to_arena(p: Vector2) -> Vector2:
+	return p.clamp(ARENA_MIN, ARENA_MAX)
+
+# ---------- input ----------
+
+func _process(delta: float) -> void:
+	for m in _messages:
+		m.t -= delta
+		m.pos.y -= 30 * delta
+	_messages = _messages.filter(func(m): return m.t > 0)
+	for k in _shake.keys():
+		_shake[k] -= delta
+		if _shake[k] <= 0:
+			_shake.erase(k)
+
+	if aiming:
+		var move := Input.get_vector("cards_cursor_left", "cards_cursor_right", "cards_cursor_up", "cards_cursor_down")
+		aim_pos = clamp_to_arena(aim_pos + move * AIM_SPEED * delta)
+		if Input.is_action_just_pressed("cards_play"):
+			confirm_aim(aim_pos)
+		elif Input.is_action_just_pressed("cards_cancel"):
+			aiming = false
+	elif not deck.hand.is_empty():
+		if Input.is_action_just_pressed("cards_left"):
+			selected = posmod(selected - 1, deck.hand.size())
+		if Input.is_action_just_pressed("cards_right"):
+			selected = posmod(selected + 1, deck.hand.size())
+		if Input.is_action_just_pressed("cards_play"):
+			activate(selected)
+	queue_redraw()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_mouse_pos = event.position
+		if aiming:
+			aim_pos = clamp_to_arena(event.position)
+		if _press_index >= 0 and not _dragging and event.position.distance_to(_press_pos) > DRAG_THRESHOLD:
+			if _press_index < deck.hand.size() and CardLibrary.needs_target(deck.hand[_press_index]):
+				_dragging = true
+				aiming = false
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_mouse_pos = event.position
+		if event.pressed:
+			var idx := card_at(event.position)
+			if aiming and idx == -1:
+				confirm_aim(event.position)
+				return
+			aiming = false
+			if idx >= 0:
+				_press_index = idx
+				_press_pos = event.position
+				selected = idx
+		else:
+			if _dragging:
+				if event.position.y < hand_top():
+					selected = _press_index
+					try_play(_press_index, {"target": clamp_to_arena(event.position)})
+			elif _press_index >= 0 and card_at(event.position) == _press_index:
+				activate(_press_index)
+			_press_index = -1
+			_dragging = false
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		aiming = false
+
+# ---------- layout ----------
+
+func screen_size() -> Vector2:
+	return get_viewport_rect().size
+
+func hand_top() -> float:
+	return screen_size().y - CARD_SIZE.y - BOTTOM_MARGIN - SELECT_RAISE
+
+func card_rect(i: int) -> Rect2:
+	var n := deck.hand.size()
+	var sw := screen_size().x
+	var gap := GAP
+	var max_w := sw - 360.0
+	if n > 1 and n * CARD_SIZE.x + (n - 1) * gap > max_w:
+		gap = (max_w - n * CARD_SIZE.x) / (n - 1)   # overlap when the hand is big
+	var total := n * CARD_SIZE.x + maxi(n - 1, 0) * gap
+	var x := (sw - total) / 2.0 + i * (CARD_SIZE.x + gap)
+	var y := screen_size().y - CARD_SIZE.y - BOTTOM_MARGIN
+	if i == selected:
+		y -= SELECT_RAISE
+	return Rect2(Vector2(x, y), CARD_SIZE)
+
+## Topmost card under a point, or -1.
+func card_at(p: Vector2) -> int:
+	for i in range(deck.hand.size() - 1, -1, -1):
+		if card_rect(i).has_point(p):
+			return i
+	return -1
+
+# ---------- drawing ----------
+
+func _draw() -> void:
+	if deck == null:
+		return
+	_draw_mana()
+	var sw := screen_size()
+	draw_string(_font, Vector2(sw.x - 150, sw.y - 30), "Deck: %d" % deck.draw_pile.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, INK)
+	for i in deck.hand.size():
+		if i != selected:
+			_draw_card_at(i)
+	if selected < deck.hand.size():
+		_draw_card_at(selected)
+	if aiming or _dragging:
+		var p := aim_pos if aiming else clamp_to_arena(_mouse_pos)
+		draw_dashes(fighter.global_position, p)
+		_draw_icon("anatrasportele", p, 0.7)
+		draw_arc(p, 30, 0, TAU, 32, INK, 2.0)
+		draw_string(_font, p + Vector2(-90, -42), "A / click: teleport here", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+	for m in _messages:
+		draw_string(_font, m.pos, m.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(RED, clampf(m.t, 0, 1)))
+
+func draw_dashes(a: Vector2, b: Vector2) -> void:
+	var d := a.distance_to(b)
+	var dir := (b - a).normalized()
+	var t := 0.0
+	while t < d:
+		draw_line(a + dir * t, a + dir * minf(t + 10, d), INK, 2.0)
+		t += 20
+
+func _draw_mana() -> void:
+	var y := screen_size().y - 40
+	draw_string(_font, Vector2(20, y - 22), "Mana %d/%d" % [Game.mana, Game.MAX_MANA], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, INK)
+	for i in Game.MAX_MANA:
+		var c := Vector2(32 + i * 26, y)
+		if i < Game.mana:
+			draw_circle(c, 10, Color(0.25, 0.45, 0.95))
+		draw_arc(c, 10, 0, TAU, 20, INK, 2.0)
+
+func _draw_card_at(i: int) -> void:
+	var rect := card_rect(i)
+	if _shake.has(i):
+		rect.position.x += sin(_shake[i] * 70.0) * 7.0
+	if _dragging and i == _press_index:
+		rect.position = _mouse_pos - CARD_SIZE * 0.5
+	_draw_card(rect, deck.hand[i], i == selected)
+
+func _draw_card(rect: Rect2, id: String, is_selected: bool) -> void:
+	var data := CardLibrary.card(id)
+	var affordable := Game.can_pay(data.cost)
+	draw_rect(Rect2(rect.position + Vector2(4, 5), rect.size), Color(0, 0, 0, 0.18))
+	draw_rect(rect, Color(1, 0.99, 0.95))
+	draw_rect(rect, INK, false, 5.0 if is_selected else 2.5)
+	if aiming and is_selected:
+		draw_rect(rect.grow(4), Color(0.95, 0.6, 0.1), false, 3.0)
+	# cost
+	var cc := rect.position + Vector2(18, 18)
+	draw_circle(cc, 14, Color(0.25, 0.45, 0.95) if affordable else Color(0.6, 0.6, 0.6))
+	draw_string(_font, cc + Vector2(-14, 7), str(data.cost), HORIZONTAL_ALIGNMENT_CENTER, 28, 20, Color.WHITE)
+	# name
+	var name_w := rect.size.x - 38
+	var name_size := 14
+	while name_size > 9 and _font.get_string_size(data.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > name_w:
+		name_size -= 1
+	draw_string(_font, rect.position + Vector2(34, 24), data.name, HORIZONTAL_ALIGNMENT_CENTER, name_w, name_size, data.text_color)
+	# icon
+	_draw_icon(id, rect.position + Vector2(rect.size.x / 2, 78), 1.0)
+	# text
+	draw_multiline_string(_font, rect.position + Vector2(8, 132), data.text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 16, 13, 3, data.text_color)
+
+func _draw_icon(id: String, c: Vector2, s: float) -> void:
+	match id:
+		"heal":
+			var g := CardLibrary.GREEN
+			draw_arc(c, 30 * s, 0, TAU, 32, g, 3.0)
+			draw_rect(Rect2(c + Vector2(-7, -20) * s, Vector2(14, 40) * s), g)
+			draw_rect(Rect2(c + Vector2(-20, -7) * s, Vector2(40, 14) * s), g)
+		"rage":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -30) * s, c + Vector2(20, 5) * s, c + Vector2(10, 25) * s,
+				c + Vector2(-10, 25) * s, c + Vector2(-20, 5) * s, c + Vector2(-6, -8) * s]), Color(0.9, 0.25, 0.15))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -5) * s, c + Vector2(9, 12) * s, c + Vector2(0, 22) * s, c + Vector2(-9, 12) * s]), Color(1, 0.75, 0.2))
+		"shield":
+			var pts := PackedVector2Array([c + Vector2(-24, -26) * s, c + Vector2(24, -26) * s, c + Vector2(22, 6) * s, c + Vector2(0, 30) * s, c + Vector2(-22, 6) * s])
+			draw_colored_polygon(pts, Color(0.55, 0.65, 0.8))
+			pts.append(pts[0])
+			draw_polyline(pts, INK, 3.0)
+		"greed":
+			draw_rect(Rect2(c + Vector2(-26, -24) * s, Vector2(30, 42) * s), Color.WHITE)
+			draw_rect(Rect2(c + Vector2(-26, -24) * s, Vector2(30, 42) * s), INK, false, 2.0)
+			draw_rect(Rect2(c + Vector2(-12, -16) * s, Vector2(30, 42) * s), Color.WHITE)
+			draw_rect(Rect2(c + Vector2(-12, -16) * s, Vector2(30, 42) * s), INK, false, 2.0)
+			draw_circle(c + Vector2(18, 18) * s, 12 * s, Color(0.95, 0.75, 0.15))
+			draw_arc(c + Vector2(18, 18) * s, 12 * s, 0, TAU, 20, Color(0.7, 0.5, 0.05), 2.0)
+		"gummy_sword":
+			draw_line(c + Vector2(-20, 24) * s, c + Vector2(22, -26) * s, Color(0.95, 0.35, 0.6), 10.0 * s)
+			draw_circle(c + Vector2(22, -26) * s, 5 * s, Color(0.95, 0.35, 0.6))
+			draw_line(c + Vector2(-22, 6) * s, c + Vector2(-4, 24) * s, INK, 4.0 * s)
+		"fast_boost":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -26) * s, c + Vector2(6, -26) * s, c + Vector2(6, 8) * s,
+				c + Vector2(26, 14) * s, c + Vector2(26, 26) * s, c + Vector2(-10, 26) * s]), Color(0.85, 0.5, 0.1))
+			for k in 3:
+				draw_line(c + Vector2(-34, -12 + k * 12) * s, c + Vector2(-18, -12 + k * 12) * s, INK, 2.0)
+		"palla_ombra":
+			draw_circle(c, 26 * s, Color(0.45, 0.2, 0.6, 0.35))
+			draw_circle(c, 18 * s, Color(0.18, 0.06, 0.26))
+		"anatrasportele":
+			draw_circle(c + Vector2(-4, 8) * s, 20 * s, Color(1, 0.85, 0.2))
+			draw_circle(c + Vector2(12, -14) * s, 12 * s, Color(1, 0.85, 0.2))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(22, -16) * s, c + Vector2(34, -12) * s, c + Vector2(22, -8) * s]), Color(1, 0.5, 0.1))
+			draw_circle(c + Vector2(14, -17) * s, 2.5 * s, INK)

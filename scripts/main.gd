@@ -1,20 +1,22 @@
 extends Node2D
-## Root of the game. Wires HUD to state and handles restart.
+## Root of the game. Wires HUD to state, builds Player B's deck, handles restart and debug keys.
 ## Debug: run with `-- --shot=<file.png>` to save a screenshot after a few frames and quit.
 
 @onready var fighter: Fighter = $Fighter
 @onready var health_label: Label = $HUD/Health
-@onready var mana_label: Label = $HUD/Mana
+@onready var stats_label: Label = $HUD/Stats
+@onready var hand_ui: CardHandUI = $Cards/CardHand
 
+var deck := Deck.new()
 var _shot_path := ""
 var _shot_frames := 10
 
 func _ready() -> void:
 	Game.reset()
+	deck.setup(CardLibrary.ids())
+	hand_ui.setup(deck, fighter)
 	fighter.health_changed.connect(_on_health_changed)
-	Game.mana_changed.connect(_on_mana_changed)
 	_on_health_changed(fighter.health, fighter.max_health)
-	_on_mana_changed(Game.mana, Game.MAX_MANA)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):
 			_shot_path = arg.trim_prefix("--shot=")
@@ -22,14 +24,27 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("restart"):
 		get_tree().reload_current_scene()
+	var gear: Array = fighter.equipment.values()
+	stats_label.text = "DMG %d  ARMOR %d  SPEED %d  %s" % [fighter.attack_damage, fighter.damage_reduction,
+		fighter.move_speed, ", ".join(gear + fighter.abilities)]
 	if _shot_path != "":
 		_shot_frames -= 1
 		if _shot_frames == 0:
 			get_viewport().get_texture().get_image().save_png(_shot_path)
 			get_tree().quit()
 
+## Debug stand-ins for things the fighter branch will do.
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	match event.physical_keycode:
+		KEY_F1:
+			var ids := CardLibrary.ids()
+			deck.add_card(ids[randi() % ids.size()])
+		KEY_F2:
+			Game.add_mana(-3)
+		KEY_F3:
+			fighter.take_damage(3)
+
 func _on_health_changed(health: int, max_health: int) -> void:
 	health_label.text = "HP %d/%d" % [health, max_health]
-
-func _on_mana_changed(mana: int, max_mana: int) -> void:
-	mana_label.text = "Mana %d/%d" % [mana, max_mana]

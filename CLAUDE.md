@@ -17,8 +17,13 @@
 - Sound muted by default, volume 30% (`scripts/core/game.gd`). Never unmute in tests.
 - Two branches in parallel: `card-system` (Player B: deck, hand, mana, cards) and the fighter branch (Player A, enemies).
   Shared contract: `Fighter` public API in `scripts/fighter/fighter.gd` and `Game` mana API. Change them only on purpose and say so.
+  Enemies join group `"enemies"` and have `take_damage(amount)` (Palla ombra hits them). Fighter gives cards with `deck.add_card(id)`.
 - Balance numbers are `PLACEHOLDER_*` constants.
 
 ## Status
 - Base setup done: project, 2-player input map (`scripts/core/input_setup.gd`), paper test arena, fighter stub with stat API, shared mana (10), tests, web export.
-- Next (card-system): card interaction (deck, hand, mana cost, 8 test cards). Waiting for the other session's enemies on main.
+- M1 card system done (`scripts/cards/`): deck of 16 (2x 8 test cards), 4 drawn at start, +1 after each play, shared mana 10
+  (+1 every 2 s), mana checked at activation (fails -> card stays in hand). Cards: Heal, Rage, Shield, Greed, Gummy Sword,
+  Fast Boost, Palla ombra (Triangle/K, 10 s), Anatrasportele (drag/aim to teleport). Debug F1/F2/F3 stand in for the fighter.
+  50 headless tests pass. Waiting for the author's playtest.
+- Next: merge with the fighter branch (real fighter + 10 enemies); open questions for card side: hand size limit, empty deck.

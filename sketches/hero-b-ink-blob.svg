@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer hero sketch B: Ink-Blob Graduate. A round ink splat with big white bean eyes and an oversized cap.
+       Dashes with ink afterimages, then cracks the diploma open like a paper whip; cap pops off and lands back. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3"/>
+    </filter>
+    <filter id="splat" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="2" seed="4" result="n">
+        <animate attributeName="seed" values="4;5;6" dur="0.3s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="10"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+
+    <!-- the blob body (no cap), feet at (0,0) -->
+    <symbol id="blob" overflow="visible">
+      <g filter="url(#splat)">
+        <ellipse cx="0" cy="-40" rx="38" ry="36" fill="#22213a"/>
+        <circle cx="-34" cy="-12" r="7" fill="#22213a"/>
+        <circle cx="36" cy="-56" r="5" fill="#22213a"/>
+      </g>
+      <path d="M-14,-4 L-14,4 M12,-4 L12,4" stroke="#22213a" stroke-width="7" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+
+  <style>
+    .move { animation: move 4s ease-in-out infinite; }
+    .hop { animation: hop 4s ease-in-out infinite; }
+    .squash { transform-box: fill-box; transform-origin: 50% 100%; animation: squash 4s ease-in-out infinite; }
+    .ghost1 { animation: move 4s ease-in-out infinite; animation-delay: -3.94s; opacity: .35; }
+    .ghost2 { animation: move 4s ease-in-out infinite; animation-delay: -3.88s; opacity: .18; }
+    .ghosts { animation: ghosts 4s linear infinite; }
+    .cap { transform-box: fill-box; transform-origin: 50% 100%; animation: cap 4s ease-in-out infinite; }
+    .tassel { transform-box: fill-box; transform-origin: 50% 0; animation: tassel .4s ease-in-out infinite alternate; }
+    .pupils { animation: look 4s steps(1) infinite; }
+    .whip { transform-box: fill-box; transform-origin: 0 50%; animation: whip 4s ease-out infinite; }
+    .crack { transform-box: fill-box; transform-origin: center; animation: crack 4s linear infinite; }
+    .drip { animation: drip 4s ease-in infinite; }
+    .dr2 { animation-delay: .1s; } .dr3 { animation-delay: .2s; }
+    @keyframes move { 0%,14% { transform: translateX(0); } 24%,70% { transform: translateX(150px); } 100% { transform: translateX(0); } }
+    @keyframes hop {
+      0%,7%,14% { transform: translateY(0); } 3.5%,10.5% { transform: translateY(-16px); }
+      24%,62% { transform: translateY(0); } 66% { transform: translateY(-6px); } 70% { transform: translateY(0); }
+      74%,82%,90%,100% { transform: translateY(0); } 78%,86%,94% { transform: translateY(-16px); }
+    }
+    @keyframes squash {
+      0%,14% { transform: scale(1); }
+      16% { transform: scale(1.35,.7); }
+      22% { transform: scale(1.25,.8); }
+      26% { transform: scale(.85,1.15); }
+      30% { transform: scale(1); }
+      34% { transform: scale(1.1,.92); }
+      38% { transform: scale(.95,1.05); }
+      44%,100% { transform: scale(1); }
+    }
+    @keyframes ghosts { 0%,15% { opacity: 0; } 16%,25% { opacity: 1; } 28%,100% { opacity: 0; } }
+    @keyframes cap {
+      0%,52% { transform: translateY(0) rotate(-8deg); }
+      56% { transform: translateY(-70px) rotate(200deg); }
+      60% { transform: translateY(-80px) rotate(330deg); }
+      66% { transform: translateY(0) rotate(352deg); }
+      68% { transform: translateY(-6px) rotate(352deg); }
+      70%,100% { transform: translateY(0) rotate(352deg); }
+    }
+    @keyframes tassel { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+    @keyframes look { 0% { transform: translate(0,0); } 30% { transform: translate(3px,0); } 52% { transform: translate(0,-3px); } 70% { transform: translate(-3px,0); } }
+    @keyframes whip {
+      0%,30% { transform: scaleX(0); opacity: 0; }
+      31% { transform: scaleX(.1); opacity: 1; }
+      37% { transform: scaleX(1.05); }
+      40% { transform: scaleX(1); }
+      46% { transform: scaleX(.95); opacity: 1; }
+      52%,100% { transform: scaleX(0); opacity: 0; }
+    }
+    @keyframes crack { 0%,36.9% { transform: scale(0); opacity: 0; } 37% { transform: scale(1.3); opacity: 1; } 42% { transform: scale(1); opacity: 1; } 46%,100% { transform: scale(0); opacity: 0; } }
+    @keyframes drip { 0%,16% { transform: translateY(0); opacity: 0; } 17% { opacity: 1; } 26% { transform: translateY(26px); opacity: 1; } 30%,100% { transform: translateY(30px); opacity: 0; } }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Hero B · Ink-Blob Graduate</text>
+    <text x="70" y="68" font-size="15">ink splat · oversized cap · diploma unrolls into a paper whip</text>
+  </g>
+
+  <path d="M70,332 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <!-- dash afterimages -->
+  <g class="ghosts">
+    <g class="ghost2"><g transform="translate(150 330)"><use href="#blob"/></g></g>
+    <g class="ghost1"><g transform="translate(150 330)"><use href="#blob"/></g></g>
+  </g>
+
+  <g class="move">
+    <ellipse cx="150" cy="334" rx="38" ry="6" fill="#5a5146" opacity=".25"/>
+
+    <!-- ink drips during the dash -->
+    <g fill="#22213a">
+      <circle class="drip" cx="118" cy="300" r="4"/>
+      <circle class="drip dr2" cx="126" cy="292" r="3"/>
+      <circle class="drip dr3" cx="112" cy="286" r="2.5"/>
+    </g>
+
+    <g transform="translate(150 330)">
+      <g class="hop">
+        <g class="squash">
+          <use href="#blob"/>
+          <!-- big white bean eyes -->
+          <g filter="url(#wobble)">
+            <ellipse cx="-10" cy="-46" rx="9" ry="14" fill="#fffdf6"/>
+            <ellipse cx="14" cy="-46" rx="9" ry="14" fill="#fffdf6"/>
+            <g class="pupils">
+              <ellipse cx="-7" cy="-44" rx="4" ry="7" fill="#22213a"/>
+              <ellipse cx="17" cy="-44" rx="4" ry="7" fill="#22213a"/>
+              <circle cx="-6" cy="-48" r="1.5" fill="#fffdf6"/>
+              <circle cx="18" cy="-48" r="1.5" fill="#fffdf6"/>
+            </g>
+            <!-- small determined mouth -->
+            <path d="M-2,-22 Q4,-18 10,-22" fill="none" stroke="#fffdf6" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+
+          <!-- oversized cap, tilted, pops off on the whip -->
+          <g transform="translate(2 -70)">
+            <g class="cap" filter="url(#wobble)">
+              <path d="M-52,-6 L2,-26 L56,-6 L2,12 Z" fill="#1f1d24" stroke="#1f1d24" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M-52,-6 L2,-26 L56,-6" fill="none" stroke="#4a4a6a" stroke-width="2"/>
+              <path d="M-20,2 L-20,10 Q2,18 24,10 L24,2" fill="#1f1d24" stroke="#1f1d24" stroke-width="2.5"/>
+              <circle cx="2" cy="-7" r="3" fill="#e8c14f"/>
+              <g transform="translate(2 -7)">
+                <g class="tassel">
+                  <path d="M0,0 L-30,18" stroke="#e8c14f" stroke-width="3" fill="none"/>
+                  <path d="M-34,16 L-26,22 L-32,32 L-40,26 Z" fill="#e8c14f" stroke="#1f1d24" stroke-width="2"/>
+                </g>
+              </g>
+            </g>
+          </g>
+
+          <!-- tiny arm holding the diploma roll + scissors tucked at the side -->
+          <g filter="url(#wobble)" stroke="#1f1d24" stroke-width="2.5" stroke-linejoin="round">
+            <path d="M34,-30 L48,-34" stroke="#22213a" stroke-width="6" stroke-linecap="round"/>
+            <rect x="44" y="-42" width="12" height="18" rx="5" fill="#fffdf6"/>
+            <path d="M44,-34 L56,-34" stroke="#c0392b" stroke-width="3"/>
+            <!-- scissors tucked behind -->
+            <path d="M-40,-30 L-58,-50 M-36,-34 L-60,-44" stroke="#9aa0ab" stroke-width="3"/>
+            <circle cx="-38" cy="-28" r="4" fill="none" stroke="#c0392b" stroke-width="3"/>
+            <circle cx="-33" cy="-33" r="4" fill="none" stroke="#c0392b" stroke-width="3"/>
+          </g>
+          <!-- the diploma unrolled into a whip -->
+          <g transform="translate(56 -34)">
+            <g class="whip" filter="url(#wobble)">
+              <path d="M0,-7 Q40,-14 80,-4 Q120,6 160,-6 L160,6 Q120,18 80,8 Q40,-2 0,7 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M20,-2 L60,-4 M30,3 L70,4 M90,2 L130,6" stroke="#7a8db0" stroke-width="1.5"/>
+              <circle cx="40" cy="-1" r="5" fill="#c0392b" stroke="#1f1d24" stroke-width="1.5"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+
+    <!-- crack star at the whip tip -->
+    <g class="crack" filter="url(#wobble)">
+      <path d="M368,282 L376,296 L392,290 L382,302 L398,310 L380,312 L386,328 L372,316 L362,330 L360,314 L344,318 L356,306 L342,296 L358,298 L354,282 L364,296 Z" fill="#ffe36b" stroke="#1f1d24" stroke-width="2.5" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer hero sketch C: Lanky Sketch Graduate. Tall pencil-line stick figure in a flowing gown, exhausted eyes
+       with heavy bags, diploma roll clenched in the teeth, scissors split into two blades. Dash with a scribble trail,
+       X-slash, then a tired shuffle back. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="8"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+    <symbol id="blade" overflow="visible">
+      <path d="M0,0 L54,-5 L60,0 L54,4 Z" fill="#d7dbe3" stroke="#4a4a52" stroke-width="2.2" stroke-linejoin="round"/>
+      <ellipse cx="-9" cy="0" rx="8" ry="5.5" fill="none" stroke="#c0392b" stroke-width="4.5"/>
+    </symbol>
+  </defs>
+
+  <style>
+    .move { animation: move 4s ease-in-out infinite; }
+    .lean { transform-box: fill-box; transform-origin: 50% 100%; animation: lean 4s ease-in-out infinite; }
+    .gown { transform-box: fill-box; transform-origin: 50% 0; animation: gown 4s ease-in-out infinite; }
+    .armF { transform-box: view-box; transform-origin: 0 0; animation: armF 4s ease-in-out infinite; }
+    .armB { transform-box: view-box; transform-origin: 0 0; animation: armB 4s ease-in-out infinite; }
+    .legF { transform-box: view-box; transform-origin: 0 0; animation: legs .5s ease-in-out infinite alternate; }
+    .legB { transform-box: view-box; transform-origin: 0 0; animation: legs .5s ease-in-out infinite alternate-reverse; }
+    .tassel { transform-box: view-box; transform-origin: 0 0; animation: tassel 4s ease-in-out infinite; }
+    .blink { transform-box: fill-box; transform-origin: 50% 0; animation: blink 4s steps(1) infinite; }
+    .trail { stroke-dasharray: 420; animation: trail 4s linear infinite; }
+    .x1 { stroke-dasharray: 130; animation: x1 4s linear infinite; }
+    .x2 { stroke-dasharray: 130; animation: x2 4s linear infinite; }
+    .zz { animation: zz 4s linear infinite; }
+    @keyframes move { 0%,18% { transform: translateX(0); } 27%,55% { transform: translateX(200px); } 100% { transform: translateX(0); } }
+    @keyframes lean {
+      0%,16% { transform: rotate(0) scaleX(1); }
+      18% { transform: rotate(-8deg) scaleX(1); }
+      21%,27% { transform: rotate(22deg) scaleX(1); }
+      30% { transform: rotate(-6deg) scaleX(1); }
+      36% { transform: rotate(10deg) scaleX(1); }
+      42%,55% { transform: rotate(0) scaleX(1); }
+      56%,99% { transform: rotate(-4deg) scaleX(-1); }
+      100% { transform: rotate(0) scaleX(1); }
+    }
+    @keyframes gown { 0%,18% { transform: skewX(0); } 22%,28% { transform: skewX(-24deg); } 34% { transform: skewX(10deg); } 42%,100% { transform: skewX(0); } }
+    @keyframes armF {
+      0%,18% { transform: rotate(30deg); }
+      24% { transform: rotate(80deg); }
+      28% { transform: rotate(-70deg); }
+      32%,50% { transform: rotate(40deg); }
+      56%,100% { transform: rotate(60deg); }
+    }
+    @keyframes armB {
+      0%,18% { transform: rotate(150deg); }
+      24% { transform: rotate(170deg); }
+      30% { transform: rotate(-40deg); }
+      34%,50% { transform: rotate(-10deg); }
+      56%,100% { transform: rotate(120deg); }
+    }
+    @keyframes legs { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+    @keyframes tassel { 0%,18% { transform: rotate(10deg); } 22%,30% { transform: rotate(80deg); } 40% { transform: rotate(-20deg); } 50%,100% { transform: rotate(10deg); } }
+    @keyframes blink { 0%,10% { transform: scaleY(1); } 11%,12% { transform: scaleY(.15); } 13%,74% { transform: scaleY(1); } 75%,77% { transform: scaleY(.15); } 78%,100% { transform: scaleY(1); } }
+    @keyframes trail { 0%,18% { stroke-dashoffset: 420; opacity: 1; } 27% { stroke-dashoffset: 0; opacity: 1; } 45% { opacity: 1; } 55%,100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes x1 { 0%,27% { stroke-dashoffset: 130; opacity: 1; } 30% { stroke-dashoffset: 0; } 48% { opacity: 1; } 56%,100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes x2 { 0%,30% { stroke-dashoffset: 130; opacity: 1; } 33% { stroke-dashoffset: 0; } 48% { opacity: 1; } 56%,100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes zz { 0%,60% { opacity: 0; transform: translate(0,0); } 66% { opacity: 1; } 92% { opacity: 1; transform: translate(10px,-24px); } 96%,100% { opacity: 0; transform: translate(12px,-28px); } }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Hero C · Lanky Sketch Graduate</text>
+    <text x="70" y="68" font-size="15">pencil stick figure · exhausted · diploma in teeth · 2 scissor blades</text>
+  </g>
+
+  <path d="M70,340 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <!-- graphite scribble trail left by the dash -->
+  <path class="trail" d="M110,330 l14,-16 l12,16 l14,-18 l12,18 l14,-16 l12,16 l14,-18 l12,18 l14,-16 l12,16 l14,-18 l12,18 l14,-16 l12,16 l14,-16 l10,14" fill="none" stroke="#6a6a74" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)" opacity=".8"/>
+
+  <g class="move">
+    <ellipse cx="130" cy="342" rx="28" ry="5" fill="#5a5146" opacity=".25"/>
+
+    <!-- X slash marks -->
+    <g fill="none" stroke="#2a2a32" stroke-width="7" stroke-linecap="round" filter="url(#wobble)">
+      <path class="x1" d="M180,180 L260,280"/>
+      <path class="x2" d="M260,180 L180,280"/>
+    </g>
+
+    <!-- sleepy Zz on the walk back -->
+    <g class="zz" font-family="'Comic Sans MS',cursive" font-weight="bold" fill="#6a6a74" filter="url(#wobble)">
+      <text x="146" y="150" font-size="18">z</text>
+      <text x="158" y="136" font-size="14">z</text>
+    </g>
+
+    <g transform="translate(130 340)">
+      <g class="lean">
+        <g fill="none" stroke="#4a4a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+          <!-- long legs -->
+          <g transform="translate(-4 -64)"><path class="legB" d="M0,0 L-6,64 L-16,66"/></g>
+          <g transform="translate(4 -64)"><path class="legF" d="M0,0 L6,64 L18,66"/></g>
+        </g>
+
+        <!-- flowing gown -->
+        <g transform="translate(0 -128)">
+          <g class="gown">
+            <path transform="translate(2 2)" filter="url(#rough)" d="M-14,0 Q-30,40 -34,72 Q-20,78 -8,72 Q4,80 16,72 Q28,78 34,70 Q30,40 14,0 Z" fill="#2d2f4a" opacity=".92"/>
+            <path filter="url(#wobble)" d="M-14,0 Q-30,40 -34,72 Q-20,78 -8,72 Q4,80 16,72 Q28,78 34,70 Q30,40 14,0 Z" fill="none" stroke="#4a4a52" stroke-width="3" stroke-linejoin="round"/>
+            <path filter="url(#wobble)" d="M-6,6 L0,18 L6,6" fill="#fffdf6" stroke="#4a4a52" stroke-width="2"/>
+          </g>
+        </g>
+
+        <!-- back arm + blade -->
+        <g transform="translate(-6 -120)">
+          <g class="armB">
+            <path d="M0,0 L40,0" stroke="#4a4a52" stroke-width="3" stroke-linecap="round" filter="url(#wobble)"/>
+            <g transform="translate(46 0)" filter="url(#wobble)"><use href="#blade"/></g>
+          </g>
+        </g>
+
+        <!-- head: exhausted eyes with heavy bags, diploma clenched in teeth -->
+        <g transform="translate(0 -150)">
+          <circle cx="0" cy="0" r="19" fill="#fbf8ee" stroke="#4a4a52" stroke-width="3" filter="url(#wobble)"/>
+          <g fill="none" stroke="#4a4a52" stroke-linecap="round" filter="url(#wobble)">
+            <!-- eye bags -->
+            <path d="M-12,2 Q-7,7 -2,2 M4,2 Q9,7 14,2" stroke-width="1.8"/>
+            <path d="M-12,6 Q-7,10 -2,6 M4,6 Q9,10 14,6" stroke-width="1.2" stroke="#9a96a0"/>
+            <!-- half-closed lids with tiny pupils -->
+            <g class="blink">
+              <path d="M-12,-3 L-2,-3 M4,-3 L14,-3" stroke-width="3"/>
+              <circle cx="-6" cy="-1" r="1.6" fill="#4a4a52" stroke="none"/>
+              <circle cx="10" cy="-1" r="1.6" fill="#4a4a52" stroke="none"/>
+            </g>
+          </g>
+          <!-- diploma roll in the teeth -->
+          <g filter="url(#wobble)" stroke="#4a4a52" stroke-width="2.2" stroke-linejoin="round">
+            <rect x="-14" y="8" width="40" height="9" rx="4" fill="#fffdf6"/>
+            <path d="M10,8 L10,17" stroke="#c0392b" stroke-width="3"/>
+          </g>
+          <!-- mortarboard + very long tassel -->
+          <g filter="url(#wobble)">
+            <path d="M-28,-18 L2,-30 L32,-18 L2,-8 Z" fill="#1f1d24" stroke="#1f1d24" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M-12,-14 L-12,-8 Q2,-2 16,-8 L16,-14" fill="#1f1d24"/>
+          </g>
+          <g transform="translate(2 -19)">
+            <g class="tassel" filter="url(#wobble)">
+              <path d="M0,0 Q-10,24 -28,40" fill="none" stroke="#e8c14f" stroke-width="2.5"/>
+              <path d="M-32,38 L-22,40 L-26,50 L-34,48 Z" fill="#e8c14f" stroke="#1f1d24" stroke-width="1.8"/>
+            </g>
+          </g>
+        </g>
+
+        <!-- front arm + blade -->
+        <g transform="translate(6 -120)">
+          <g class="armF">
+            <path d="M0,0 L40,0" stroke="#4a4a52" stroke-width="3" stroke-linecap="round" filter="url(#wobble)"/>
+            <g transform="translate(46 0)" filter="url(#wobble)"><use href="#blade"/></g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

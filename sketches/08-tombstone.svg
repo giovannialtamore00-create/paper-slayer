@@ -124,13 +124,8 @@
         <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
           <path d="M-50,0 L-50,-110 Q-50,-160 0,-160 Q50,-160 50,-110 L50,0 Z"/>
           <path d="M-42,-8 L-42,-108 Q-42,-150 0,-150" stroke-width="1.6" stroke="#6a6c78"/>
-          <!-- angry face -->
-          <circle cx="-18" cy="-112" r="9" fill="#fffdf6"/>
-          <circle cx="18" cy="-112" r="9" fill="#fffdf6"/>
-          <circle cx="-15" cy="-111" r="3.5" fill="#1f1d24"/>
-          <circle cx="21" cy="-111" r="3.5" fill="#1f1d24"/>
-          <path d="M-32,-128 L-10,-122 M32,-128 L10,-122"/>
-          <path d="M-20,-90 L-12,-94 L-4,-88 L4,-94 L12,-88 L20,-92"/>
+          <!-- carved cross instead of a face -->
+          <path d="M0,-132 L0,-92 M-14,-120 L14,-120" stroke="#5f616c" stroke-width="5"/>
           <!-- crack -->
           <path d="M34,-140 L26,-120 L36,-108 L28,-92" stroke-width="2"/>
           <!-- moss scribble -->

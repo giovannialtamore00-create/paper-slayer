@@ -27,6 +27,10 @@
     .shadow { transform-box: fill-box; transform-origin: center; animation: shadow 4s ease-in infinite; }
     .crack { animation: crack 4s linear infinite; }
     .bubble { transform-box: fill-box; transform-origin: 10% 100%; animation: pop 4s linear infinite; }
+    .gA { animation: jiggleA .5s steps(1) infinite; }
+    .gB { animation: jiggleB .4s steps(1) infinite; }
+    @keyframes jiggleA { 0% { transform: translate(0,0); } 25% { transform: translate(4px,-3px); } 50% { transform: translate(-3px,-6px); } 75% { transform: translate(3px,2px); } }
+    @keyframes jiggleB { 0% { transform: translate(0,0); } 33% { transform: translate(-3px,-3px); } 66% { transform: translate(2px,-4px); } }
     @keyframes mx {
       0% { transform: translateX(0); }
       30% { transform: translateX(110px); }
@@ -118,14 +122,11 @@
               <path d="M30,-44 q8,-8 14,0 M42,-38 q8,-7 13,1 M52,-31 q7,-6 11,2 M58,-22 q6,-5 9,3" stroke-width="2.5"/>
               <path d="M36,-46 l6,0 M48,-40 l5,1 M57,-32 l4,1" stroke="#9a8f80" stroke-width="2"/>
             </g>
-            <!-- grumpy face on the ankle -->
-            <circle cx="-38" cy="-66" r="8" fill="#fffdf6"/>
-            <circle cx="-16" cy="-64" r="8" fill="#fffdf6"/>
-            <circle cx="-34" cy="-65" r="3" fill="#1f1d24"/>
-            <circle cx="-12" cy="-63" r="3" fill="#1f1d24"/>
-            <path d="M-48,-80 L-30,-74 M-6,-78 L-22,-72"/>
-            <path d="M-40,-40 Q-28,-48 -14,-40"/>
-            <path d="M-34,-44 L-34,-40 M-22,-45 L-22,-41" stroke-width="2"/>
+            <!-- googly craft eyes, mismatched, glued on crooked -->
+            <circle cx="-38" cy="-68" r="13" fill="#fffdf6" stroke-width="3.5"/>
+            <circle cx="-12" cy="-60" r="9" fill="#fffdf6" stroke-width="3.5"/>
+            <circle class="gA" cx="-38" cy="-62" r="6" fill="#1f1d24"/>
+            <circle class="gB" cx="-10" cy="-56" r="4.5" fill="#1f1d24"/>
             <!-- sole line + wrinkles -->
             <path d="M-46,-10 Q0,-6 50,-8" stroke-width="1.6"/>
             <path d="M-58,-24 q4,2 8,0" stroke-width="1.6"/>

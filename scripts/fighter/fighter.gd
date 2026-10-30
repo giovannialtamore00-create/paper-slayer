@@ -11,6 +11,7 @@ signal equipped(slot: String, item_id: String)
 signal ability_added(ability_id: String)
 signal snipped(step: int, hits: int)      # step 1-2 = snip, 3 = spin cut
 signal dashed(direction: Vector2)
+signal rolled(direction: Vector2)
 
 const PLACEHOLDER_MAX_HEALTH := 10
 const PLACEHOLDER_MOVE_SPEED := 338.0
@@ -26,6 +27,11 @@ const PLACEHOLDER_DASH_DISTANCE := 160.0      # px
 const PLACEHOLDER_DASH_TIME := 0.14           # s
 const PLACEHOLDER_DASH_COOLDOWN := 0.5        # s, counted from the dash start
 const PLACEHOLDER_KNOCKBACK_DECAY := 8.0      # how fast a knockback dies out (1/s)
+const PLACEHOLDER_ROLL_DISTANCE := 230.0      # px (Rotolata card)
+const PLACEHOLDER_ROLL_TIME := 0.32           # s
+const PLACEHOLDER_ROLL_DAMAGE := 2            # to each enemy rolled over
+const LAYER_WALLS := 1                        # walls, columns, tombs, pedestals...
+const LAYER_LOW := 2                          # low furniture (tables, desks, benches): a roll passes under
 const COMBO_LENGTH := 3
 const RADIUS := 18.0
 const INK := Color(0.17, 0.29, 0.54)
@@ -40,6 +46,7 @@ var abilities: Array[String] = []
 var facing := Vector2.RIGHT
 var dead := false
 var combo_step := 0          # last attack of the combo: 0 = none, 1-2 = snip, 3 = spin cut
+var reach_multiplier := 1.0  # attack reach (Devastazione: hits pierce farther)
 
 var _swing_left := 0.0
 var _combo_left := 0.0
@@ -49,6 +56,12 @@ var _dash_cooldown := 0.0
 var _dash_dir := Vector2.RIGHT
 var _dash_start := Vector2.INF   # INF = no dash trail pending
 var _knockback := Vector2.ZERO
+var _roll_left := 0.0
+var _roll_dir := Vector2.RIGHT
+var _roll_hit := {}              # enemies already hurt by this roll
+
+func _ready() -> void:
+	collision_mask = LAYER_WALLS | LAYER_LOW
 
 func _physics_process(delta: float) -> void:
 	if dead:
@@ -62,7 +75,9 @@ func _physics_process(delta: float) -> void:
 		dash(dir)
 	if Input.is_action_just_pressed("fighter_attack"):
 		attack()
-	if is_dashing():
+	if is_rolling():
+		_roll_step(delta)
+	elif is_dashing():
 		# Last frame moves only the time left, so the dash covers exactly its distance.
 		var step := minf(_dash_left, delta)
 		velocity = _dash_dir * (PLACEHOLDER_DASH_DISTANCE / PLACEHOLDER_DASH_TIME) * (step / delta)
@@ -93,7 +108,7 @@ func _tick(delta: float) -> void:
 		_combo_left -= delta
 		if _combo_left <= 0.0:
 			combo_step = 0
-	if _attack_buffered and not is_attacking() and not is_dashing():
+	if _attack_buffered and not is_attacking() and not is_dashing() and not is_rolling():
 		_attack_buffered = false
 		attack()
 
@@ -103,11 +118,56 @@ func is_attacking() -> bool:
 func is_dashing() -> bool:
 	return _dash_left > 0.0
 
+func is_rolling() -> bool:
+	return _roll_left > 0.0
+
+## Roll (Rotolata card): longer than a dash, goes under low furniture and enemies, hurts each enemy
+## it passes once. Walls, columns and tombs still stop it. If it ends on top of a table it keeps
+## rolling until clear. False while dashing, rolling or dead.
+func roll(direction := Vector2.ZERO) -> bool:
+	if dead or is_dashing() or is_rolling():
+		return false
+	_swing_left = 0.0
+	_combo_left = 0.0
+	combo_step = 0
+	_attack_buffered = false
+	_roll_dir = direction.normalized() if direction != Vector2.ZERO else facing
+	facing = _roll_dir
+	_roll_left = PLACEHOLDER_ROLL_TIME
+	_roll_hit = {}
+	collision_mask = LAYER_WALLS
+	rolled.emit(_roll_dir)
+	return true
+
+func _roll_step(delta: float) -> void:
+	velocity = _roll_dir * (PLACEHOLDER_ROLL_DISTANCE / PLACEHOLDER_ROLL_TIME)
+	_roll_left -= delta
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Node2D and e.has_method("take_damage") and not _roll_hit.has(e) \
+				and e.global_position.distance_to(global_position) <= RADIUS + 22.0:
+			_roll_hit[e] = true
+			e.take_damage(PLACEHOLDER_ROLL_DAMAGE)
+	if _roll_left <= 0.0:
+		if _over_low_furniture():
+			_roll_left = 0.02           # still on a table: roll on a little
+		else:
+			_roll_left = 0.0
+			collision_mask = LAYER_WALLS | LAYER_LOW
+
+func _over_low_furniture() -> bool:
+	var q := PhysicsShapeQueryParameters2D.new()
+	var c := CircleShape2D.new()
+	c.radius = RADIUS
+	q.shape = c
+	q.transform = global_transform
+	q.collision_mask = LAYER_LOW
+	return not get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
+
 ## Next hit of the combo: snip, snip, spin cut. Pressed mid-swing or mid-dash, it waits for the end.
 func attack() -> void:
 	if dead:
 		return
-	if is_attacking() or is_dashing():
+	if is_attacking() or is_dashing() or is_rolling():
 		_attack_buffered = true
 		return
 	combo_step = combo_step + 1 if _combo_left > 0.0 else 1
@@ -124,12 +184,12 @@ func attack() -> void:
 
 func _in_reach(to: Vector2, spin: bool) -> bool:
 	if spin:
-		return to.length() <= PLACEHOLDER_SPIN_RADIUS
-	return to.length() <= PLACEHOLDER_SNIP_RANGE and absf(facing.angle_to(to)) <= deg_to_rad(PLACEHOLDER_SNIP_ARC_DEG) * 0.5
+		return to.length() <= PLACEHOLDER_SPIN_RADIUS * reach_multiplier
+	return to.length() <= PLACEHOLDER_SNIP_RANGE * reach_multiplier and absf(facing.angle_to(to)) <= deg_to_rad(PLACEHOLDER_SNIP_ARC_DEG) * 0.5
 
 ## Quick burst in `direction` (facing if zero). Cancels any attack. Stops at walls. False if on cooldown.
 func dash(direction := Vector2.ZERO) -> bool:
-	if dead or is_dashing() or _dash_cooldown > 0.0:
+	if dead or is_dashing() or is_rolling() or _dash_cooldown > 0.0:
 		return false
 	_swing_left = 0.0
 	_combo_left = 0.0
@@ -156,6 +216,11 @@ func _draw() -> void:
 			draw_line(side - _dash_dir * (RADIUS + 6), side - _dash_dir * (RADIUS + 30), INK, 2.0)
 	draw_circle(Vector2.ZERO, RADIUS, Color(1, 1, 1))
 	draw_arc(Vector2.ZERO, RADIUS, 0, TAU, 32, INK, 3.0)
+	if is_rolling():
+		# Rolling: a tumbling spiral inside the body.
+		var a := _roll_left * 40.0
+		draw_arc(Vector2.ZERO, RADIUS * 0.6, a, a + PI * 1.4, 16, INK, 2.5)
+		draw_arc(Vector2.ZERO, RADIUS * 0.25, a + PI, a + PI * 2.2, 10, INK, 2.0)
 	if is_attacking():
 		var open := facing.rotated(0.35) * (RADIUS + 14)
 		draw_line(Vector2.ZERO, open, INK, 3.0)
@@ -211,3 +276,5 @@ func teleport_to(world_pos: Vector2) -> void:
 	velocity = Vector2.ZERO
 	_dash_left = 0.0
 	_dash_start = Vector2.INF
+	_roll_left = 0.0
+	collision_mask = LAYER_WALLS | LAYER_LOW

@@ -31,7 +31,7 @@ const CARDS := {
 	"anatrasportele": {"name": "Anatrasportele", "cost": PLACEHOLDER_COST_ANATRASPORTELE, "text": "Drag onto the map: the fighter teleports there", "text_color": INK, "target": "map"},
 }
 
-## Author's cards (PAPER_SLAYER_CARDS.md). Shown in the UI only: no effect yet, not in the deck.
+## Author's cards (PAPER_SLAYER_CARDS.md), in the deck with the test cards. F4 / --showcase puts them in hand.
 const PLACEHOLDER_COST_MUDINO := 4
 const PLACEHOLDER_COST_DEVASTAZIONE := 5
 const PLACEHOLDER_COST_RILASSAMENTO := 3
@@ -46,9 +46,11 @@ const NEW_CARDS := {
 	"rotolata": {"name": "Rotolata", "cost": PLACEHOLDER_COST_ROTOLATA, "text": "Fighter can roll: dash under obstacles, hurts enemies", "text_color": INK, "target": "none"},
 }
 
-## The cards that go in the deck (the 8 test cards).
+const PLACEHOLDER_MAX_PETS := 3
+
+## The cards that go in the deck: the 8 test cards + the author's cards.
 static func ids() -> Array:
-	return CARDS.keys()
+	return CARDS.keys() + NEW_CARDS.keys()
 
 static func new_ids() -> Array:
 	return NEW_CARDS.keys()
@@ -90,6 +92,23 @@ static func apply(id: String, ctx: Dictionary) -> void:
 				f.add_child(p)
 		"anatrasportele":
 			f.teleport_to(ctx.target)
+		"mudino":
+			var pets := f.get_parent().get_children().filter(func(n): return n is Mudino)
+			if pets.size() < PLACEHOLDER_MAX_PETS:
+				var pet := Mudino.new()
+				pet.fighter = f
+				pet.position = f.global_position - f.facing * Mudino.PLACEHOLDER_FOLLOW_GAP
+				f.get_parent().add_child(pet)
+		"devastazione", "rilassamento":
+			TimedEffect.start(f, id)
+		"pioggia_graffette":
+			PaperClipRain.drop_on_screen(f)
+		"rotolata":
+			f.add_ability("rotolata")
+			if not f.has_node("Rotolata"):
+				var r := Rotolata.new()
+				r.name = "Rotolata"
+				f.add_child(r)
 
 static func _equipment_visual(f: Fighter) -> EquipmentVisual:
 	if f.has_node("EquipmentVisual"):

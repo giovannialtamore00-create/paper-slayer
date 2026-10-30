@@ -38,7 +38,7 @@ var _flash := 0.0
 
 func _init() -> void:
 	collision_layer = 0                  # nothing bumps into mobs; they bump into walls (layer 1)
-	collision_mask = 1
+	collision_mask = 1 | 2               # walls (1) and low furniture (2)
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	z_index = 1                          # over the floor drawing (the Paper Hole sits at 0, under mobs)
 

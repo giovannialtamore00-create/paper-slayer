@@ -14,7 +14,8 @@ const MARGIN := 6                 # extra paper tiles around the floor (camera l
 const PAPER_OVERHANG := 20        # paper tiles drawn beyond that, so no bare background ever shows
 const HATCH_DEPTH := 1            # void tiles next to a wall that get hatching; the rest stays blank paper
 const SMUDGE := Color(0.6, 0.59, 0.63, 0.45)
-const ERASABLE := ["column", "pedestal", "tomb", "table", "desk", "bench", "shelf", "cabinet"]   # not pits
+const LOW := ["table", "desk", "bench"]   # low furniture: the Rotolata roll passes under
+const ERASABLE :=["column", "pedestal", "tomb", "table", "desk", "bench", "shelf", "cabinet"]   # not pits
 
 var data: Dictionary
 var size: Vector2i
@@ -160,7 +161,10 @@ func _add_body(rect: Rect2, circle := false) -> StaticBody2D:
 	return body
 
 func _add_obstacle_body(kind: String, rect: Rect2i) -> void:
-	obstacle_bodies[rect] = _add_body(px(rect), kind == "column" or kind == "pedestal")
+	var body := _add_body(px(rect), kind == "column" or kind == "pedestal")
+	if kind in LOW:
+		body.collision_layer = Fighter.LAYER_LOW      # a roll goes under it; everything else bumps into it
+	obstacle_bodies[rect] = body
 
 ## Obstacles of a room the Revisionist can erase, not erased yet: [{"kind", "rect"}].
 func erasable_obstacles(room_id: String) -> Array:

@@ -17,7 +17,7 @@ var sprite: Sprite2D
 
 func _init() -> void:
 	collision_layer = 0
-	collision_mask = 1
+	collision_mask = 1 | 2
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	z_index = 1
 

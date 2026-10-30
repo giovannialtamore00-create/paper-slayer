@@ -65,4 +65,13 @@
 - Branch `card-ui-new-cards`: 5 new cards (Mudino, Devastazione, Rilassamento, Pioggia graffette, Rotolata) have art + UI only (`CardLibrary.NEW_CARDS`, no effect, not in the deck; F4 or `--showcase` puts them in hand). Card layout: wide short picture, bigger description text (21). Rule: no eyes in icons; concepts use the chunky stickman. Next: build their effects (see `PAPER_SLAYER_CARDS.md` on main); old cards Rage/Greed/Anatrasportele icons still have eyes (author to decide).
 - Branch `level-1` now also holds `card-ui` + `card-ui-new-cards` (merged 2026-10-30): one build with fighter, all mobs
   and the new card UI.
-- Next: boss (not designed). Open questions: boss, bubble language, hand size limit, empty deck.
+- Card plan (author OK): M6 the 5 author's cards, M7 Law cards, M8 hammer + paper balls (PAUSE), M9 followers +
+  stress (PAUSE, needs design). Principio and Ingiustizia skipped (⚠ not decided).
+- M6 done: Mudino (pet follows, random "mu" lines, max 3, `mudino.gd`), Devastazione (15 s, attack reach x2 =
+  pierce; `TimedEffect`), Rilassamento (20 s, +1 mana per second standing still), Pioggia graffette (a clip on every
+  enemy on screen, 100 each, `paper_clip_rain.gd`), Rotolata (roll on Circle / L: under tables/desks/benches and
+  mobs, hurts each mob once, columns/walls stop it; `Fighter.roll()`, `rotolata.gd`). Low furniture is now physics
+  layer 2 (`Fighter.LAYER_LOW`); mobs collide with 1|2. Fighter API only gained: `roll()`, `is_rolling()`,
+  `rolled`, `reach_multiplier`. Deck = 13 cards x2. 360 tests pass. Waiting for the author's playtest.
+- Next: M7 Law cards (icons to draw in the card template first). Open questions: boss, bubble language, hand size
+  limit, empty deck.

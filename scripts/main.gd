@@ -50,7 +50,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F4:
 			_show_new_cards()
 
-## Debug: the hand becomes the 5 new cards (display only, they have no effect yet).
+## Debug: the hand becomes the 5 author's cards (to try them quickly).
 func _show_new_cards() -> void:
 	deck.hand.assign(CardLibrary.new_ids())
 	deck.changed.emit()

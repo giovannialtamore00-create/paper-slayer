@@ -39,6 +39,8 @@ func _run() -> void:
 	await _test_room_locks()
 	await _test_death_respawn()
 	_test_card_art()
+	await _test_author_cards()
+	await _test_rotolata_roll()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -230,7 +232,8 @@ func _test_deck_basics() -> void:
 	await _load_main()
 	var deck = _main.deck
 	_check(deck.hand.size() == 4, "4 cards drawn at start")
-	_check(deck.draw_pile.size() == 12, "12 left in deck (16 total)")
+	var total: int = CardLibrary.ids().size() * deck.PLACEHOLDER_COPIES_PER_CARD
+	_check(CardLibrary.ids().size() == 13 and deck.draw_pile.size() == total - 4, "%d left in deck (%d total, 13 cards x2)" % [total - 4, total])
 	var c := await _cards(["greed", "fast_boost", "rage", "rage"])
 	var r = c.deck.play(2, {"fighter": c.f})
 	_check(r == 0 and c.game.mana == 7, "play Rage: pays 3 mana")
@@ -913,6 +916,120 @@ func _test_level_camera_above_cards() -> void:
 	await _frames(30)
 	var bottom_wall: Vector2 = ui.to_screen(Vector2(0, 36 * LevelData.TILE))
 	_check(bottom_wall.y <= free_h + 1.0, "bottom wall of the floor shows above the cards (y=%.0f)" % bottom_wall.y)
+
+# ---------- M6: the author's first 5 cards ----------
+
+func _fake_enemy(at: Vector2) -> Node2D:
+	var e: Node2D = load("res://tests/fake_enemy.gd").new()
+	e.global_position = at
+	_main.add_child(e)
+	return e
+
+func _test_author_cards() -> void:
+	print("author's cards: Mudino, Devastazione, Rilassamento, Pioggia graffette")
+	_check(CardLibrary.new_ids().all(func(id): return id in CardLibrary.ids()), "the 5 author's cards are in the deck list")
+	# Mudino: a pet follows the fighter and says its lines; at most 3 pets.
+	var c := await _cards(["mudino"])
+	var f: Fighter = c.f
+	c.deck.play(0, {"fighter": f})
+	var pets := _main.get_children().filter(func(n): return n is Mudino)
+	_check(pets.size() == 1, "Mudino summons a pet")
+	f.teleport_to(f.global_position + Vector2(250, 0))
+	await _frames(90)
+	_check(pets[0].global_position.distance_to(f.global_position) < 80.0, "the pet follows the fighter (%.0f px)" % pets[0].global_position.distance_to(f.global_position))
+	pets[0].talk_left = 0.01
+	await _frames(2)
+	_check(pets[0].bubble.is_showing() and pets[0].bubble.text in Mudino.LINES, "the pet says \"%s\"" % pets[0].bubble.text)
+	for i in 4:
+		CardLibrary.apply("mudino", {"fighter": f})
+	_check(_main.get_children().filter(func(n): return n is Mudino).size() == CardLibrary.PLACEHOLDER_MAX_PETS, "at most %d pets" % CardLibrary.PLACEHOLDER_MAX_PETS)
+	# Devastazione: for 15 s hits reach twice as far (pierce through to enemies behind).
+	c = await _cards(["devastazione"])
+	f = c.f
+	f.facing = Vector2.RIGHT
+	var near := _fake_enemy(f.global_position + Vector2(50, 0))
+	var far := _fake_enemy(f.global_position + Vector2(125, 0))
+	f.attack()
+	await _frames(40)
+	_check(near.hits == 1 and far.hits == 0, "normal snip: only the near enemy")
+	c.deck.play(0, {"fighter": f})
+	f.attack()
+	await _frames(40)
+	_check(near.hits == 2 and far.hits == 1, "Devastazione: the snip pierces to the enemy behind")
+	_check(c.game.mana == 10 - CardLibrary.PLACEHOLDER_COST_DEVASTAZIONE, "hits cost no mana (only the card was paid)")
+	var eff: TimedEffect = f.get_node("Effect_devastazione")
+	_check(is_equal_approx(eff.time_left + 80.0 / 60.0, TimedEffect.PLACEHOLDER_DEVASTAZIONE_TIME) or eff.time_left > 13.0, "lasts 15 s (%.1f left)" % eff.time_left)
+	eff.time_left = 0.02   # skip to the end
+	await _frames(3)
+	_check(f.reach_multiplier == 1.0 and not f.has_node("Effect_devastazione"), "after 15 s hits are normal again")
+	# Rilassamento: standing still gives +1 mana per second (on top of the normal +1 every 2 s).
+	c = await _cards(["rilassamento"])
+	f = c.f
+	c.deck.play(0, {"fighter": f})
+	c.game.add_mana(-10)
+	await _frames(180)  # 3 s still
+	var still_gain: int = c.game.mana
+	_check(still_gain >= 4, "standing still 3 s: +%d mana (3 card + 1 normal)" % still_gain)
+	c.game.add_mana(-10)
+	Input.action_press("fighter_right")
+	await _frames(180)  # 3 s walking
+	Input.action_release("fighter_right")
+	_check(c.game.mana <= 2, "walking: only the normal regen (+%d)" % c.game.mana)
+	f.get_node("Effect_rilassamento").time_left = 0.02
+	await _frames(3)
+	_check(not f.has_node("Effect_rilassamento"), "Rilassamento ends after its time")
+	# Pioggia graffette: a clip falls on every enemy on screen, 100 damage each; off-screen ones are spared.
+	c = await _cards(["pioggia_graffette"])
+	f = c.f
+	var a := _fake_enemy(f.global_position + Vector2(-150, 40))
+	var b := _fake_enemy(f.global_position + Vector2(180, -60))
+	var off := _fake_enemy(f.global_position + Vector2(5000, 0))
+	c.deck.play(0, {"fighter": f})
+	_check(_main.get_children().filter(func(n): return n is PaperClipRain).size() == 2, "2 paper clips fall (2 enemies on screen)")
+	_check(a.hits == 0, "no damage before the clip lands")
+	await _frames(30)
+	_check(a.damage_taken == 100 and b.damage_taken == 100, "each clip impales for 100")
+	_check(off.hits == 0, "enemies off screen are not hit")
+	await _frames(40)
+	_check(not _main.get_children().any(func(n): return n is PaperClipRain), "the clips vanish")
+
+func _test_rotolata_roll() -> void:
+	print("Rotolata roll")
+	var d := await _load_level()
+	_clear_all_rooms(d)
+	var f := d.fighter
+	d.go_to_floor(2, Vector2i(37, 7))     # Map Room, left of the big map table (tiles 39-42)
+	await _frames(2)
+	var x0 := f.global_position.x
+	f.dash(Vector2.RIGHT)
+	await _frames(20)
+	_check(f.global_position.x < 39 * LevelData.TILE, "a dash is stopped by the table")
+	f.teleport_to(FloorView.tile_center(Vector2i(37, 7)))
+	await _press("fighter_roll")
+	_check(not f.is_rolling(), "no roll without the card")
+	CardLibrary.apply("rotolata", {"fighter": f})
+	_check("rotolata" in f.abilities and f.has_node("Rotolata"), "Rotolata gives the roll ability")
+	var mob := FloorView.make_mob("tombstone")
+	mob.position = FloorView.tile_center(Vector2i(38, 7))
+	d.view.add_child(mob)
+	await _frames(1)
+	f.facing = Vector2.RIGHT
+	await _press("fighter_roll")
+	_check(f.is_rolling(), "Circle / L rolls")
+	await _frames(40)
+	_check(not f.is_rolling() and FloorView.tile_at(f.global_position).x >= 43, "the roll passes under the table (tile %s)" % FloorView.tile_at(f.global_position))
+	_check(mob.health == mob.max_health - Fighter.PLACEHOLDER_ROLL_DAMAGE, "the roll hurts the enemy it passes, once (%d)" % mob.health)
+	_check(f.collision_mask == Fighter.LAYER_WALLS | Fighter.LAYER_LOW, "after the roll tables block again")
+	await _press("fighter_roll")
+	_check(not f.is_rolling(), "roll on cooldown")
+	# Columns still stop it: Museum Hall column at tile (13, 4).
+	d.go_to_floor(2, Vector2i(11, 4))
+	await _frames(2)
+	f.get_node("Rotolata").cooldown_left = 0.0
+	f.facing = Vector2.RIGHT
+	f.get_node("Rotolata").do_roll(Vector2.RIGHT)
+	await _frames(40)
+	_check(f.global_position.x < 13 * LevelData.TILE, "a column stops the roll")
 
 func _test_card_art() -> void:
 	print("card art")

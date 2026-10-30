@@ -1,7 +1,7 @@
 extends Node
 ## Input map for both players, built in code so it is easy to read and change.
 ## Controller-first: pad 0 = Player A (fighter), pad 1 = Player B (cards).
-## Keyboard fallback for testing: A = WASD / J / Space / K, B = arrows / Enter / Backspace / mouse.
+## Keyboard fallback for testing: A = WASD / J / Space / K / L, B = arrows / Enter / Backspace / mouse.
 
 const FIGHTER_PAD := 0
 const CARDS_PAD := 1
@@ -27,6 +27,8 @@ func _ready() -> void:
 	_key("fighter_dash", KEY_SPACE)
 	_button("fighter_ability", FIGHTER_PAD, JOY_BUTTON_Y)   # Triangle / Y
 	_key("fighter_ability", KEY_K)
+	_button("fighter_roll", FIGHTER_PAD, JOY_BUTTON_B)      # Circle / B (needs the Rotolata card)
+	_key("fighter_roll", KEY_L)
 
 	# Player B: cards
 	_button("cards_left", CARDS_PAD, JOY_BUTTON_DPAD_LEFT)

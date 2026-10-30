@@ -30,7 +30,7 @@ offset_top = 40.0
 offset_right = 600.0
 offset_bottom = 68.0
 theme_override_colors/font_color = Color(0.17, 0.29, 0.54, 1)
-text = "DMG 1  ARMOR 0  SPEED 260"
+text = "DMG 1  ARMOR 0  SPEED 338"
 
 [node name="Help" type="Label" parent="HUD"]
 offset_left = 760.0

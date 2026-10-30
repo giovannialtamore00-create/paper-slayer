@@ -5,7 +5,8 @@ class_name CardHandUI
 ## A confirms, B cancels. Mouse: click a card to play it, drag a map card onto the map.
 ## Mana is only checked when the card activates (deck.play), so it can fail after aiming.
 
-const CARD_SIZE := Vector2(130, 180)
+const CARD_SIZE := Vector2(130, 184)   # same ratio as the card art
+const ART_SIZE := Vector2(240, 340)    # units the card art was drawn in (assets/cards/*.png)
 const GAP := 10.0
 const BOTTOM_MARGIN := 10.0
 const SELECT_RAISE := 22.0
@@ -20,6 +21,8 @@ var deck: Deck
 var fighter: Fighter
 var selected := 0
 var aiming := false          # a map card is waiting for its spot
+var picking := false         # Appello is waiting for a played card
+var pick_index := 0
 var aim_pos := Vector2.ZERO
 var _press_index := -1
 var _press_pos := Vector2.ZERO
@@ -28,6 +31,7 @@ var _mouse_pos := Vector2.ZERO
 var _messages: Array = []    # {text, pos, t}
 var _shake := {}             # card index -> seconds left
 var _font: Font = ThemeDB.fallback_font
+var _art_cache := {}         # card id -> texture
 
 func setup(d: Deck, f: Fighter) -> void:
 	deck = d
@@ -44,27 +48,62 @@ func activate(i: int) -> void:
 	selected = i
 	if CardLibrary.needs_target(deck.hand[i]):
 		aiming = true
-		aim_pos = fighter.global_position
+		aim_pos = to_screen(fighter.global_position)
+	elif CardLibrary.target_kind(deck.hand[i]) == "played":
+		if deck.played.is_empty():
+			_refuse(i, "No card played yet")
+		else:
+			picking = true
+			pick_index = pick_options().size() - 1     # start on the most recent
 	else:
 		try_play(i, {})
 
+## Appello: the played cards to choose from (one of each, oldest first).
+func pick_options() -> Array:
+	var out := []
+	for id in deck.played:
+		if id in out:
+			out.erase(id)
+		out.append(id)
+	return out
+
+func confirm_pick(k: int) -> Deck.PlayResult:
+	picking = false
+	var options := pick_options()
+	if k < 0 or k >= options.size():
+		return Deck.PlayResult.INVALID
+	return try_play(selected, {"pick": options[k]})
+
+func _refuse(i: int, text: String) -> void:
+	_messages.append({"text": text, "pos": card_rect(i).position + Vector2(0, -10), "t": 1.4})
+	_shake[i] = 0.35
+
 func confirm_aim(pos: Vector2) -> Deck.PlayResult:
 	aiming = false
-	return try_play(selected, {"target": clamp_to_arena(pos)})
+	return try_play(selected, {"target": to_world(clamp_to_arena(pos))})
 
 func try_play(i: int, ctx: Dictionary) -> Deck.PlayResult:
 	ctx["fighter"] = fighter
-	var rect := card_rect(i)
 	var res := deck.play(i, ctx)
 	if res == Deck.PlayResult.NOT_ENOUGH_MANA:
-		_messages.append({"text": "Not enough mana", "pos": rect.position + Vector2(0, -10), "t": 1.2})
-		_shake[i] = 0.35
+		_refuse(i, "Not enough mana")
+	elif res == Deck.PlayResult.INVALID and i < deck.hand.size() and ctx.has("deck"):
+		var why := CardLibrary.refusal(deck.hand[i], ctx)
+		if why != "":
+			_refuse(i, why)
 	selected = clampi(selected, 0, maxi(deck.hand.size() - 1, 0))
 	queue_redraw()
 	return res
 
 func clamp_to_arena(p: Vector2) -> Vector2:
 	return p.clamp(ARENA_MIN, ARENA_MAX)
+
+## The hand lives on screen; the map moves with the camera. Same point in both when there is no camera.
+func to_world(screen_pos: Vector2) -> Vector2:
+	return get_viewport().get_canvas_transform().affine_inverse() * screen_pos
+
+func to_screen(world_pos: Vector2) -> Vector2:
+	return get_viewport().get_canvas_transform() * world_pos
 
 # ---------- input ----------
 
@@ -85,6 +124,16 @@ func _process(delta: float) -> void:
 			confirm_aim(aim_pos)
 		elif Input.is_action_just_pressed("cards_cancel"):
 			aiming = false
+	elif picking:
+		var n := pick_options().size()
+		if Input.is_action_just_pressed("cards_left"):
+			pick_index = posmod(pick_index - 1, n)
+		if Input.is_action_just_pressed("cards_right"):
+			pick_index = posmod(pick_index + 1, n)
+		if Input.is_action_just_pressed("cards_play"):
+			confirm_pick(pick_index)
+		elif Input.is_action_just_pressed("cards_cancel"):
+			picking = false
 	elif not deck.hand.is_empty():
 		if Input.is_action_just_pressed("cards_left"):
 			selected = posmod(selected - 1, deck.hand.size())
@@ -105,6 +154,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				aiming = false
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_mouse_pos = event.position
+		if event.pressed and picking:
+			confirm_pick(pick_at(event.position))   # a click outside the played cards cancels
+			return
 		if event.pressed:
 			var idx := card_at(event.position)
 			if aiming and idx == -1:
@@ -119,13 +171,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _dragging:
 				if event.position.y < hand_top():
 					selected = _press_index
-					try_play(_press_index, {"target": clamp_to_arena(event.position)})
+					try_play(_press_index, {"target": to_world(clamp_to_arena(event.position))})
 			elif _press_index >= 0 and card_at(event.position) == _press_index:
 				activate(_press_index)
 			_press_index = -1
 			_dragging = false
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		aiming = false
+		picking = false
 
 # ---------- layout ----------
 
@@ -149,6 +202,22 @@ func card_rect(i: int) -> Rect2:
 		y -= SELECT_RAISE
 	return Rect2(Vector2(x, y), CARD_SIZE)
 
+## Appello picker: the played cards in a row above the hand.
+func pick_rect(k: int) -> Rect2:
+	var n := pick_options().size()
+	var sz := CARD_SIZE * 0.8
+	var gap := minf(GAP, (screen_size().x - 120.0 - n * sz.x) / maxf(n - 1, 1))
+	var total := n * sz.x + maxi(n - 1, 0) * gap
+	var x := (screen_size().x - total) / 2.0 + k * (sz.x + gap)
+	var y := hand_top() - sz.y - 40.0 - (12.0 if k == pick_index else 0.0)
+	return Rect2(Vector2(x, y), sz)
+
+func pick_at(p: Vector2) -> int:
+	for k in range(pick_options().size() - 1, -1, -1):
+		if pick_rect(k).has_point(p):
+			return k
+	return -1
+
 ## Topmost card under a point, or -1.
 func card_at(p: Vector2) -> int:
 	for i in range(deck.hand.size() - 1, -1, -1):
@@ -171,10 +240,32 @@ func _draw() -> void:
 		_draw_card_at(selected)
 	if aiming or _dragging:
 		var p := aim_pos if aiming else clamp_to_arena(_mouse_pos)
-		draw_dashes(fighter.global_position, p)
-		_draw_icon("anatrasportele", p, 0.7)
-		draw_arc(p, 30, 0, TAU, 32, INK, 2.0)
-		draw_string(_font, p + Vector2(-90, -42), "A / click: teleport here", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+		var k := selected if aiming else _press_index
+		var aim_id: String = deck.hand[k] if k >= 0 and k < deck.hand.size() else "anatrasportele"
+		draw_dashes(to_screen(fighter.global_position), p)
+		if CardLibrary.target_kind(aim_id) == "enemy":
+			# crosshair; a ring on the enemy it would hit
+			draw_arc(p, 22, 0, TAU, 32, RED, 2.5)
+			draw_line(p + Vector2(-32, 0), p + Vector2(32, 0), RED, 2.0)
+			draw_line(p + Vector2(0, -32), p + Vector2(0, 32), RED, 2.0)
+			var e := CardLibrary.enemy_at(fighter, to_world(p), aim_id)
+			if e:
+				draw_arc(to_screen(e.global_position), 34, 0, TAU, 32, Color(0.95, 0.6, 0.1), 3.0)
+			draw_string(_font, p + Vector2(-90, -42), "A / click: %s" % CardLibrary.card(aim_id).name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+		else:
+			_draw_icon("anatrasportele", p, 0.7)
+			draw_arc(p, 30, 0, TAU, 32, INK, 2.0)
+			draw_string(_font, p + Vector2(-90, -42), "A / click: teleport here", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+	if picking:
+		var options := pick_options()
+		var top := pick_rect(0).position.y
+		draw_string(_font, Vector2(0, top - 14), "Appello: bring back a played card (A / click), B cancels",
+			HORIZONTAL_ALIGNMENT_CENTER, sw.x, 18, INK)
+		for k in options.size():
+			if k != pick_index:
+				_draw_card(pick_rect(k), options[k], false)
+		if pick_index < options.size():
+			_draw_card(pick_rect(pick_index), options[pick_index], true)
 	for m in _messages:
 		draw_string(_font, m.pos, m.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(RED, clampf(m.t, 0, 1)))
 
@@ -205,26 +296,43 @@ func _draw_card_at(i: int) -> void:
 
 func _draw_card(rect: Rect2, id: String, is_selected: bool) -> void:
 	var data := CardLibrary.card(id)
-	var affordable := Game.can_pay(data.cost)
-	draw_rect(Rect2(rect.position + Vector2(4, 5), rect.size), Color(0, 0, 0, 0.18))
-	draw_rect(rect, Color(1, 0.99, 0.95))
-	draw_rect(rect, INK, false, 5.0 if is_selected else 2.5)
+	var free := deck.free_cards > 0                    # Cavillo: next card costs 0
+	var shown_cost: int = 0 if free else data.cost
+	var affordable := free or Game.can_pay(data.cost)
+	draw_texture_rect(_art(id), Rect2(rect.position + Vector2(4, 5), rect.size), false, Color(0, 0, 0, 0.18))
+	# the card art (frame A + icon, no text) is 240x340 units; everything on top is placed in those units
+	var s := rect.size.x / ART_SIZE.x
+	draw_texture_rect(_art(id), rect, false, Color.WHITE if affordable else Color(0.72, 0.72, 0.72))
+	if is_selected:
+		draw_rect(rect.grow(2), INK, false, 3.0)
 	if aiming and is_selected:
 		draw_rect(rect.grow(4), Color(0.95, 0.6, 0.1), false, 3.0)
-	# cost
-	var cc := rect.position + Vector2(18, 18)
-	draw_circle(cc, 14, Color(0.25, 0.45, 0.95) if affordable else Color(0.6, 0.6, 0.6))
-	draw_string(_font, cc + Vector2(-14, 7), str(data.cost), HORIZONTAL_ALIGNMENT_CENTER, 28, 20, Color.WHITE)
-	# name
-	var name_w := rect.size.x - 38
-	var name_size := 14
-	while name_size > 9 and _font.get_string_size(data.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > name_w:
+	# cost: the badge is in the art, grey it out when unaffordable, then the number
+	var cc := rect.position + Vector2(40, 44) * s
+	if not affordable:
+		draw_circle(cc, 23 * s, Color(0.6, 0.6, 0.6, 0.85))
+	_draw_bold(str(shown_cost), cc + Vector2(-20, 9) * s, 40 * s, int(26 * s), Color.WHITE, Color(0.17, 0.29, 0.54))
+	# name on the ribbon
+	var name_w := 150.0 * s
+	var name_size := int(21 * s)
+	while name_size > 8 and _font.get_string_size(data.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > name_w:
 		name_size -= 1
-	draw_string(_font, rect.position + Vector2(34, 24), data.name, HORIZONTAL_ALIGNMENT_CENTER, name_w, name_size, data.text_color)
-	# icon
-	_draw_icon(id, rect.position + Vector2(rect.size.x / 2, 78), 1.0)
-	# text
-	draw_multiline_string(_font, rect.position + Vector2(8, 132), data.text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 16, 13, 3, data.text_color)
+	_draw_bold(data.name, rect.position + Vector2(45, 166) * s, name_w, name_size, INK)
+	# description in the text box
+	var text_pos := rect.position + Vector2(42, 202) * s
+	draw_multiline_string_outline(_font, text_pos, data.text, HORIZONTAL_ALIGNMENT_LEFT, 158.0 * s, int(21 * s), 5, 1, INK)
+	draw_multiline_string(_font, text_pos, data.text, HORIZONTAL_ALIGNMENT_LEFT, 158.0 * s, int(21 * s), 5, INK)
+
+## Text with a thin outline of its own colour = looks bold. Outline colour defaults to the text colour.
+func _draw_bold(text: String, pos: Vector2, width: float, size: int, color: Color, outline := Color(0, 0, 0, 0)) -> void:
+	var oc := outline if outline.a > 0.0 else color
+	draw_string_outline(_font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, width, size, 3, oc)
+	draw_string(_font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, width, size, color)
+
+func _art(id: String) -> Texture2D:
+	if not _art_cache.has(id):
+		_art_cache[id] = load("res://assets/cards/%s.png" % id)
+	return _art_cache[id]
 
 func _draw_icon(id: String, c: Vector2, s: float) -> void:
 	match id:

@@ -11,8 +11,9 @@
 ## Commands
 - Godot: `C:/Users/giova/Downloads/Godot_v4.6.3-stable_win64.exe/Godot_v4.6.3-stable_win64_console.exe` (= `$G`)
 - Tests (headless, fast, no sound): `$G --headless --path . --fixed-fps 60 -s res://tests/run_tests.gd`
-- Screenshot: `$G --path . --windowed --resolution 1280x720 -- --shot=<abs path>.png`
-- Web build: `$G --headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` (card branch: port 5321)
+- First run in a new folder/worktree: `$G --headless --path . --editor --quit` (builds the class cache)
+- Screenshot: `$G --path . --windowed --resolution 1280x720 -- --shot=<abs path>.png` (level debug: `--floor=N --zoom=0.45`)
+- Web build: `$G --headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` (card branch: port 5321, level-1 branch: 5323)
 
 ## Rules
 - Sound muted by default, volume 30% (`scripts/core/game.gd`). Never unmute in tests.
@@ -20,6 +21,8 @@
   Shared contract: `Fighter` public API in `scripts/fighter/fighter.gd` and `Game` mana API. Change them only on purpose and say so.
   Enemies join group `"enemies"` and have `take_damage(amount)` (Palla ombra hits them). Fighter gives cards with `deck.add_card(id)`.
 - Balance numbers are `PLACEHOLDER_*` constants.
+- In `tests/run_tests.gd` never type a variable as a card class (`Deck`, `CardHandUI`): the test script compiles before
+  the `Game` autoload exists and every card test breaks. Leave those untyped.
 
 ## Status
 - Base setup done: project, 2-player input map (`scripts/core/input_setup.gd`), paper test arena, fighter stub with stat API, shared mana (10), tests, web export.
@@ -27,4 +30,63 @@
   (+1 every 2 s), mana checked at activation (fails -> card stays in hand). Cards: Heal, Rage, Shield, Greed, Gummy Sword,
   Fast Boost, Palla ombra (Triangle/K, 10 s), Anatrasportele (drag/aim to teleport). Debug F1/F2/F3 stand in for the fighter.
   50 headless tests pass. Waiting for the author's playtest.
-- Next: merge with the fighter branch (real fighter + 10 enemies); open questions for card side: hand size limit, empty deck.
+- There is no fighter branch yet; the fighter and enemies are built on branch `level-1` (folder `Papers Slayers-level-1`).
+- Level 1 plan (author OK): M2 dungeon layout, M3 fighter snip + dash, M4 Law mobs + door locks + auditorium unlock (PAUSE),
+  M5 History mobs (PAUSE). No loot or cuttable paper yet. Boss: not designed, auditorium stays empty.
+- M2 dungeon layout done (`scripts/level/`, main scene `scenes/level_1.tscn`; old `main.tscn` = card test arena).
+  Floors in `level_data.gd` (tiles of 48 px): Ground = hall + Great Auditorium + stairs up; Law = Courtroom, Law Library,
+  Archive (L), Moot Court (octagon); History = Museum Hall, Map Room (cross), Crypt, Statue Gallery (U). Corridor spine,
+  stairs at the ends. Camera follows the fighter (zoom 0.78), centred in the screen space above the card hand. Ballpoint pen look, mostly blank paper, paper continues past the map edges. Fighter speed 338. Card aim converts
+  screen to map. 119 tests pass (real walk through all 9 rooms and stairs). Waiting for the author's playtest.
+- Known: Anatrasportele can teleport the fighter into a wall or obstacle (stuck).
+- M3 snip + dash done (`scripts/fighter/fighter.gd`, trails in `cut_trail.gd`): Square/J = combo snip, snip, spin cut
+  (snip hits a cone in front, spin all around, hits group "enemies" for `attack_damage`; press mid-swing is buffered,
+  combo resets after a short window). Cross/Space = dash (stick or facing direction, fixed distance, stops at walls,
+  cooldown, cancels an attack). Fighter API only gained things: `attack()`, `dash()`, `is_attacking()`, `is_dashing()`,
+  `combo_step`, signals `snipped`, `dashed`. 3 paper training dummies in the ground hall (`training_dummy.gd`, not solid,
+  show damage taken). Values are `PLACEHOLDER_*`. 141 tests pass. Waiting for the author's playtest.
+- M4 Law mobs + door locks + auditorium unlock done. Mob art = the author's sketches baked into frames
+  (`bash tools/bake_mobs.sh`, then `$G --headless --path . -s res://tools/crop_frames.gd` and `--import`; output
+  `assets/mobs/`): each sketch is one 4 s attack loop, attacks fire at the sketch's timing. `scripts/mobs/`: Goblin Judges
+  (OBJECTION! word shot, pushes back), Floating Gavel (hovers over, slams: ring damage, dash dodges it), Paper Hole (hidden
+  under the sheet = can't be cut, opens and pulls, middle hurts), Appeal Ghost (3 papers, comes back once at half health).
+  Bubbles 2 s, English for now. Rooms (`"mobs"` in `level_data.gd`): walking in locks the doorways (paper barrier,
+  `door_barrier.gd`) until all its mobs die. Auditorium locked until every Law room is cleared (`"unlock_when_cleared"`).
+  Fighter death: back at the floor's arrival point with full health after 1.2 s; the room resets, cleared rooms stay.
+  Fighter API only gained things: `knockback()`, `push()`, `revive()`. 223 tests pass. Waiting for the author's playtest.
+- M5 History mobs done (same bake: `bash tools/bake_mobs.sh history` bakes only these; crop skips mobs that have
+  meta.json). Pencil Knight (charges in a line, hit = damage + push, harmless graphite line), Foot Monster (3 hops, leaps:
+  can't be hit, shadow follows then locks, stomp ring; dash dodges), Spinning Globe (wobbles closer, 3 continent chunks),
+  Tombstone (tanky, slam -> 4 skeleton hands in a line, each hurts once), Revisionist (harmless, erases the nearest room
+  obstacle, never walls or pits: `FloorView.erase_obstacle()`; it comes back when the floor rebuilds), Emperor Bust (very
+  tanky, summons 2 mini-busts, max 4, one hit kills one, they vanish with it; `mini_bust.gd`, not in the room's mob list).
+  History rooms 3/3/3/4 mobs; auditorium now needs Law AND History cleared. 320 tests pass. Web build: port 5323
+  (`level1-web` in main's launch.json). Waiting for the author's playtest.
+- Card UI (branch `card-ui`): chosen frame A + default icons saved in `sketches/card-template.html` (heal 3, rage 5, shield 3, greed 3, sword 1, boots 3, palla 1, anatrasp 1); `sketches/cards-ui.html` keeps all variants. In the game: `assets/cards/<id>.png` (art, no text; re-export with `exportCards(url)` in the template page) drawn by `card_hand_ui.gd`, which adds cost number, name and description. 58 headless tests pass. Waiting for the author's playtest. Open: handwriting font file for in-game text (default font now); text is small at 130 px card width.
+- Branch `card-ui-new-cards`: 5 new cards (Mudino, Devastazione, Rilassamento, Pioggia graffette, Rotolata) have art + UI only (`CardLibrary.NEW_CARDS`, no effect, not in the deck; F4 or `--showcase` puts them in hand). Card layout: wide short picture, bigger description text (21). Rule: no eyes in icons; concepts use the chunky stickman. Next: build their effects (see `PAPER_SLAYER_CARDS.md` on main); old cards Rage/Greed/Anatrasportele icons still have eyes (author to decide).
+- Branch `level-1` now also holds `card-ui` + `card-ui-new-cards` (merged 2026-10-30): one build with fighter, all mobs
+  and the new card UI.
+- Card plan (author OK): M6 the 5 author's cards, M7 Law cards, M8 hammer + paper balls (PAUSE), M9 followers +
+  stress (PAUSE, needs design). Principio and Ingiustizia skipped (⚠ not decided).
+- M6 done: Mudino (pet follows, random "mu" lines, max 3, `mudino.gd`), Devastazione (15 s, attack reach x2 =
+  pierce; `TimedEffect`), Rilassamento (20 s, +1 mana per second standing still), Pioggia graffette (a clip on every
+  enemy on screen, 100 each, `paper_clip_rain.gd`), Rotolata (roll on Circle / L: under tables/desks/benches and
+  mobs, hurts each mob once, columns/walls stop it; `Fighter.roll()`, `rotolata.gd`). Low furniture is now physics
+  layer 2 (`Fighter.LAYER_LOW`); mobs collide with 1|2. Fighter API only gained: `roll()`, `is_rolling()`,
+  `rolled`, `reach_multiplier`. Deck = 13 cards x2. 360 tests pass. Waiting for the author's playtest.
+- M7 done: 11 Law cards (`CardLibrary.LAW_CARDS`). Art = the icons already in main's `sketches/cards.html`, exported
+  with `exportCards(saveUrl)` (needs a small local POST server writing `assets/cards/<id>.png`). Risarcimento (10 s,
+  health lost -> mana), Cavillo (next card 0 mana, `deck.free_cards`), Obiezione (`fighter.block_hits`), Appello
+  (picker over `deck.played`, cost 1 + that card), Ordine / Sentenza (target "enemy": drag/aim onto an enemy; Sentenza
+  only at <= 30% health, GUILTY stamp, no appeal), Prova schiacciante (`fighter.next_hit_multiplier`), Condono (+2 mana;
+  no bad effects exist yet), Panino (replaces Heal in the deck), Campanella / Sciopero (`Mob.freeze()`, `Mob.strike()`,
+  also on mini-busts). Fighter API only gained: `damaged`, `hit_blocked`, `block_hits`, `next_hit_multiplier`.
+  F5 / `--showcase-law` puts them in hand. Deck = 23 cards x2. 404 tests pass. Waiting for the author's playtest.
+- H1 hero art (branch `hero-sprite`, merged into `level-1` after M7): the fighter is now hero V1 Pigtails
+  (`sketches/hero-a2-pigtails.svg`). `bash tools/bake_hero.sh`, then `tools/crop_frames.gd` -> `assets/hero/pigtails/`
+  idle / walk (walk cycle added at bake, the sketch has none) / attack (arm thrust + SNIP, played over one swing).
+  Mirrored when facing left, tumbles in a roll, turns once on the spin cut. Size `PLACEHOLDER_HERO_SCALE`. Obiezione
+  ring and Prova schiacciante spark are drawn over her. Collision and Fighter API unchanged. 413 tests pass.
+  Waiting for the author's playtest.
+- Next: M8 hammer + paper balls (PAUSE: changes the fighter's attack). Open questions: boss, bubble language, hand
+  size limit, empty deck.

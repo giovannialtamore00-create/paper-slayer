@@ -1,0 +1,61 @@
+extends SceneTree
+## Crops the baked mob frames (tools/bake_mobs.sh) to the area any frame uses, and writes meta.json
+## next to them: anchor = the mob's ground point inside the cropped frame, fps, frame count.
+## Run: $G --headless --path . -s res://tools/crop_frames.gd
+
+const BAKE_SCALE := 0.5
+const FPS := 12
+## Ground point of each sketch, in sketch pixels (600x400 canvas).
+const ANCHORS := {
+	"goblin_judges": Vector2(200, 344),
+	"objection_shot": Vector2(303, 268),
+	"floating_gavel": Vector2(170, 334),
+	"paper_hole": Vector2(200, 256),
+	"appeal_ghost": Vector2(200, 338),
+	"legal_paper": Vector2(260, 240),
+	"pencil_knight": Vector2(130, 320),
+	"foot_monster": Vector2(150, 322),
+	"spinning_globe": Vector2(180, 330),
+	"continent_chunk": Vector2(250, 200),
+	"tombstone": Vector2(150, 322),
+	"skeleton_hand": Vector2(250, 322),
+	"revisionist": Vector2(190, 322),
+	"emperor_bust": Vector2(150, 332),
+	"mini_bust": Vector2(230, 332),
+}
+## The hero's frame sets (tools/bake_hero.sh), under assets/hero/. Anchor = between her feet.
+const HERO_ANCHORS := {
+	"pigtails/idle": Vector2(160, 330),
+	"pigtails/walk": Vector2(160, 330),
+	"pigtails/attack": Vector2(160, 330),
+}
+
+func _initialize() -> void:
+	var dirs := {}
+	for mob in ANCHORS:
+		dirs["res://assets/mobs/" + mob] = ANCHORS[mob]
+	for set_id in HERO_ANCHORS:
+		dirs["res://assets/hero/" + set_id] = HERO_ANCHORS[set_id]
+	for mob in dirs:
+		var dir := ProjectSettings.globalize_path(mob)
+		if not DirAccess.dir_exists_absolute(dir):
+			continue
+		if FileAccess.file_exists(dir.path_join("meta.json")):
+			continue                         # already cropped (e.g. the Law mobs after `bake_mobs.sh history`)
+		var files := Array(DirAccess.get_files_at(dir)).filter(func(f: String): return f.ends_with(".png"))
+		files.sort()
+		var images: Array[Image] = []
+		var used := Rect2i()
+		for f in files:
+			var img := Image.load_from_file(dir.path_join(f))
+			images.append(img)
+			var r := img.get_used_rect()
+			used = r if used.size == Vector2i.ZERO else used.merge(r)
+		used = used.grow(2).intersection(Rect2i(Vector2i.ZERO, images[0].get_size()))
+		for i in images.size():
+			images[i].get_region(used).save_png(dir.path_join(files[i]))
+		var anchor: Vector2 = dirs[mob] * BAKE_SCALE - Vector2(used.position)
+		var meta := {"anchor": [anchor.x, anchor.y], "fps": FPS, "frames": files.size(), "size": [used.size.x, used.size.y]}
+		FileAccess.open(dir.path_join("meta.json"), FileAccess.WRITE).store_string(JSON.stringify(meta))
+		print("%s: %d frames, %s, anchor %s" % [mob, files.size(), used.size, anchor])
+	quit()

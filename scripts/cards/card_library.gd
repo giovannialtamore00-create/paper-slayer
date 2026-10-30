@@ -1,6 +1,6 @@
 extends RefCounted
 class_name CardLibrary
-## The test cards: data (name, cost, text, colors) and what each one does when played.
+## Every card: data (name, cost, text, colors) and what each one does when played.
 
 const PLACEHOLDER_COST_HEAL := 4
 const PLACEHOLDER_COST_RAGE := 3
@@ -19,7 +19,8 @@ const PLACEHOLDER_BOOTS_SPEED := 60.0     # "+1 speed" = this many px/s
 const INK := Color(0.17, 0.29, 0.54)
 const GREEN := Color(0.13, 0.62, 0.25)
 
-## target: "none" = plays at once; "map" = needs a spot on the map (drag or aim).
+## target: "none" = plays at once; "map" = needs a spot on the map (drag or aim); "enemy" = drag/aim onto
+## an enemy; "played" = Player B picks one of the played cards.
 const CARDS := {
 	"heal": {"name": "Heal", "cost": PLACEHOLDER_COST_HEAL, "text": "Refill health", "text_color": GREEN, "target": "none"},
 	"rage": {"name": "Rage", "cost": PLACEHOLDER_COST_RAGE, "text": "+1 damage", "text_color": INK, "target": "none"},
@@ -31,23 +32,130 @@ const CARDS := {
 	"anatrasportele": {"name": "Anatrasportele", "cost": PLACEHOLDER_COST_ANATRASPORTELE, "text": "Drag onto the map: the fighter teleports there", "text_color": INK, "target": "map"},
 }
 
+## Author's cards (PAPER_SLAYER_CARDS.md), in the deck with the test cards. F4 / --showcase puts them in hand.
+const PLACEHOLDER_COST_MUDINO := 4
+const PLACEHOLDER_COST_DEVASTAZIONE := 5
+const PLACEHOLDER_COST_RILASSAMENTO := 3
+const PLACEHOLDER_COST_PIOGGIA_GRAFFETTE := 6
+const PLACEHOLDER_COST_ROTOLATA := 2
+
+const NEW_CARDS := {
+	"mudino": {"name": "Mudino", "cost": PLACEHOLDER_COST_MUDINO, "text": "Summons a pet that follows the fighter", "text_color": INK, "target": "none"},
+	"devastazione": {"name": "Devastazione", "cost": PLACEHOLDER_COST_DEVASTAZIONE, "text": "15 s: hits pierce the area and cost no mana", "text_color": INK, "target": "none"},
+	"rilassamento": {"name": "Rilassamento", "cost": PLACEHOLDER_COST_RILASSAMENTO, "text": "Fighter standing still: +1 mana per second", "text_color": INK, "target": "none"},
+	"pioggia_graffette": {"name": "Pioggia graffette", "cost": PLACEHOLDER_COST_PIOGGIA_GRAFFETTE, "text": "Paper clips impale all enemies: 100 damage each", "text_color": INK, "target": "none"},
+	"rotolata": {"name": "Rotolata", "cost": PLACEHOLDER_COST_ROTOLATA, "text": "Fighter can roll: dash under obstacles, hurts enemies", "text_color": INK, "target": "none"},
+}
+
+const PLACEHOLDER_MAX_PETS := 3
+
+## Law cards (PAPER_SLAYER_CARDS.md). target "enemy" = drag/aim onto an enemy; "played" = pick a played card.
+const PLACEHOLDER_COST_RISARCIMENTO := 3
+const PLACEHOLDER_COST_CAVILLO := 1
+const PLACEHOLDER_COST_OBIEZIONE := 2
+const PLACEHOLDER_COST_APPELLO := 1          # + the cost of the card brought back
+const PLACEHOLDER_COST_ORDINE := 3
+const PLACEHOLDER_COST_SENTENZA := 4
+const PLACEHOLDER_COST_PROVA := 2
+const PLACEHOLDER_COST_CONDONO := 1
+const PLACEHOLDER_COST_PANINO := 4
+const PLACEHOLDER_COST_CAMPANELLA := 4
+const PLACEHOLDER_COST_SCIOPERO := 3
+const PLACEHOLDER_ORDINE_TIME := 3.0
+const PLACEHOLDER_SENTENZA_HEALTH := 0.3     # enemy health fraction at or under which Sentenza works
+const PLACEHOLDER_CONDONO_MANA := 2
+const PLACEHOLDER_CAMPANELLA_TIME := 3.0
+const PLACEHOLDER_SCIOPERO_TIME := 5.0
+const PICK_RADIUS := 70.0                    # px around the aim point to find the enemy
+
+const LAW_CARDS := {
+	"risarcimento": {"name": "Risarcimento", "cost": PLACEHOLDER_COST_RISARCIMENTO, "text": "10 s: gain mana equal to damage taken", "text_color": INK, "target": "none"},
+	"cavillo": {"name": "Cavillo", "cost": PLACEHOLDER_COST_CAVILLO, "text": "Next card costs 0 mana", "text_color": INK, "target": "none"},
+	"obiezione": {"name": "Obiezione", "cost": PLACEHOLDER_COST_OBIEZIONE, "text": "Cancel the next hit on the fighter", "text_color": INK, "target": "none"},
+	"appello": {"name": "Appello", "cost": PLACEHOLDER_COST_APPELLO, "text": "A played card returns to the hand (+ its cost)", "text_color": INK, "target": "played"},
+	"ordine": {"name": "Ordine", "cost": PLACEHOLDER_COST_ORDINE, "text": "Drag onto an enemy: it freezes 3 s", "text_color": INK, "target": "enemy"},
+	"sentenza": {"name": "Sentenza", "cost": PLACEHOLDER_COST_SENTENZA, "text": "Drag onto an enemy under 30% health: it dies", "text_color": INK, "target": "enemy"},
+	"prova_schiacciante": {"name": "Prova schiacciante", "cost": PLACEHOLDER_COST_PROVA, "text": "Next hit on an enemy deals x2", "text_color": INK, "target": "none"},
+	"condono": {"name": "Condono", "cost": PLACEHOLDER_COST_CONDONO, "text": "Remove bad effects, +2 mana", "text_color": INK, "target": "none"},
+	"panino": {"name": "Panino al Prosciutto", "cost": PLACEHOLDER_COST_PANINO, "text": "Refill health", "text_color": GREEN, "target": "none"},
+	"campanella": {"name": "Campanella", "cost": PLACEHOLDER_COST_CAMPANELLA, "text": "All enemies stop for 3 s", "text_color": INK, "target": "none"},
+	"sciopero": {"name": "Sciopero", "cost": PLACEHOLDER_COST_SCIOPERO, "text": "Small enemies stop attacking 5 s", "text_color": INK, "target": "none"},
+}
+const REPLACED := ["heal"]                  # Panino al Prosciutto replaces Heal (still defined, not in the deck)
+
+## The cards that go in the deck: the test cards + the author's cards (Heal is replaced by Panino).
 static func ids() -> Array:
-	return CARDS.keys()
+	return (CARDS.keys() + NEW_CARDS.keys() + LAW_CARDS.keys()).filter(func(id): return id not in REPLACED)
+
+static func new_ids() -> Array:
+	return NEW_CARDS.keys()
+
+static func law_ids() -> Array:
+	return LAW_CARDS.keys()
 
 static func card(id: String) -> Dictionary:
-	return CARDS[id]
+	if CARDS.has(id):
+		return CARDS[id]
+	return NEW_CARDS[id] if NEW_CARDS.has(id) else LAW_CARDS[id]
 
 static func cost(id: String) -> int:
-	return CARDS[id].cost
+	return card(id).cost
 
+static func target_kind(id: String) -> String:
+	return card(id).target
+
+## Map and enemy cards need a spot on the map (drag or aim).
 static func needs_target(id: String) -> bool:
-	return CARDS[id].target == "map"
+	return target_kind(id) in ["map", "enemy"]
 
-## Applies a card's effect. ctx: {fighter: Fighter, deck: Deck, target: Vector2 (map cards only)}
+## Mana to pay for playing `id` with this ctx (Appello also pays for the card it brings back).
+static func play_cost(id: String, ctx: Dictionary) -> int:
+	if id == "appello" and ctx.has("pick"):
+		return cost(id) + cost(ctx.pick)
+	return cost(id)
+
+## Checks a card can be played with this ctx, before any mana is spent. Fills ctx.enemy for enemy cards.
+## Returns "" if fine, otherwise the reason (shown to Player B; the card stays in hand).
+static func refusal(id: String, ctx: Dictionary) -> String:
+	match target_kind(id):
+		"enemy":
+			var e := enemy_at(ctx.fighter, ctx.target, id)
+			if e == null:
+				return "Drop it on an enemy" if id == "ordine" else "Drop it on a weak enemy (30%)"
+			ctx["enemy"] = e
+		"played":
+			if not ctx.has("pick") or ctx.pick not in ctx.deck.played:
+				return "Pick a played card"
+	return ""
+
+## Nearest enemy to `pos` that the card can work on, or null.
+static func enemy_at(f: Fighter, pos: Vector2, id: String) -> Node2D:
+	var best: Node2D = null
+	var best_d := PICK_RADIUS
+	for e in f.get_tree().get_nodes_in_group("enemies"):
+		if not (e is Node2D) or e.is_queued_for_deletion():
+			continue
+		if id == "ordine" and not e.has_method("freeze"):
+			continue
+		if id == "sentenza" and not (e is Mob and e.can_be_hit() and e.health <= e.max_health * PLACEHOLDER_SENTENZA_HEALTH):
+			continue
+		var d: float = e.global_position.distance_to(pos)
+		if d <= best_d:
+			best_d = d
+			best = e
+	return best
+
+## Calls `method(arg)` on every enemy that has it (Campanella, Sciopero).
+static func _all_enemies(f: Fighter, method: String, arg: float) -> void:
+	for e in f.get_tree().get_nodes_in_group("enemies"):
+		if e.has_method(method):
+			e.call(method, arg)
+
+## Applies a card's effect. ctx: {fighter, deck, target: Vector2 (map/enemy cards), enemy (enemy cards), pick (Appello)}
 static func apply(id: String, ctx: Dictionary) -> void:
 	var f: Fighter = ctx.fighter
 	match id:
-		"heal":
+		"heal", "panino":
 			f.heal_full()
 		"rage":
 			f.attack_damage += PLACEHOLDER_RAGE_DAMAGE
@@ -71,6 +179,49 @@ static func apply(id: String, ctx: Dictionary) -> void:
 				f.add_child(p)
 		"anatrasportele":
 			f.teleport_to(ctx.target)
+		"mudino":
+			var pets := f.get_parent().get_children().filter(func(n): return n is Mudino)
+			if pets.size() < PLACEHOLDER_MAX_PETS:
+				var pet := Mudino.new()
+				pet.fighter = f
+				pet.position = f.global_position - f.facing * Mudino.PLACEHOLDER_FOLLOW_GAP
+				f.get_parent().add_child(pet)
+		"devastazione", "rilassamento":
+			TimedEffect.start(f, id)
+		"pioggia_graffette":
+			PaperClipRain.drop_on_screen(f)
+		"rotolata":
+			f.add_ability("rotolata")
+			if not f.has_node("Rotolata"):
+				var r := Rotolata.new()
+				r.name = "Rotolata"
+				f.add_child(r)
+		"risarcimento":
+			TimedEffect.start(f, id)
+		"cavillo":
+			ctx.deck.free_cards += 1
+		"obiezione":
+			f.block_hits += 1
+			f.queue_redraw()
+		"appello":
+			ctx.deck.return_played(ctx.pick)
+		"ordine":
+			ctx.enemy.freeze(PLACEHOLDER_ORDINE_TIME)
+		"sentenza":
+			var stamp := VerdictStamp.new()
+			stamp.global_position = ctx.enemy.global_position
+			f.get_parent().add_child(stamp)
+			ctx.enemy.execute()
+		"prova_schiacciante":
+			f.next_hit_multiplier = 2
+			f.queue_redraw()
+		"condono":
+			# No bad effects exist yet; when they do, this is where they get removed.
+			f.get_node("/root/Game").add_mana(PLACEHOLDER_CONDONO_MANA)
+		"campanella":
+			_all_enemies(f, "freeze", PLACEHOLDER_CAMPANELLA_TIME)
+		"sciopero":
+			_all_enemies(f, "strike", PLACEHOLDER_SCIOPERO_TIME)
 
 static func _equipment_visual(f: Fighter) -> EquipmentVisual:
 	if f.has_node("EquipmentVisual"):

@@ -20,6 +20,10 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):
 			_shot_path = arg.trim_prefix("--shot=")
+		elif arg == "--showcase":
+			_show_new_cards()
+		elif arg == "--showcase-law":
+			_show_law_cards()
 
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("restart"):
@@ -45,6 +49,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			Game.add_mana(-3)
 		KEY_F3:
 			fighter.take_damage(3)
+		KEY_F4:
+			_show_new_cards()
+		KEY_F5:
+			_show_law_cards()
+
+## Debug: the hand becomes the 5 author's cards (to try them quickly).
+func _show_new_cards() -> void:
+	deck.hand.assign(CardLibrary.new_ids())
+	deck.changed.emit()
+
+## Debug: the hand becomes the 11 Law cards.
+func _show_law_cards() -> void:
+	deck.hand.assign(CardLibrary.law_ids())
+	deck.changed.emit()
 
 func _on_health_changed(health: int, max_health: int) -> void:
 	health_label.text = "HP %d/%d" % [health, max_health]

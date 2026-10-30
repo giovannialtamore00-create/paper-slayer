@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer hero A2 variation 3: Bob. Dark purple bob with a paperclip hair clip, shorter gown, striped socks and
+       sneakers. Attack: winds up and throws the scissors like a spinning boomerang; they cut a dashed loop and come back. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="7"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="3" dy="4" stdDeviation="1.5" flood-color="#5a5146" flood-opacity=".35"/>
+    </filter>
+    <symbol id="silhouette" overflow="visible">
+      <path d="M-28,-18 L-24,-60 Q0,-70 24,-60 L28,-18 Z"/>
+      <path d="M-14,-18 L-14,6 M12,-18 L12,6"/>
+      <circle cx="0" cy="-86" r="24"/>
+      <path d="M-34,-108 L0,-122 L34,-108 L0,-96 Z"/>
+      <rect x="-30" y="-112" width="14" height="60" transform="rotate(-28 -23 -82)"/>
+    </symbol>
+    <!-- scissors (closed), pivot at 0,0 -->
+    <symbol id="scissors" overflow="visible">
+      <g stroke="#1f1d24" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M0,0 L58,-4 L62,0 Z" fill="#d7dbe3"/>
+        <path d="M0,0 L58,4 L62,0 Z" fill="#c4c9d3"/>
+        <ellipse cx="-10" cy="-6" rx="9" ry="6" fill="none" stroke="#c0392b" stroke-width="5"/>
+        <ellipse cx="-10" cy="6" rx="9" ry="6" fill="none" stroke="#c0392b" stroke-width="5"/>
+        <circle cx="0" cy="0" r="3" fill="#8a8f9a"/>
+      </g>
+    </symbol>
+  </defs>
+
+  <style>
+    .body { transform-box: fill-box; transform-origin: 50% 100%; animation: body 4s ease-in-out infinite; }
+    .arm { transform-box: view-box; transform-origin: 0 0; animation: arm 4s ease-in-out infinite; }
+    .inhand { animation: inhand 4s steps(1) infinite; }
+    .boom { animation: boom 4s linear infinite; }
+    .spin { transform-box: view-box; transform-origin: 0 0; animation: spin .3s linear infinite; }
+    .loop { stroke-dasharray: 14 9; animation: loop 4s linear infinite; }
+    .catch { transform-box: fill-box; transform-origin: center; animation: catch 4s linear infinite; }
+    .hair { transform-box: fill-box; transform-origin: 50% 0; animation: hair 4s ease-in-out infinite; }
+    .tassel { transform-box: fill-box; transform-origin: 50% 0; animation: tassel .5s ease-in-out infinite alternate; }
+    .blink2 { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 3.2s steps(1) infinite; }
+    .shine { animation: shine 3.2s steps(1) infinite; }
+    @keyframes body {
+      0%,100% { transform: translate(0,0) rotate(0); }
+      8% { transform: translate(0,-4px); } 16% { transform: translate(0,0); }
+      22% { transform: translate(-8px,0) rotate(-10deg); }
+      27% { transform: translate(14px,0) rotate(12deg); }
+      34% { transform: translate(6px,0) rotate(2deg); }
+      40%,64% { transform: translate(6px,0) rotate(0); }
+      70% { transform: translate(6px,0) rotate(-6deg); }
+      72% { transform: translate(6px,-14px) rotate(4deg); }
+      76% { transform: translate(6px,0) rotate(0); }
+      90% { transform: translate(0,0); }
+    }
+    @keyframes arm { 0%,18% { transform: rotate(-50deg); } 23% { transform: rotate(-150deg); } 27% { transform: rotate(10deg); } 34%,64% { transform: rotate(20deg); } 70% { transform: rotate(-20deg); } 76%,100% { transform: rotate(-50deg); } }
+    @keyframes inhand { 0% { opacity: 1; } 26.5% { opacity: 0; } 70.5% { opacity: 1; } }
+    @keyframes boom {
+      0%,26.4% { transform: translate(0,0); opacity: 0; }
+      26.5% { transform: translate(0,0); opacity: 1; }
+      36% { transform: translate(110px,-62px); }
+      46% { transform: translate(222px,0px); }
+      57% { transform: translate(120px,42px); }
+      70.4% { transform: translate(6px,4px); opacity: 1; }
+      70.5%,100% { transform: translate(6px,4px); opacity: 0; }
+    }
+    @keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+    @keyframes loop { 0%,26% { opacity: 0; stroke-dashoffset: 700; } 27% { opacity: 1; } 70% { stroke-dashoffset: 0; opacity: 1; } 80%,100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes catch { 0%,69.9% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.2); opacity: 1; } 76%,100% { transform: scale(0); opacity: 0; } }
+    @keyframes hair { 0%,100% { transform: skewX(0); } 22% { transform: skewX(10deg); } 27% { transform: skewX(-14deg); } 36% { transform: skewX(6deg); } 46% { transform: skewX(0); } 72% { transform: skewX(-8deg); } 80% { transform: skewX(4deg); } }
+    @keyframes tassel { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+    @keyframes blink { 0%,90% { transform: scaleY(1); } 91%,95% { transform: scaleY(.1); } 96%,100% { transform: scaleY(1); } }
+    @keyframes shine { 0%,90% { opacity: 1; } 91%,95% { opacity: 0; } 96%,100% { opacity: 1; } }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Hero A2 · v3 Bob</text>
+    <text x="70" y="68" font-size="15">purple bob + paperclip · short gown · attack: scissor boomerang</text>
+  </g>
+
+  <path d="M70,332 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <ellipse cx="150" cy="334" rx="32" ry="6" fill="#5a5146" opacity=".25"/>
+
+  <!-- dashed loop the boomerang cuts -->
+  <path class="loop" d="M212,250 Q300,170 420,240 Q450,262 420,282 Q320,320 218,256" fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" filter="url(#wobble)"/>
+
+  <g transform="translate(150 330) scale(1.35)">
+    <g class="body">
+      <g filter="url(#drop)">
+        <g fill="#fffdf6" stroke="#fffdf6" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"><use href="#silhouette"/></g>
+        <!-- bob hair, back part -->
+        <g class="hair">
+          <path d="M-25,-98 Q-30,-74 -24,-66 L24,-66 Q30,-74 25,-98 Z" fill="#4a2f5c" stroke="#1f1d24" stroke-width="2.5" stroke-linejoin="round" filter="url(#wobble)"/>
+        </g>
+        <!-- diploma -->
+        <g transform="rotate(-28 -23 -82)" filter="url(#wobble)" stroke="#1f1d24" stroke-width="2.5">
+          <rect x="-30" y="-112" width="14" height="60" rx="6" fill="#fffdf6"/>
+          <path d="M-30,-86 L-16,-86 M-30,-80 L-16,-80" stroke="#c0392b" stroke-width="3"/>
+        </g>
+        <!-- legs: striped socks + sneakers -->
+        <g filter="url(#wobble)" stroke="#1f1d24" stroke-width="2.2" stroke-linejoin="round">
+          <rect x="-17" y="-20" width="7" height="22" fill="#fffdf6"/>
+          <rect x="9" y="-20" width="7" height="22" fill="#fffdf6"/>
+          <path d="M-17,-14 L-10,-14 M-17,-7 L-10,-7 M9,-14 L16,-14 M9,-7 L16,-7" stroke="#d6443a" stroke-width="3"/>
+          <path d="M-20,2 L-8,2 Q-4,2 -4,6 L-20,6 Z" fill="#5b8ad6"/>
+          <path d="M6,2 L18,2 Q22,2 22,6 L6,6 Z" fill="#5b8ad6"/>
+        </g>
+        <!-- color -->
+        <g transform="translate(2 2)" filter="url(#rough)" opacity=".92">
+          <path d="M-28,-18 L-24,-60 Q0,-70 24,-60 L28,-18 Z" fill="#3a2f55"/>
+          <circle cx="0" cy="-86" r="22" fill="#f6d2b0"/>
+          <path d="M-34,-108 L0,-122 L34,-108 L0,-96 Z" fill="#1f1d24"/>
+        </g>
+        <!-- pen -->
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+          <path d="M-28,-18 L-24,-60 Q0,-70 24,-60 L28,-18 Z"/>
+          <path d="M-8,-64 L0,-50 L8,-64" stroke-width="2"/>
+          <path d="M-10,-22 L-10,-40 M10,-22 L11,-44" stroke-width="1.8"/>
+          <circle cx="0" cy="-86" r="22"/>
+          <!-- straight-cut bangs + side panels of the bob -->
+          <path d="M-22,-90 L-22,-100 L22,-100 L22,-90 Q12,-94 0,-93 Q-12,-94 -22,-90 Z" fill="#4a2f5c" stroke-width="2"/>
+          <path d="M-22,-92 Q-27,-78 -22,-68 L-18,-70 Q-21,-80 -17,-92 Z M22,-92 Q27,-78 22,-68 L18,-70 Q21,-80 17,-92 Z" fill="#4a2f5c" stroke-width="2"/>
+          <path d="M-34,-108 L0,-122 L34,-108 L0,-96 Z"/>
+          <path d="M-16,-104 L-16,-98 Q0,-92 16,-98 L16,-104" fill="#1f1d24"/>
+        </g>
+        <!-- paperclip hair clip -->
+        <path d="M14,-94 L14,-80 Q14,-76 18,-76 Q22,-76 22,-80 L22,-92 Q22,-95 19,-95 Q17,-95 17,-92 L17,-82" fill="none" stroke="#9aa0ab" stroke-width="2" stroke-linecap="round" filter="url(#wobble)"/>
+        <!-- face 2 + lashes -->
+        <g filter="url(#wobble)" stroke="#1f1d24" stroke-linecap="round">
+          <g class="blink2">
+            <ellipse cx="-7" cy="-84" rx="6" ry="7.5" fill="#1f1d24" stroke-width="1.5"/>
+            <ellipse cx="9" cy="-84" rx="5.5" ry="7" fill="#1f1d24" stroke-width="1.5"/>
+          </g>
+          <g class="shine" fill="#fffdf6" stroke="none">
+            <circle cx="-5" cy="-87" r="2.4"/><circle cx="11" cy="-87" r="2.2"/>
+            <circle cx="-9" cy="-81" r="1.1"/><circle cx="7" cy="-81" r="1"/>
+          </g>
+          <path d="M-13,-88 L-16,-91 M-13,-85 L-17,-86" stroke-width="1.6"/>
+          <!-- confident smirk -->
+          <path d="M-3,-72 Q3,-69 8,-74" fill="none" stroke-width="2"/>
+        </g>
+        <g transform="translate(26 -108)" filter="url(#wobble)">
+          <g class="tassel">
+            <path d="M0,0 L2,20" stroke="#e8c14f" stroke-width="3"/>
+            <path d="M-3,20 L7,20 L5,30 L-1,30 Z" fill="#e8c14f" stroke="#1f1d24" stroke-width="2"/>
+          </g>
+        </g>
+        <!-- throwing arm -->
+        <g transform="translate(18 -52)">
+          <g class="arm">
+            <path d="M0,0 L20,0" stroke="#1f1d24" stroke-width="7" stroke-linecap="round"/>
+            <path d="M0,0 L20,0" stroke="#3a2f55" stroke-width="3" stroke-linecap="round"/>
+            <g class="inhand" transform="translate(28 0)" filter="url(#wobble)"><use href="#scissors"/></g>
+            <circle cx="22" cy="0" r="5" fill="#f6d2b0" stroke="#1f1d24" stroke-width="2.5"/>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- the thrown scissors, spinning -->
+  <g transform="translate(212 252)">
+    <g class="boom">
+      <g class="spin"><g transform="scale(1.35) translate(-26 0)" filter="url(#wobble)"><use href="#scissors"/></g></g>
+    </g>
+  </g>
+  <!-- catch sparkle -->
+  <g class="catch" filter="url(#wobble)">
+    <path d="M218,236 L222,248 L234,250 L222,254 L218,266 L214,254 L202,250 L214,248 Z" fill="#ffe36b" stroke="#1f1d24" stroke-width="2"/>
+  </g>
+</svg>

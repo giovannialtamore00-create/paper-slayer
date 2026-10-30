@@ -10,7 +10,8 @@ const PAPER := Color(0.97, 0.95, 0.89)
 const LINE := Color(0.62, 0.74, 0.9, 0.35)
 const INK := Color(0.13, 0.23, 0.55)
 const INK_SOFT := Color(0.13, 0.23, 0.55, 0.35)
-const MARGIN := 6                 # extra paper tiles around the floor
+const MARGIN := 6                 # extra paper tiles around the floor (camera limit)
+const PAPER_OVERHANG := 20        # paper tiles drawn beyond that, so no bare background ever shows
 const HATCH_DEPTH := 1            # void tiles next to a wall that get hatching; the rest stays blank paper
 
 var data: Dictionary
@@ -172,7 +173,7 @@ func _clip_diag(a: Vector2, b: Vector2, r: Rect2) -> PackedVector2Array:
 	return PackedVector2Array([a.lerp(b, t0), a.lerp(b, t1)])
 
 func _draw() -> void:
-	var b := bounds_px()
+	var b := bounds_px().grow(PAPER_OVERHANG * T)   # paper goes on past the camera limits (e.g. under the card hand)
 	draw_rect(b, PAPER)
 	var y := b.position.y + 20.0
 	while y < b.end.y:

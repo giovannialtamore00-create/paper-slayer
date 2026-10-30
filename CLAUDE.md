@@ -33,9 +33,9 @@
 - Level 1 plan (author OK): M2 dungeon layout, M3 fighter snip + dash, M4 Law mobs + door locks + auditorium unlock (PAUSE),
   M5 History mobs (PAUSE). No loot or cuttable paper yet. Boss: not designed, auditorium stays empty.
 - M2 dungeon layout done (`scripts/level/`, main scene `scenes/level_1.tscn`; old `main.tscn` = card test arena).
-  Floors in `level_data.gd` (tiles of 40 px): Ground = hall + Great Auditorium + stairs up; Law = Courtroom, Law Library,
+  Floors in `level_data.gd` (tiles of 48 px): Ground = hall + Great Auditorium + stairs up; Law = Courtroom, Law Library,
   Archive (L), Moot Court (octagon); History = Museum Hall, Map Room (cross), Crypt, Statue Gallery (U). Corridor spine,
-  stairs at the ends. Camera follows the fighter (zoom 0.9), centred in the screen space above the card hand. Ballpoint pen look, mostly blank paper. Card aim converts
+  stairs at the ends. Camera follows the fighter (zoom 0.9), centred in the screen space above the card hand. Ballpoint pen look, mostly blank paper, paper continues past the map edges. Fighter speed 338. Card aim converts
   screen to map. 119 tests pass (real walk through all 9 rooms and stairs). Waiting for the author's playtest.
 - Known: Anatrasportele can teleport the fighter into a wall or obstacle (stuck).
 - Next: M3 fighter snip attack + dash. Open questions: boss, bubble language, hand size limit, empty deck.

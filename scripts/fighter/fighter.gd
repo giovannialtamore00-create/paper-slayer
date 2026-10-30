@@ -10,7 +10,7 @@ signal equipped(slot: String, item_id: String)
 signal ability_added(ability_id: String)
 
 const PLACEHOLDER_MAX_HEALTH := 10
-const PLACEHOLDER_MOVE_SPEED := 260.0
+const PLACEHOLDER_MOVE_SPEED := 338.0
 const PLACEHOLDER_ATTACK_DAMAGE := 1
 const RADIUS := 18.0
 

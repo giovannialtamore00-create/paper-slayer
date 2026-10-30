@@ -5,7 +5,7 @@ class_name LevelData
 ## Room "cuts" are rects removed from the room rect, to give it its shape (L, cross, U, octagon...).
 ## Obstacle kinds (drawn by FloorView): desk, bench, shelf, cabinet, column, pit, table, pedestal, tomb.
 
-const TILE := 40
+const TILE := 48
 
 const FLOORS := [
 	{

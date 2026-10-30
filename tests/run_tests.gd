@@ -45,6 +45,12 @@ func _run() -> void:
 	await _test_law_cards()
 	await _test_law_enemy_cards()
 	await _test_appello()
+	await _test_online_lockstep()
+	await _test_online_cards()
+	await _test_online_same_game()
+	await _test_online_same_fight()
+	await _test_online_resync_and_leave()
+	_test_menu_scene()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -1216,3 +1222,159 @@ func _test_card_art() -> void:
 	for id in CardLibrary.ids():
 		var tex = load("res://assets/cards/%s.png" % id)
 		_check(tex is Texture2D, "card art loads: " + id)
+
+# ---------- online (Net lockstep, fake partner) ----------
+
+## Autoloads by node: this script compiles before they exist.
+var net: Node:
+	get: return root.get_node("Net")
+var input_setup: Node:
+	get: return root.get_node("InputSetup")
+
+func _start_online(role: String, host_side := true, the_seed := 77):
+	var fake = load("res://tests/fake_link.gd").new()
+	net.start_with_link(fake, host_side, role, the_seed)
+	await _load_level()
+	return fake
+
+func _test_online_lockstep() -> void:
+	print("online lockstep")
+	var fake = await _start_online(net.ROLE_FIGHTER)
+	var f: Fighter = _main.get_node("Fighter")
+	_check(net.running, "level joins the online session")
+	await _frames(20)
+	_check(net.tick >= 15, "ticks run while the partner answers (tick %d)" % net.tick)
+	fake.hold = true
+	await _frames(net.PLACEHOLDER_INPUT_DELAY + 2)    # use up the answers already here
+	var t: int = net.tick
+	var p := f.global_position
+	Input.action_press("fighter_right")
+	await _frames(20)
+	_check(net.tick == t and paused, "waits while the partner's input is missing")
+	_check(f.global_position == p, "fighter does not move while waiting")
+	fake.release()
+	fake.hold = false
+	await _frames(20)
+	Input.action_release("fighter_right")
+	_check(not paused and net.tick > t + 10, "goes on when the input arrives")
+	_check(f.global_position.x > p.x + 50, "fighter player's input moves the fighter (%.0f px)" % (f.global_position.x - p.x))
+	var hp := f.health
+	fake.next_cmds = [{"debug": "hurt"}]
+	await _frames(net.PLACEHOLDER_INPUT_DELAY + 4)
+	_check(f.health == hp - 3, "partner's command runs on this game (HP %d -> %d)" % [hp, f.health])
+	net._reset_session()
+
+func _test_online_cards() -> void:
+	print("online card player")
+	var fake = await _start_online(net.ROLE_CARDS, false)
+	var f: Fighter = _main.get_node("Fighter")
+	var p := f.global_position
+	Input.action_press("fighter_right")
+	await _frames(20)
+	Input.action_release("fighter_right")
+	_check(f.global_position == p, "card player's keyboard does not move the fighter")
+	var deck = _main.deck
+	deck.hand.assign(["shield", "rage"])
+	var hand_ui = _main.hand_ui
+	var res = hand_ui.try_play(0, {})
+	_check(res == 0 and deck.hand.size() == 2, "a play is sent, not run at once")
+	var t: int = net.tick
+	while net.tick < t + net.PLACEHOLDER_INPUT_DELAY + 1:
+		await physics_frame
+	_check(deck.played.has("shield") and f.damage_reduction > 0, "the play runs %d ticks later on this game" % net.PLACEHOLDER_INPUT_DELAY)
+	# a play from the partner whose card moved in the hand still finds it
+	deck.hand.assign(["panino", "rage"])
+	fake.next_cmds = [{"play": 0, "id": "rage"}]
+	await _frames(net.PLACEHOLDER_INPUT_DELAY + 4)
+	_check(deck.played.has("rage") and not deck.hand.has("rage"), "partner's play finds its card by name")
+	net._reset_session()
+
+## Same seed and same inputs = same game (what keeps two screens together).
+func _online_run(the_seed: int) -> Array:
+	await _start_online(net.ROLE_FIGHTER, true, the_seed)
+	var hand: Array = _main.deck.hand.duplicate()
+	for i in 150:
+		var a := "fighter_right" if (i / 40) % 2 == 0 else "fighter_down"
+		Input.action_press(a)
+		if i % 25 == 0:
+			Input.action_press("fighter_attack")
+		await physics_frame
+		Input.action_release(a)
+		Input.action_release("fighter_attack")
+	var out := [hand, _main.state_hash(), net.tick]
+	net._reset_session()
+	return out
+
+func _test_online_same_game() -> void:
+	print("online: same seed + inputs = same game")
+	var a := await _online_run(4242)
+	var b := await _online_run(4242)
+	var c := await _online_run(999)
+	_check(a[0] == b[0], "same seed deals the same hand")
+	_check(a[0] != c[0], "another seed deals another hand")
+	_check(a[2] == b[2] and a[1] == b[1], "same state after 150 ticks (tick %d)" % a[2])
+
+func _test_online_resync_and_leave() -> void:
+	print("online: resync and partner leaving")
+	var fake = await _start_online(net.ROLE_CARDS, false)
+	var f: Fighter = _main.get_node("Fighter")
+	await _frames(5)
+	var snap: Array = _main.snapshot()
+	snap[0] = f.global_position + Vector2(40, 0)
+	var next: int = (net.tick / net.HASH_EVERY + 1) * net.HASH_EVERY
+	fake.push([&"H", next, 12345, snap])
+	await _frames(net.HASH_EVERY + 5)
+	_check(net.desyncs == 1 and net.corrections == 1, "a different state is noticed and fixed")
+	_check(f.global_position.distance_to(snap[0]) < 30.0, "guest takes the host's fighter position")
+	fake.push([&"B"])
+	await _frames(3)
+	_check(net.partner_left and paused, "partner leaving stops the game")
+	var lbl: Label = net._wait_label
+	_check(lbl.visible and lbl.text == "Your partner left" and net._menu_button.visible, "says so with a menu button")
+	net._reset_session()
+	_check(not paused and not net.online, "leaving the session unpauses")
+	input_setup.any_pad_for("cards_")
+	input_setup.build()
+	var devs := InputMap.action_get_events("cards_play").filter(func(e): return e is InputEventJoypadButton).map(func(e): return e.device)
+	_check(devs == [input_setup.CARDS_PAD], "local controls come back after online")
+
+func _test_menu_scene() -> void:
+	print("menu")
+	_check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/menu.tscn", "game starts on the menu")
+	var m: Node = load("res://scenes/menu.tscn").instantiate()
+	root.add_child(m)
+	_check(m._buttons.size() == 5, "local, host x2, join, cancel buttons")
+	m.queue_free()
+	_check(NetLink.clean_code(" k7q-f ") == "K7QF" and NetLink.random_code().length() == 4, "room codes")
+
+## A real fight (mobs moving, attacking, dying) also plays out the same with the same inputs.
+func _online_fight_run(the_seed: int) -> Array:
+	await _start_online(net.ROLE_FIGHTER, true, the_seed)
+	var d: Dungeon = _main.get_node("Dungeon")
+	d.go_to_floor(1, LevelData.FLOORS[0].stairs.filter(func(s): return s.to == 1)[0].arrive)
+	await _frames(2)
+	var r: Dictionary = LevelData.FLOORS[1].rooms[0]
+	await _walk(d, _room_target(d.view, r), {})
+	var hp_start: int = d.fighter.health
+	var mob_hp_start := d.view.living_mobs(r.id).map(func(m): return m.health)
+	for i in 300:
+		var dirs := ["fighter_up", "fighter_right", "fighter_down", "fighter_left"]
+		var a: String = dirs[(i / 30) % 4]
+		Input.action_press(a)
+		if i % 8 == 0:
+			Input.action_press("fighter_attack")
+		await physics_frame
+		Input.action_release(a)
+		Input.action_release("fighter_attack")
+	var mobs := d.view.living_mobs(r.id).map(func(m): return [m.global_position, m.health])
+	var out := [_main.state_hash(), net.tick, d.fighter.health, mobs, hp_start, mob_hp_start]
+	net._reset_session()
+	return out
+
+func _test_online_same_fight() -> void:
+	print("online: same fight on both games")
+	var a := await _online_fight_run(31337)
+	var b := await _online_fight_run(31337)
+	var hurt_mobs: bool = str(a[3]) != str(a[5])
+	_check(a[2] < a[4] or hurt_mobs, "the fight happened (HP %d -> %d, mobs %s)" % [a[4], a[2], str(a[3].map(func(m): return m[1]))])
+	_check(a[1] == b[1] and a[0] == b[0] and str(a[3]) == str(b[3]) and a[2] == b[2], "same fight result twice (tick %d)" % a[1])

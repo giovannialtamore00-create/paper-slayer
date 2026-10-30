@@ -13,7 +13,7 @@ var cooldown_left := 0.0
 func _physics_process(delta: float) -> void:
 	cooldown_left = maxf(cooldown_left - delta, 0.0)
 	var f := get_parent() as Fighter
-	if f and not f.dead and cooldown_left == 0.0 and Input.is_action_just_pressed("fighter_ability"):
+	if f and not f.dead and cooldown_left == 0.0 and FighterInput.pressed("fighter_ability"):
 		shoot()
 	queue_redraw()
 

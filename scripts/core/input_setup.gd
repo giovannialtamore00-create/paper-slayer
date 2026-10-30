@@ -8,6 +8,26 @@ const CARDS_PAD := 1
 const STICK_DEADZONE := 0.25
 
 func _ready() -> void:
+	build()
+
+## Online each player has one machine: that player's actions take any controller (pad 0 or 1).
+## Calling build() again restores the local 2-player map.
+func any_pad_for(prefix: String) -> void:
+	for action in InputMap.get_actions():
+		if not str(action).begins_with(prefix):
+			continue
+		for ev in InputMap.action_get_events(action):
+			if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+				var copy: InputEvent = ev.duplicate()
+				copy.device = -1
+				InputMap.action_erase_event(action, ev)
+				InputMap.action_add_event(action, copy)
+
+func build() -> void:
+	for action in InputMap.get_actions():
+		var a := str(action)
+		if a.begins_with("fighter_") or a.begins_with("cards_") or a == "restart":
+			InputMap.erase_action(action)
 	# Player A: fighter
 	_axis("fighter_left", FIGHTER_PAD, JOY_AXIS_LEFT_X, -1.0)
 	_axis("fighter_right", FIGHTER_PAD, JOY_AXIS_LEFT_X, 1.0)

@@ -131,12 +131,12 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	_tick(delta)
-	var dir := Input.get_vector("fighter_left", "fighter_right", "fighter_up", "fighter_down")
+	var dir := FighterInput.vector()      # online: the fighter player's input for this tick
 	if dir != Vector2.ZERO and not is_dashing():
 		facing = dir.normalized()
-	if Input.is_action_just_pressed("fighter_dash"):
+	if FighterInput.pressed("fighter_dash"):
 		dash(dir)
-	if Input.is_action_just_pressed("fighter_attack"):
+	if FighterInput.pressed("fighter_attack"):
 		attack()
 	if is_rolling():
 		_roll_step(delta)

@@ -82,7 +82,33 @@ func confirm_aim(pos: Vector2) -> Deck.PlayResult:
 	aiming = false
 	return try_play(selected, {"target": to_world(clamp_to_arena(pos))})
 
+## Online the play is sent to both games and runs at the same tick (run_play); it counts as PLAYED here.
 func try_play(i: int, ctx: Dictionary) -> Deck.PlayResult:
+	if Net.running:
+		if i < 0 or i >= deck.hand.size():
+			return Deck.PlayResult.INVALID
+		var cmd := {"play": i, "id": deck.hand[i]}
+		for k in ["target", "pick"]:
+			if ctx.has(k):
+				cmd[k] = ctx[k]
+		Net.queue_command(cmd)
+		return Deck.PlayResult.PLAYED
+	return _play_now(i, ctx)
+
+## Online: a play from Net. The hand may have changed since it was sent: find the same card again.
+func run_play(cmd: Dictionary) -> void:
+	var i: int = cmd.play
+	if i >= deck.hand.size() or deck.hand[i] != cmd.id:
+		i = deck.hand.find(cmd.id)
+	if i < 0:
+		return
+	var ctx := {}
+	for k in ["target", "pick"]:
+		if cmd.has(k):
+			ctx[k] = cmd[k]
+	_play_now(i, ctx)
+
+func _play_now(i: int, ctx: Dictionary) -> Deck.PlayResult:
 	ctx["fighter"] = fighter
 	var res := deck.play(i, ctx)
 	if res == Deck.PlayResult.NOT_ENOUGH_MANA:
@@ -117,6 +143,9 @@ func _process(delta: float) -> void:
 		if _shake[k] <= 0:
 			_shake.erase(k)
 
+	if not Net.controls_cards():     # online, the fighter player only watches the hand
+		queue_redraw()
+		return
 	if aiming:
 		var move := Input.get_vector("cards_cursor_left", "cards_cursor_right", "cards_cursor_up", "cards_cursor_down")
 		aim_pos = clamp_to_arena(aim_pos + move * AIM_SPEED * delta)
@@ -144,6 +173,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not Net.controls_cards():
+		return
 	if event is InputEventMouseMotion:
 		_mouse_pos = event.position
 		if aiming:

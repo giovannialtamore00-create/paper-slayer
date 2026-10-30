@@ -13,7 +13,7 @@
 - Tests (headless, fast, no sound): `$G --headless --path . --fixed-fps 60 -s res://tests/run_tests.gd`
 - First run in a new folder/worktree: `$G --headless --path . --editor --quit` (builds the class cache)
 - Screenshot: `$G --path . --windowed --resolution 1280x720 -- --shot=<abs path>.png` (level debug: `--floor=N --zoom=0.45`)
-- Web build: `$G --headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` (card branch: port 5321, level-1 branch: 5323)
+- Web build: `$G --headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` (card branch: port 5321, level-1 branch: 5323, online branch: 5325)
 
 ## Rules
 - Sound muted by default, volume 30% (`scripts/core/game.gd`). Never unmute in tests.
@@ -88,5 +88,18 @@
   Mirrored when facing left, tumbles in a roll, turns once on the spin cut. Size `PLACEHOLDER_HERO_SCALE`. Obiezione
   ring and Prova schiacciante spark are drawn over her. Collision and Fighter API unchanged. 413 tests pass.
   Waiting for the author's playtest.
+- O1-O4 online play (branch `online`, folder `Papers Slayers-online`): game starts on a menu (`scenes/menu.tscn`):
+  play here, host a room as Fighter or Card player (4-letter code), or join by code. Rooms = free public PeerJS
+  server (signaling only, `scripts/net/net_link.gd`), then WebRTC data channel peer to peer; browser build only
+  (desktop needs the webrtc-native plugin). `Net` autoload = lockstep: each game sends only its player's input
+  (fighter stick/buttons via `FighterInput`, card plays as commands) 4 ticks ahead; a tick runs when both inputs
+  are in, else "Waiting for partner…". Same seed (`Net.next_seed()`) = same deck/Mudino. State hash every 30
+  ticks; guest takes host's numbers if they differ. Partner gone (8 s silence or closed) -> "Your partner left"
+  + Back to menu; no rejoin. No TURN server: some strict networks may fail to connect. Debug keys F1-F5 work
+  online (sent as commands), R restart is off online. Rules: never call `Input` for fighter controls (use
+  `FighterInput`); card plays go through `CardHandUI.try_play`; tests reach autoloads by node (`net`).
+  Two-player browser test: serve `build/web` with `tools/duo.html` copied in (launch.json `online-web`, port 5325),
+  open `duo.html?code=ABCD&role=fighter`; hooks `psState`, `psPress`, `psRelease`, `psCard`. 438 tests pass.
+  Not published yet. Waiting for the author's playtest.
 - Next: M8 hammer + paper balls (PAUSE: changes the fighter's attack). Open questions: boss, bubble language, hand
   size limit, empty deck.

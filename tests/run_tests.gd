@@ -24,6 +24,7 @@ func _run() -> void:
 	await _test_controller_aim()
 	await _test_palla_ombra()
 	await _test_mana_regen()
+	_test_card_art()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -255,3 +256,9 @@ func _test_mana_regen() -> void:
 	_check(c.game.mana == 6, "+1 mana after 2 s (mana=%d)" % c.game.mana)
 	await _frames(600)
 	_check(c.game.mana == 10, "never above 10")
+
+func _test_card_art() -> void:
+	print("card art")
+	for id in CardLibrary.ids():
+		var tex = load("res://assets/cards/%s.png" % id)
+		_check(tex is Texture2D, "card art loads: " + id)

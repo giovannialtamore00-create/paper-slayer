@@ -369,6 +369,25 @@ function frameC(c, icon) {
   </svg>`;
 }
 
+// Game export: card art without text (the game draws cost number, name and description itself).
+const GAME_IDS = { heal: 'heal', rage: 'rage', shield: 'shield', greed: 'greed', gummy: 'gummy_sword', boost: 'fast_boost', palla: 'palla_ombra', teleport: 'anatrasportele' };
+function cardArtSvg(c, icon) {
+  const defs = document.querySelector('svg defs').outerHTML;
+  const css = 'svg{--ink:#25418a;--paper:#f8f6ee} ' + [...document.styleSheets[0].cssRules].map(r => r.cssText).filter(t => t.startsWith('svg ')).join(' ');
+  const body = frameA(c, icon).replace(/<text[\s\S]*?<\/text>/g, '').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="680" ');
+  return body.replace('>', '>' + defs + '<style>' + css + '</style>');   // first '>' closes the opening <svg ...> tag
+}
+async function exportCards(saveUrl) {
+  for (const c of CARDS) {
+    const svg = cardArtSvg(c, ICONS[c.id][DEFAULTS[c.id] - 1]);
+    const img = new Image();
+    await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const cv = document.createElement('canvas'); cv.width = 480; cv.height = 680;
+    cv.getContext('2d').drawImage(img, 0, 0, 480, 680);
+    await fetch(saveUrl + '?name=' + GAME_IDS[c.id], { method: 'POST', body: cv.toDataURL('image/png') });
+  }
+  return 'exported';
+}
 // Default icon per card (1-based index into ICONS[id]).
 const DEFAULTS = { heal: 3, rage: 5, shield: 3, greed: 3, gummy: 1, boost: 3, palla: 1, teleport: 1 };
 document.getElementById('root').innerHTML = '<div class="row" style="grid-template-columns:repeat(4,240px)">' +

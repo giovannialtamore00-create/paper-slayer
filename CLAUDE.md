@@ -27,3 +27,4 @@
   Fast Boost, Palla ombra (Triangle/K, 10 s), Anatrasportele (drag/aim to teleport). Debug F1/F2/F3 stand in for the fighter.
   50 headless tests pass. Waiting for the author's playtest.
 - Next: merge with the fighter branch (real fighter + 10 enemies); open questions for card side: hand size limit, empty deck.
+- Card UI (branch `card-ui`): chosen frame A + default icons saved in `sketches/card-template.html` (heal 3, rage 5, shield 3, greed 3, sword 1, boots 3, palla 1, anatrasp 1); `sketches/cards-ui.html` keeps all variants. Not in the game yet: next is drawing it in Godot (`card_hand_ui.gd`).

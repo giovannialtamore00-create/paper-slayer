@@ -1,0 +1,109 @@
+class_name LevelData
+## Level 1: University. Floor layouts in tiles (1 tile = TILE px). Read by Dungeon.
+## Floor 0 = ground (hall + auditorium for the boss), 1 = Law, 2 = History.
+## A floor = rooms + corridors (walkable rects), obstacles inside rooms (solid), stairs (walk on = change floor).
+## Room "cuts" are rects removed from the room rect, to give it its shape (L, cross, U, octagon...).
+## Obstacle kinds (drawn by FloorView): desk, bench, shelf, cabinet, column, pit, table, pedestal, tomb.
+
+const TILE := 40
+
+const FLOORS := [
+	{
+		"name": "Ground floor",
+		"size": Vector2i(56, 32),
+		"start": Vector2i(14, 27),
+		"rooms": [
+			{"id": "auditorium", "name": "Great Auditorium", "rect": Rect2i(6, 1, 44, 22),
+				"cuts": [Rect2i(6, 1, 4, 3), Rect2i(46, 1, 4, 3)],
+				"obstacles": [
+					["desk", Rect2i(27, 4, 2, 1)],                                    # lectern
+					["column", Rect2i(10, 6, 1, 1)], ["column", Rect2i(45, 6, 1, 1)],
+					["column", Rect2i(10, 13, 1, 1)], ["column", Rect2i(45, 13, 1, 1)],
+					["bench", Rect2i(9, 17, 13, 1)], ["bench", Rect2i(34, 17, 13, 1)],
+					["bench", Rect2i(9, 20, 13, 1)], ["bench", Rect2i(34, 20, 13, 1)],
+				]},
+		],
+		"corridors": [Rect2i(10, 24, 36, 6), Rect2i(26, 23, 4, 1), Rect2i(46, 25, 3, 4)],
+		"stairs": [{"rect": Rect2i(46, 25, 3, 4), "dir": "up", "to": 1, "arrive": Vector2i(6, 18)}],
+	},
+	{
+		"name": "Law",
+		"size": Vector2i(56, 36),
+		"rooms": [
+			{"id": "law_courtroom", "name": "Courtroom", "rect": Rect2i(5, 1, 22, 14),
+				"cuts": [Rect2i(5, 1, 3, 3), Rect2i(24, 1, 3, 3)],
+				"obstacles": [
+					["desk", Rect2i(12, 2, 8, 2)],                                    # judge's bench
+					["bench", Rect2i(7, 6, 6, 1)], ["bench", Rect2i(7, 9, 6, 1)], ["bench", Rect2i(7, 12, 6, 1)],
+					["bench", Rect2i(19, 6, 6, 1)], ["bench", Rect2i(19, 9, 6, 1)], ["bench", Rect2i(19, 12, 6, 1)],
+				]},
+			{"id": "law_library", "name": "Law Library", "rect": Rect2i(30, 1, 22, 14),
+				"cuts": [],
+				"obstacles": [
+					["shelf", Rect2i(33, 3, 1, 4)], ["shelf", Rect2i(33, 9, 1, 4)],
+					["shelf", Rect2i(36, 3, 1, 4)], ["shelf", Rect2i(36, 9, 1, 4)],
+					["shelf", Rect2i(44, 3, 1, 4)], ["shelf", Rect2i(44, 9, 1, 4)],
+					["shelf", Rect2i(47, 3, 1, 4)], ["shelf", Rect2i(47, 9, 1, 4)],
+					["table", Rect2i(39, 4, 3, 2)],
+				]},
+			{"id": "law_archive", "name": "Archive", "rect": Rect2i(5, 21, 22, 14),
+				"cuts": [Rect2i(17, 27, 10, 8)],                                     # L shape
+				"obstacles": [
+					["cabinet", Rect2i(7, 23, 2, 2)], ["cabinet", Rect2i(11, 25, 2, 1)],
+					["cabinet", Rect2i(8, 29, 1, 3)], ["cabinet", Rect2i(13, 31, 3, 1)],
+					["cabinet", Rect2i(20, 23, 3, 1)], ["cabinet", Rect2i(23, 25, 1, 2)],
+					["cabinet", Rect2i(12, 28, 2, 1)],
+				]},
+			{"id": "law_moot", "name": "Moot Court", "rect": Rect2i(30, 21, 22, 14),
+				"cuts": [Rect2i(30, 21, 4, 3), Rect2i(48, 21, 4, 3), Rect2i(30, 32, 4, 3), Rect2i(48, 32, 4, 3)],
+				"obstacles": [
+					["desk", Rect2i(40, 27, 2, 2)],                                   # centre lectern
+					["column", Rect2i(36, 24, 1, 1)], ["column", Rect2i(45, 24, 1, 1)],
+					["column", Rect2i(34, 28, 1, 1)], ["column", Rect2i(47, 28, 1, 1)],
+					["column", Rect2i(36, 32, 1, 1)], ["column", Rect2i(45, 32, 1, 1)],
+				]},
+		],
+		"corridors": [Rect2i(2, 16, 52, 4), Rect2i(14, 15, 4, 1), Rect2i(39, 15, 4, 1),
+			Rect2i(14, 20, 4, 1), Rect2i(39, 20, 4, 1)],
+		"stairs": [
+			{"rect": Rect2i(2, 16, 2, 4), "dir": "down", "to": 0, "arrive": Vector2i(43, 26)},
+			{"rect": Rect2i(52, 16, 2, 4), "dir": "up", "to": 2, "arrive": Vector2i(50, 18)},
+		],
+	},
+	{
+		"name": "History",
+		"size": Vector2i(56, 36),
+		"rooms": [
+			{"id": "hist_museum", "name": "Museum Hall", "rect": Rect2i(5, 1, 22, 14),
+				"cuts": [],
+				"obstacles": [
+					["column", Rect2i(8, 4, 1, 1)], ["column", Rect2i(13, 4, 1, 1)], ["column", Rect2i(18, 4, 1, 1)], ["column", Rect2i(23, 4, 1, 1)],
+					["column", Rect2i(8, 8, 1, 1)], ["column", Rect2i(13, 8, 1, 1)], ["column", Rect2i(18, 8, 1, 1)], ["column", Rect2i(23, 8, 1, 1)],
+					["column", Rect2i(13, 12, 1, 1)], ["column", Rect2i(18, 12, 1, 1)], ["column", Rect2i(23, 12, 1, 1)],
+				]},
+			{"id": "hist_maps", "name": "Map Room", "rect": Rect2i(30, 1, 22, 14),
+				"cuts": [Rect2i(30, 1, 7, 4), Rect2i(45, 1, 7, 4), Rect2i(30, 11, 7, 4), Rect2i(45, 11, 7, 4)],   # cross
+				"obstacles": [
+					["table", Rect2i(39, 6, 4, 4)],                                   # big map table
+					["pedestal", Rect2i(32, 7, 1, 1)], ["pedestal", Rect2i(49, 7, 1, 1)],
+				]},
+			{"id": "hist_crypt", "name": "Crypt", "rect": Rect2i(5, 21, 22, 14),
+				"cuts": [Rect2i(5, 21, 4, 5)],
+				"obstacles": [
+					["tomb", Rect2i(11, 24, 1, 2)], ["tomb", Rect2i(15, 24, 1, 2)], ["tomb", Rect2i(24, 24, 1, 2)],
+					["tomb", Rect2i(11, 31, 1, 2)], ["tomb", Rect2i(15, 31, 1, 2)], ["tomb", Rect2i(19, 31, 1, 2)], ["tomb", Rect2i(23, 31, 1, 2)],
+					["pit", Rect2i(7, 28, 3, 2)], ["pit", Rect2i(14, 28, 4, 1)], ["pit", Rect2i(21, 27, 2, 3)],
+				]},
+			{"id": "hist_gallery", "name": "Statue Gallery", "rect": Rect2i(30, 21, 22, 14),
+				"cuts": [Rect2i(36, 21, 10, 9)],                                     # U shape
+				"obstacles": [
+					["pedestal", Rect2i(32, 24, 1, 1)], ["pedestal", Rect2i(49, 24, 1, 1)],
+					["pedestal", Rect2i(33, 28, 1, 1)], ["pedestal", Rect2i(48, 28, 1, 1)],
+					["pedestal", Rect2i(37, 32, 1, 1)], ["pedestal", Rect2i(41, 31, 1, 1)], ["pedestal", Rect2i(45, 33, 1, 1)],
+				]},
+		],
+		"corridors": [Rect2i(4, 16, 50, 4), Rect2i(8, 15, 4, 1), Rect2i(39, 15, 4, 1),
+			Rect2i(20, 20, 4, 1), Rect2i(31, 20, 4, 1)],
+		"stairs": [{"rect": Rect2i(52, 16, 2, 4), "dir": "down", "to": 1, "arrive": Vector2i(50, 18)}],
+	},
+]

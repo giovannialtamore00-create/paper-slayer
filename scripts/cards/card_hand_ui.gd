@@ -44,13 +44,13 @@ func activate(i: int) -> void:
 	selected = i
 	if CardLibrary.needs_target(deck.hand[i]):
 		aiming = true
-		aim_pos = fighter.global_position
+		aim_pos = to_screen(fighter.global_position)
 	else:
 		try_play(i, {})
 
 func confirm_aim(pos: Vector2) -> Deck.PlayResult:
 	aiming = false
-	return try_play(selected, {"target": clamp_to_arena(pos)})
+	return try_play(selected, {"target": to_world(clamp_to_arena(pos))})
 
 func try_play(i: int, ctx: Dictionary) -> Deck.PlayResult:
 	ctx["fighter"] = fighter
@@ -65,6 +65,13 @@ func try_play(i: int, ctx: Dictionary) -> Deck.PlayResult:
 
 func clamp_to_arena(p: Vector2) -> Vector2:
 	return p.clamp(ARENA_MIN, ARENA_MAX)
+
+## The hand lives on screen; the map moves with the camera. Same point in both when there is no camera.
+func to_world(screen_pos: Vector2) -> Vector2:
+	return get_viewport().get_canvas_transform().affine_inverse() * screen_pos
+
+func to_screen(world_pos: Vector2) -> Vector2:
+	return get_viewport().get_canvas_transform() * world_pos
 
 # ---------- input ----------
 
@@ -119,7 +126,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _dragging:
 				if event.position.y < hand_top():
 					selected = _press_index
-					try_play(_press_index, {"target": clamp_to_arena(event.position)})
+					try_play(_press_index, {"target": to_world(clamp_to_arena(event.position))})
 			elif _press_index >= 0 and card_at(event.position) == _press_index:
 				activate(_press_index)
 			_press_index = -1
@@ -171,7 +178,7 @@ func _draw() -> void:
 		_draw_card_at(selected)
 	if aiming or _dragging:
 		var p := aim_pos if aiming else clamp_to_arena(_mouse_pos)
-		draw_dashes(fighter.global_position, p)
+		draw_dashes(to_screen(fighter.global_position), p)
 		_draw_icon("anatrasportele", p, 0.7)
 		draw_arc(p, 30, 0, TAU, 32, INK, 2.0)
 		draw_string(_font, p + Vector2(-90, -42), "A / click: teleport here", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)

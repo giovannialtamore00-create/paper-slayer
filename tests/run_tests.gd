@@ -24,6 +24,9 @@ func _run() -> void:
 	await _test_controller_aim()
 	await _test_palla_ombra()
 	await _test_mana_regen()
+	_test_level_layout()
+	await _test_level_walkthrough()
+	await _test_level_card_teleport()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -255,3 +258,160 @@ func _test_mana_regen() -> void:
 	_check(c.game.mana == 6, "+1 mana after 2 s (mana=%d)" % c.game.mana)
 	await _frames(600)
 	_check(c.game.mana == 10, "never above 10")
+
+# ---------- Level 1: dungeon ----------
+
+const WALK_FRAME_CAP := 3000   # cap per walk
+
+func _load_level() -> Dungeon:
+	if _main:
+		_main.queue_free()
+		await process_frame
+	_main = load("res://scenes/level_1.tscn").instantiate()
+	root.add_child(_main)
+	await _frames(2)
+	return _main.get_node("Dungeon")
+
+func _floor_view(i: int) -> FloorView:
+	var v := FloorView.new()
+	v.build(LevelData.FLOORS[i])
+	return v
+
+## Walkable tiles reachable from `from` (4 directions).
+func _reachable(v: FloorView, from: Vector2i) -> Dictionary:
+	var seen := {from: true}
+	var todo: Array[Vector2i] = [from]
+	while not todo.is_empty():
+		var t: Vector2i = todo.pop_back()
+		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n: Vector2i = t + d
+			if v.walkable.has(n) and not seen.has(n):
+				seen[n] = true
+				todo.append(n)
+	return seen
+
+func _room_target(v: FloorView, room: Dictionary) -> Vector2i:
+	var c: Vector2 = Vector2(room.rect.get_center())
+	var best := Vector2i(-1, -1)
+	for t in v.walkable:
+		if v.room_of.get(t, "") == room.id and (best.x < 0 or Vector2(t).distance_to(c) < Vector2(best).distance_to(c)):
+			best = t
+	return best
+
+func _test_level_layout() -> void:
+	print("level 1 layout")
+	var floors := LevelData.FLOORS
+	_check(floors.size() == 3, "3 floors")
+	_check(floors.map(func(f): return f.rooms.size()) == [1, 4, 4], "rooms per floor: 1, 4, 4")
+	_check(floors[0].rooms[0].id == "auditorium", "ground floor room is the auditorium")
+	var patterns := {}
+	for i in floors.size():
+		var v := _floor_view(i)
+		var entry: Vector2i = floors[0].start if i == 0 else floors[i - 1].stairs.filter(func(s): return s.to == i)[0].arrive
+		var reach := _reachable(v, entry)
+		_check(reach.size() == v.walkable.size(), "%s: every free tile reachable (%d/%d)" % [floors[i].name, reach.size(), v.walkable.size()])
+		for r in floors[i].rooms:
+			_check(r.obstacles.size() > 0, "%s has obstacles" % r.name)
+			var ok := true
+			for o in r.obstacles:
+				for t in v._tiles(o[1]):
+					ok = ok and v.room_of.get(t, "") == r.id
+			_check(ok, "%s obstacles sit inside the room" % r.name)
+			patterns[str(r.cuts) + str(r.obstacles.map(func(o): return [o[0], o[1].position - r.rect.position, o[1].size]))] = true
+		for s in floors[i].stairs:
+			var target := _floor_view(s.to)
+			_check(target.walkable.has(s.arrive) and not s.rect.has_point(s.arrive), "%s stairs %s land on a free tile" % [floors[i].name, s.dir])
+			target.free()
+			_check(reach.has(s.rect.position), "%s stairs %s reachable" % [floors[i].name, s.dir])
+		v.free()
+	_check(patterns.size() == 9, "all 9 rooms have a different layout")
+
+## Walks the fighter along a tile path (A*), steering with the real movement input.
+## Stops early if the floor changes (stairs). Returns the rooms it passed through.
+func _walk(d: Dungeon, target: Vector2i, visited: Dictionary) -> bool:
+	var f := d.fighter
+	var astar := AStarGrid2D.new()
+	astar.region = Rect2i(Vector2i(-1, -1), d.view.size + Vector2i(2, 2))
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	astar.update()
+	for y in range(-1, d.view.size.y + 1):
+		for x in range(-1, d.view.size.x + 1):
+			astar.set_point_solid(Vector2i(x, y), not d.view.walkable.has(Vector2i(x, y)))
+	var path := astar.get_id_path(FloorView.tile_at(f.global_position), target)
+	if path.is_empty():
+		return false
+	var start_floor := d.floor_index
+	var frames := 0
+	var i := 0
+	var last_pos := f.global_position
+	var stuck := 0
+	while i < path.size() and frames < WALK_FRAME_CAP:
+		var goal := FloorView.tile_center(path[i])
+		var to := goal - f.global_position
+		if to.length() < 6.0:
+			i += 1
+			continue
+		var dir := to.normalized()
+		for a in ["fighter_left", "fighter_right", "fighter_up", "fighter_down"]:
+			Input.action_release(a)
+		if dir.x < 0: Input.action_press("fighter_left", -dir.x)
+		if dir.x > 0: Input.action_press("fighter_right", dir.x)
+		if dir.y < 0: Input.action_press("fighter_up", -dir.y)
+		if dir.y > 0: Input.action_press("fighter_down", dir.y)
+		await physics_frame
+		frames += 1
+		var room := d.room_at(f.global_position)
+		if room != "":
+			visited[room] = true
+		if d.floor_index != start_floor:
+			break
+		stuck = stuck + 1 if f.global_position.distance_to(last_pos) < 0.5 else 0
+		last_pos = f.global_position
+		if stuck > 60:
+			break
+	for a in ["fighter_left", "fighter_right", "fighter_up", "fighter_down"]:
+		Input.action_release(a)
+	await _frames(2)
+	return d.floor_index != start_floor or FloorView.tile_at(f.global_position) == target
+
+func _test_level_walkthrough() -> void:
+	print("level 1 walk-through (real movement)")
+	var d := await _load_level()
+	var visited := {}
+	_check(d.floor_index == 0 and FloorView.tile_at(d.fighter.global_position) == LevelData.FLOORS[0].start, "starts in the ground floor hall")
+	_check(d.camera != null and d.camera.is_current(), "camera follows the fighter")
+	var route := [[0, "up"], [1, "up"], [2, "down"], [1, "down"]]
+	for step in route:
+		var fi: int = step[0]
+		_check(d.floor_index == fi, "on %s" % LevelData.FLOORS[fi].name)
+		if d.floor_index != fi:
+			return
+		for r in LevelData.FLOORS[fi].rooms:
+			if visited.has(r.id):
+				continue
+			var ok := await _walk(d, _room_target(d.view, r), visited)
+			_check(ok, "walked into %s" % r.name)
+		var stair: Dictionary = LevelData.FLOORS[fi].stairs.filter(func(s): return s.dir == step[1])[0]
+		await _walk(d, stair.rect.get_center(), visited)
+		_check(d.floor_index == stair.to, "%s stairs %s -> %s" % [LevelData.FLOORS[fi].name, step[1], LevelData.FLOORS[stair.to].name])
+		_check(FloorView.tile_at(d.fighter.global_position) == stair.arrive, "arrived next to the stairs")
+	var all_rooms := 0
+	for fl in LevelData.FLOORS:
+		all_rooms += fl.rooms.size()
+	_check(visited.size() == all_rooms, "visited all %d rooms (%d)" % [all_rooms, visited.size()])
+	_check(d.floor_index == 0, "back on the ground floor")
+
+func _test_level_card_teleport() -> void:
+	print("level 1: card aim with a moving camera")
+	var d := await _load_level()
+	var ui = _main.get_node("Cards/CardHand")   # untyped: card scripts use the Game autoload
+	var deck = _main.deck
+	deck.draw_pile.clear()
+	deck.hand.assign(["anatrasportele"])
+	var f := d.fighter
+	var aim_screen := Vector2(500, 300)
+	var target_world: Vector2 = ui.to_world(aim_screen)
+	_check(target_world.distance_to(aim_screen) > 100.0, "camera has moved the map (screen != world)")
+	ui.activate(0)
+	ui.confirm_aim(aim_screen)
+	_check(f.global_position.distance_to(target_world) < 1.0, "teleport lands where B aimed on screen (%s vs %s)" % [f.global_position, target_world])

@@ -10,8 +10,9 @@
 ## Commands
 - Godot: `C:/Users/giova/Downloads/Godot_v4.6.3-stable_win64.exe/Godot_v4.6.3-stable_win64_console.exe` (= `$G`)
 - Tests (headless, fast, no sound): `$G --headless --path . --fixed-fps 60 -s res://tests/run_tests.gd`
-- Screenshot: `$G --path . --windowed --resolution 1280x720 -- --shot=<abs path>.png`
-- Web build: `$G --headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` (card branch: port 5321)
+- First run in a new folder/worktree: `$G --headless --path . --editor --quit` (builds the class cache)
+- Screenshot: `$G --path . --windowed --resolution 1280x720 -- --shot=<abs path>.png` (level debug: `--floor=N --zoom=0.45`)
+- Web build: `$G --headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` (card branch: port 5321, level-1 branch: 5323)
 
 ## Rules
 - Sound muted by default, volume 30% (`scripts/core/game.gd`). Never unmute in tests.
@@ -19,6 +20,8 @@
   Shared contract: `Fighter` public API in `scripts/fighter/fighter.gd` and `Game` mana API. Change them only on purpose and say so.
   Enemies join group `"enemies"` and have `take_damage(amount)` (Palla ombra hits them). Fighter gives cards with `deck.add_card(id)`.
 - Balance numbers are `PLACEHOLDER_*` constants.
+- In `tests/run_tests.gd` never type a variable as a card class (`Deck`, `CardHandUI`): the test script compiles before
+  the `Game` autoload exists and every card test breaks. Leave those untyped.
 
 ## Status
 - Base setup done: project, 2-player input map (`scripts/core/input_setup.gd`), paper test arena, fighter stub with stat API, shared mana (10), tests, web export.
@@ -26,4 +29,13 @@
   (+1 every 2 s), mana checked at activation (fails -> card stays in hand). Cards: Heal, Rage, Shield, Greed, Gummy Sword,
   Fast Boost, Palla ombra (Triangle/K, 10 s), Anatrasportele (drag/aim to teleport). Debug F1/F2/F3 stand in for the fighter.
   50 headless tests pass. Waiting for the author's playtest.
-- Next: merge with the fighter branch (real fighter + 10 enemies); open questions for card side: hand size limit, empty deck.
+- There is no fighter branch yet; the fighter and enemies are built on branch `level-1` (folder `Papers Slayers-level-1`).
+- Level 1 plan (author OK): M2 dungeon layout, M3 fighter snip + dash, M4 Law mobs + door locks + auditorium unlock (PAUSE),
+  M5 History mobs (PAUSE). No loot or cuttable paper yet. Boss: not designed, auditorium stays empty.
+- M2 dungeon layout done (`scripts/level/`, main scene `scenes/level_1.tscn`; old `main.tscn` = card test arena).
+  Floors in `level_data.gd` (tiles of 40 px): Ground = hall + Great Auditorium + stairs up; Law = Courtroom, Law Library,
+  Archive (L), Moot Court (octagon); History = Museum Hall, Map Room (cross), Crypt, Statue Gallery (U). Corridor spine,
+  stairs at the ends. Camera follows the fighter (zoom 0.9). Ballpoint pen look, mostly blank paper. Card aim converts
+  screen to map. 116 tests pass (real walk through all 9 rooms and stairs). Waiting for the author's playtest.
+- Known: Anatrasportele can teleport the fighter into a wall or obstacle (stuck).
+- Next: M3 fighter snip attack + dash. Open questions: boss, bubble language, hand size limit, empty deck.

@@ -79,7 +79,23 @@ Status: v0.1. Only author-stated facts below. Anything inferred lives in PAPER_S
 | History | Revisionist | Tiny hooded scribe (only spectacles and a long nose show) holding a giant eraser; erases walls |
 | History | Bust of Some Emperor | Smug marble bust on chicken legs with laurel crown; slow, tanky, summons mini-busts |
 
-Behaviour details beyond the concept are not decided yet. Sketches: `sketches/index.html`.
+Sketches: `sketches/index.html` (one animated SVG per mob).
+
+### Mob attack patterns (from the sketches)
+| Mob | Attack pattern | Speech bubble (2 s, English placeholder) |
+|---|---|---|
+| Goblin Judges | Tower sways forward on 6 feet; the middle goblin pops out of the coat gap, points and fires the shouted word as a pushback projectile, then hides | OBJECTION! |
+| Floating Gavel | Hovers toward the player, winds up, slams down: shockwave ring + impact star | ORDER! |
+| Paper Hole | Slides under the sheet (wrinkle trail), tears open wider and sucks things in | (none) |
+| Appeal Ghost | Floats, swings the briefcase open and throws 3 legal papers | I appeal... |
+| Pencil Knight | Winds back, charges with the pencil lance; the tip draws a graphite line on the page | CHAAARGE! |
+| Foot Monster | 3 hops closer, leaps off screen (its shadow tracks the player), stomps down, cracks the floor | SEE BELOW! |
+| Spinning Globe | Spins faster and faster, wobbles toward the player, flings continent chunks | THE WORLD IS FLAT! |
+| Tombstone | Waddles forward, slams down; skeleton hands erupt one after another in a line toward the player | REST IN PIECES! |
+| Revisionist | Tiptoes to a wall, scrubs it away with the eraser (wall AND notebook lines vanish, grey smudge left), checks nobody saw, tiptoes off | THAT NEVER HAPPENED! |
+| Bust of Some Emperor | Slow heavy strut, puffs chest, summons 2 mini-busts in smoke that run at the player | KNEEL, PEASANT! |
+
+Numbers (damage, speed, ranges, cooldowns) are not set yet. Bubble language (English or Italian) is not decided.
 
 ### Faces
 - No shared "base face": each mob gets its own eye system and inspiration (e.g. Doodle Jump bean eyes, wood-knot eye, googly eyes, hidden face with spectacles).

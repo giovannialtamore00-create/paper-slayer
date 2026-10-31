@@ -161,27 +161,44 @@ func _test_snip_combo() -> void:
 	var behind := _enemy_at(c + Vector2(-60, 0))
 	var side := _enemy_at(c + Vector2(0, 70))
 	var far := _enemy_at(c + Vector2(150, 0))
+	var game = root.get_node("Game")
+	game.reset()
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 1 and f.is_attacking(), "snip 1 starts at once")
 	_check(front.hits == 1 and behind.hits == 0 and side.hits == 0 and far.hits == 0, "snip hits only the enemy in front")
 	await _frames(10)
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 2 and front.hits == 2 and behind.hits == 0, "snip 2 continues the combo")
+	_check(game.mana == game.MAX_MANA, "snips are free")
 	await _frames(10)
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 3, "third press = spin cut")
 	_check(front.hits == 3 and behind.hits == 1 and side.hits == 1 and far.hits == 0, "spin cut hits all around, not far away")
+	_check(game.mana == game.MAX_MANA - Fighter.PLACEHOLDER_COMBO_MANA, "full combo costs 1 mana")
 	await _frames(20)
-	_check(f.combo_step == 0, "combo ends after the spin cut")
+	_check(f.combo_step == 0 and f.combo_cooldown_left() > 0.0, "combo ends after the spin cut, cooldown starts")
 	await _press("fighter_attack_1")
-	_check(f.combo_step == 1, "next press starts a new combo")
+	_check(f.combo_step == 0 and front.hits == 3, "press during the cooldown is ignored")
+	await _frames(40)
+	await _press("fighter_attack_1")
+	_check(f.combo_step == 1 and front.hits == 4, "after the cooldown a press starts a new combo")
 	await _frames(45)
 	_check(f.combo_step == 0, "combo resets when the window runs out")
+	await _press("fighter_attack_1")
+	_check(front.hits == 4, "a missed window also starts the cooldown")
+	await _frames(40)
 	await _press("fighter_attack_1")
 	await _press("fighter_attack_1")    # pressed mid-swing: buffered
 	await _frames(10)
 	_check(f.combo_step == 2 and front.hits == 6, "press during a swing is buffered, not lost")
-	await _frames(45)
+	# No mana: the third press does not spin, the combo ends and cools down.
+	game.add_mana(-game.MAX_MANA)
+	await _frames(6)                    # snip 2 swing over, combo window open
+	await _press("fighter_attack_1")
+	_check(f.combo_step == 0 and front.hits == 6 and game.mana == 0, "no mana: no spin cut, combo ends")
+	_check(f.combo_cooldown_left() > 0.0, "and the cooldown starts")
+	game.reset()
+	await _frames(80)
 	f.attack_damage = 2
 	var before: int = front.damage_taken
 	await _press("fighter_attack_1")
@@ -247,13 +264,14 @@ func _test_mana() -> void:
 	print("shared mana")
 	var game = root.get_node("Game")
 	game.reset()
-	_check(game.mana == 10, "starts at 10")
-	_check(game.spend_mana(4) and game.mana == 6, "spend 4 -> 6")
+	_check(game.mana == game.MAX_MANA and game.MAX_MANA == 20, "starts full at 20")
+	_check(game.spend_mana(4) and game.mana == game.MAX_MANA - 4, "spend 4")
+	game.add_mana(6 - game.mana)
 	_check(not game.spend_mana(7) and game.mana == 6, "can't spend 7 with 6, nothing spent")
-	game.add_mana(-10)
+	game.add_mana(-game.MAX_MANA)
 	_check(game.mana == 0, "losing mana clamps at 0")
 	game.add_mana(50)
-	_check(game.mana == 10, "gaining clamps at 10")
+	_check(game.mana == game.MAX_MANA, "gaining clamps at max")
 
 # ---------- cards ----------
 
@@ -276,11 +294,11 @@ func _test_deck_basics() -> void:
 	_check(CardLibrary.ids().size() == 28 and deck.draw_pile.size() == total - 4, "%d left in deck (%d total, 28 cards x2)" % [total - 4, total])
 	var c := await _cards(["greed", "fast_boost", "rage", "rage"])
 	var r = c.deck.play(2, {"fighter": c.f})
-	_check(r == 0 and c.game.mana == 7, "play Rage: pays 3 mana")
+	_check(r == 0 and c.game.mana == c.game.MAX_MANA - 3, "play Rage: pays 3 mana")
 	_check(c.deck.hand.size() == 4 and c.deck.draw_pile.size() == 4, "played card gone, drew 1 after")
 	c.deck.play(0, {"fighter": c.f})
 	c.deck.play(0, {"fighter": c.f})
-	_check(c.game.mana == 3, "several cards in a row while mana lasts (7-2-2=3)")
+	_check(c.game.mana == c.game.MAX_MANA - 7, "several cards in a row while mana lasts (-3-2-2)")
 	c.deck.add_card("heal")
 	_check("heal" in c.deck.draw_pile, "fighter can add a card to the deck")
 
@@ -315,7 +333,7 @@ func _test_card_effects() -> void:
 func _test_not_enough_mana() -> void:
 	print("not enough mana")
 	var c := await _cards(["heal", "rage"])
-	c.game.add_mana(-7)
+	c.game.add_mana(3 - c.game.MAX_MANA)
 	var r = c.ui.try_play(0, {})
 	_check(r == 1, "Heal (4) with 3 mana is refused")
 	_check(c.deck.hand == ["heal", "rage"] and c.game.mana == 3, "card stays in hand, no mana spent")
@@ -327,8 +345,8 @@ func _test_aim_race() -> void:
 	var start := f.global_position
 	c.ui.activate(0)
 	_check(c.ui.aiming, "Anatrasportele starts aiming, nothing paid yet")
-	_check(c.game.mana == 10, "mana untouched while aiming")
-	c.game.add_mana(-9)
+	_check(c.game.mana == c.game.MAX_MANA, "mana untouched while aiming")
+	c.game.add_mana(1 - c.game.MAX_MANA)
 	var r = c.ui.confirm_aim(Vector2(300, 200))
 	_check(r == 1 and c.deck.hand == ["anatrasportele"], "fighter used mana: card not played, stays in hand")
 	_check(f.global_position == start, "fighter not teleported")
@@ -355,7 +373,7 @@ func _test_mouse_drag_teleport() -> void:
 	await _mouse("move", Vector2(900, 200))
 	await _mouse("button", Vector2(900, 200), false)
 	_check(c.f.global_position == Vector2(900, 200), "fighter teleported to drop spot (%s)" % c.f.global_position)
-	_check(c.deck.hand.size() == 2 and c.game.mana == 8, "card gone, drew 1, paid 2")
+	_check(c.deck.hand.size() == 2 and c.game.mana == c.game.MAX_MANA - 2, "card gone, drew 1, paid 2")
 	var rage_center: Vector2 = c.ui.card_rect(0).get_center()
 	await _mouse("button", rage_center, true)
 	await _mouse("button", rage_center, false)
@@ -407,10 +425,13 @@ func _test_mana_regen() -> void:
 	print("mana refill")
 	var c := await _cards([])
 	c.game.add_mana(-5)
-	await _frames(121)
-	_check(c.game.mana == 6, "+1 mana after 2 s (mana=%d)" % c.game.mana)
+	await _frames(60)
+	var p: float = c.game.regen_progress()
+	_check(p > 0.4 and p < 0.6, "mana line creeps up between points (%.2f after 1 s)" % p)
+	await _frames(61)
+	_check(c.game.mana == c.game.MAX_MANA - 4, "+1 mana after 2 s (mana=%d)" % c.game.mana)
 	await _frames(600)
-	_check(c.game.mana == 10, "never above 10")
+	_check(c.game.mana == c.game.MAX_MANA, "never above max")
 
 # ---------- Level 1: dungeon ----------
 
@@ -592,18 +613,18 @@ func _test_mob_spawns() -> void:
 			ok = ok and v.walkable.has(m[1]) and v.room_of.get(m[1], "") == r.id
 		_check(ok, "%s mobs stand on free tiles inside the room" % r.name)
 		_check(v.doorway_tiles(r.id).size() == 4, "%s has one 4-tile doorway" % r.name)
-	_check(counts == [3, 3, 3, 4], "mobs per Law room: 3, 3, 3, 4 (%s)" % [counts])
+	_check(counts == [5, 5, 5, 5], "mobs per Law room: 5 each (%s)" % [counts])
 	var kinds := {}
 	for r in law.rooms:
 		for m in r.mobs:
 			kinds[m[0]] = true
 	_check(kinds.size() == 4, "all 4 Law mob kinds placed")
-	_check(v.living_mobs("law_courtroom").size() == 3, "Courtroom spawns 3 Goblin Judges")
+	_check(v.living_mobs("law_courtroom").size() == 5, "Courtroom spawns 5 Goblin Judges")
 	v.free()
 	var cleared := {"law_courtroom": true}
 	var v2 := FloorView.new()
 	v2.build(law, cleared)
-	_check(v2.living_mobs("law_courtroom").is_empty() and v2.living_mobs("law_library").size() == 3, "cleared rooms spawn no mobs")
+	_check(v2.living_mobs("law_courtroom").is_empty() and v2.living_mobs("law_library").size() == 5, "cleared rooms spawn no mobs")
 	v2.free()
 	var g := _floor_view(0)
 	_check(g.doorway_tiles("auditorium").size() == 4, "auditorium has one 4-tile doorway")
@@ -723,7 +744,7 @@ func _test_history_art_and_spawns() -> void:
 			ok = ok and v.walkable.has(m[1]) and v.room_of.get(m[1], "") == r.id
 		_check(ok, "%s mobs stand on free tiles inside the room" % r.name)
 		_check(v.doorway_tiles(r.id).size() == 4, "%s has one 4-tile doorway" % r.name)
-	_check(counts == [3, 3, 3, 4], "mobs per History room: 3, 3, 3, 4 (%s)" % [counts])
+	_check(counts == [5, 5, 5, 5], "mobs per History room: 5 each (%s)" % [counts])
 	_check(kinds.size() == 6, "all 6 History mob kinds placed")
 	v.free()
 	_check(LevelData.FLOORS[0].rooms[0].unlock_when_cleared == [1, 2], "auditorium waits for Law and History")
@@ -924,7 +945,7 @@ func _test_death_respawn() -> void:
 	_check(d.floor_index == 1 and FloorView.tile_at(f.global_position) == LevelData.FLOORS[0].stairs[0].arrive, "back at the Law stairs")
 	var mobs := d.view.living_mobs("law_courtroom")
 	_check(not d.view.is_locked("law_courtroom"), "Courtroom doors open again")
-	_check(mobs.size() == 3 and mobs.all(func(m): return m.health == m.max_health and not m.active), "Courtroom mobs reset to full health")
+	_check(mobs.size() == 5 and mobs.all(func(m): return m.health == m.max_health and not m.active), "Courtroom mobs reset to full health")
 	_check(not d.cleared.has("law_courtroom"), "Courtroom is not cleared")
 
 func _test_level_card_teleport() -> void:
@@ -990,13 +1011,18 @@ func _test_author_cards() -> void:
 	var near := _fake_enemy(f.global_position + Vector2(50, 0))
 	var far := _fake_enemy(f.global_position + Vector2(125, 0))
 	f.attack()
-	await _frames(40)
+	await _frames(80)
 	_check(near.hits == 1 and far.hits == 0, "normal snip: only the near enemy")
 	c.deck.play(0, {"fighter": f})
 	f.attack()
-	await _frames(40)
+	await _frames(80)
 	_check(near.hits == 2 and far.hits == 1, "Devastazione: the snip pierces to the enemy behind")
-	_check(c.game.mana == 10 - CardLibrary.PLACEHOLDER_COST_DEVASTAZIONE, "hits cost no mana (only the card was paid)")
+	_check(c.game.mana == c.game.MAX_MANA - CardLibrary.PLACEHOLDER_COST_DEVASTAZIONE, "hits cost no mana (only the card was paid)")
+	c.game.reset()                  # full: no refill can hide a payment
+	for i in 3:                     # a full combo, spin cut included
+		f.attack()
+		await _frames(10)
+	_check(near.hits == 5 and c.game.mana == c.game.MAX_MANA, "Devastazione: the spin cut costs no mana")
 	var eff: TimedEffect = f.get_node("Effect_devastazione")
 	_check(is_equal_approx(eff.time_left + 80.0 / 60.0, TimedEffect.PLACEHOLDER_DEVASTAZIONE_TIME) or eff.time_left > 13.0, "lasts 15 s (%.1f left)" % eff.time_left)
 	eff.time_left = 0.02   # skip to the end
@@ -1006,11 +1032,11 @@ func _test_author_cards() -> void:
 	c = await _cards(["rilassamento"])
 	f = c.f
 	c.deck.play(0, {"fighter": f})
-	c.game.add_mana(-10)
+	c.game.add_mana(-c.game.MAX_MANA)
 	await _frames(180)  # 3 s still
 	var still_gain: int = c.game.mana
 	_check(still_gain >= 4, "standing still 3 s: +%d mana (3 card + 1 normal)" % still_gain)
-	c.game.add_mana(-10)
+	c.game.add_mana(-c.game.MAX_MANA)
 	Input.action_press("fighter_right")
 	await _frames(180)  # 3 s walking
 	Input.action_release("fighter_right")
@@ -1095,7 +1121,7 @@ func _test_law_cards() -> void:
 	c = await _cards(["cavillo", "rage", "rage"])
 	f = c.f
 	c.deck.play(0, {"fighter": f})
-	_check(c.game.mana == 10 - CardLibrary.PLACEHOLDER_COST_CAVILLO, "Cavillo costs %d" % CardLibrary.PLACEHOLDER_COST_CAVILLO)
+	_check(c.game.mana == c.game.MAX_MANA - CardLibrary.PLACEHOLDER_COST_CAVILLO, "Cavillo costs %d" % CardLibrary.PLACEHOLDER_COST_CAVILLO)
 	var m1: int = c.game.mana
 	c.deck.play(c.deck.hand.find("rage"), {"fighter": f})
 	_check(c.game.mana == m1 and c.deck.free_cards == 0, "the next card is free")
@@ -1115,18 +1141,18 @@ func _test_law_cards() -> void:
 	f.facing = Vector2.RIGHT
 	var e := _fake_enemy(f.global_position + Vector2(40, 0))
 	f.attack()
-	await _frames(40)
+	await _frames(80)
 	_check(e.damage_taken == 1, "a normal snip deals 1")
 	c.deck.play(0, {"fighter": f})
 	f.attack()
-	await _frames(40)
+	await _frames(80)
 	_check(e.damage_taken == 3, "Prova schiacciante: the next snip deals 2")
 	f.attack()
-	await _frames(40)
+	await _frames(80)
 	_check(e.damage_taken == 4 and f.next_hit_multiplier == 1, "then back to 1")
 	# Condono: +2 mana (no bad effects exist yet).
 	c = await _cards(["condono"])
-	c.game.add_mana(-6)
+	c.game.add_mana(4 - c.game.MAX_MANA)
 	c.deck.play(0, {"fighter": c.f})
 	_check(c.game.mana == 4 - CardLibrary.PLACEHOLDER_COST_CONDONO + CardLibrary.PLACEHOLDER_CONDONO_MANA, "Condono: +2 mana (%d)" % c.game.mana)
 	# Panino al Prosciutto: refills health like Heal did.
@@ -1150,7 +1176,7 @@ func _test_law_enemy_cards() -> void:
 	var f: Fighter = c.f
 	var mob := await _mob_in_arena("goblin_judges", f.global_position + Vector2(260, 0), f)
 	var r = c.deck.play(0, {"fighter": f, "target": f.global_position + Vector2(-300, 0)})
-	_check(r == 2 and c.deck.hand[0] == "ordine" and c.game.mana == 10, "Ordine on empty floor: refused, card stays, no mana spent")
+	_check(r == 2 and c.deck.hand[0] == "ordine" and c.game.mana == c.game.MAX_MANA, "Ordine on empty floor: refused, card stays, no mana spent")
 	await _frames(30)
 	var pos0 := mob.global_position
 	var loop0 := mob.loop_t
@@ -1203,7 +1229,7 @@ func _test_appello() -> void:
 	var f: Fighter = c.f
 	var ui = c.ui
 	var r = c.deck.play(0, {"fighter": f, "pick": "rage"})
-	_check(r == 2 and c.game.mana == 10, "Appello with nothing played: refused")
+	_check(r == 2 and c.game.mana == c.game.MAX_MANA, "Appello with nothing played: refused")
 	c.deck.play(c.deck.hand.find("rage"), {"fighter": f})
 	_check(c.deck.played == ["rage"], "played cards go to the played pile")
 	var m0: int = c.game.mana
@@ -1422,7 +1448,7 @@ func _test_frozen_cards() -> void:
 	_check(frozen.call().size() == 1 and f.health == f.max_health - 1, "one card frozen, damage dealt")
 	var i0: int = frozen.call()[0]
 	var r = deck.play(i0, {"fighter": f})
-	_check(r == 3 and deck.hand.size() == 3 and c.game.mana == 10, "a frozen card can't be played, no mana spent")
+	_check(r == 3 and deck.hand.size() == 3 and c.game.mana == c.game.MAX_MANA, "a frozen card can't be played, no mana spent")
 	c.ui.activate(i0)
 	_check(deck.hand.size() == 3, "clicking it in the hand is refused too")
 	deck.tick(3.0)

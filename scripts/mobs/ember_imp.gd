@@ -2,7 +2,7 @@ extends PlaceholderMob
 class_name EmberImp
 ## Placeholder fire mob: keeps its distance and spits a fireball. A hit sets Player B's whole hand burning.
 
-const PLACEHOLDER_HEALTH := 5
+const PLACEHOLDER_HEALTH := 10
 const PLACEHOLDER_SPEED := 75.0
 const PLACEHOLDER_KEEP_DISTANCE := 220.0
 const PLACEHOLDER_SHOT_SPEED := 280.0

@@ -32,6 +32,7 @@ static func start(f: Fighter, effect: String) -> TimedEffect:
 	e.time_left = e.duration
 	if effect == "devastazione":
 		f.reach_multiplier = PLACEHOLDER_DEVASTAZIONE_REACH
+		f.free_combos = true
 	return e
 
 ## Risarcimento: mana back equal to the health lost.
@@ -52,6 +53,7 @@ func _physics_process(delta: float) -> void:
 	if time_left <= 0.0:
 		if kind == "devastazione" and f:
 			f.reach_multiplier = 1.0
+			f.free_combos = false
 		queue_free()
 	queue_redraw()
 

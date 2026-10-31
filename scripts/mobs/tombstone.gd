@@ -4,7 +4,7 @@ class_name Tombstone
 ## after another in a line toward the fighter; standing on a hand while it is up hurts. Tanky.
 ## "REST IN PIECES!"
 
-const PLACEHOLDER_HEALTH := 10
+const PLACEHOLDER_HEALTH := 20
 const PLACEHOLDER_SPEED := 60.0
 const PLACEHOLDER_KEEP_DISTANCE := 110.0
 const PLACEHOLDER_HANDS := 4

@@ -26,6 +26,8 @@ const PLACEHOLDER_SPIN_RADIUS := 84.0         # spin cut hits all around
 const PLACEHOLDER_SNIP_TIME := 0.12           # s, a snip's swing (a press during it is buffered)
 const PLACEHOLDER_SPIN_TIME := 0.22           # s, the spin cut's swing
 const PLACEHOLDER_COMBO_WINDOW := 0.4         # s after a swing to press again and continue the combo
+const PLACEHOLDER_COMBO_COOLDOWN := 0.6       # s after a combo ends (spin cut done or window missed): Square ignored
+const PLACEHOLDER_COMBO_MANA := 1             # a full combo (the spin cut) costs this much mana
 const PLACEHOLDER_ATTACK_MOVE_FACTOR := 0.35  # speed while swinging
 const PLACEHOLDER_DASH_DISTANCE := 160.0      # px
 const PLACEHOLDER_DASH_TIME := 0.14           # s
@@ -63,9 +65,11 @@ var combo_step := 0          # last attack of the combo: 0 = none, 1-2 = snip, 3
 var reach_multiplier := 1.0  # attack reach (Devastazione: hits pierce farther)
 var block_hits := 0          # Obiezione: the next hits taken are cancelled
 var next_hit_multiplier := 1 # Prova schiacciante: the next attack that lands deals this many times the damage
+var free_combos := false     # Devastazione: the spin cut costs no mana
 
 var _swing_left := 0.0
 var _combo_left := 0.0
+var _combo_cooldown := 0.0
 var _attack_buffered := false
 var _dash_left := 0.0
 var _dash_cooldown := 0.0
@@ -169,24 +173,35 @@ func _physics_process(delta: float) -> void:
 
 func _tick(delta: float) -> void:
 	_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
+	_combo_cooldown = maxf(_combo_cooldown - delta, 0.0)
 	if _swing_left > 0.0:
 		_swing_left -= delta
 		if _swing_left <= 0.0:
 			_swing_left = 0.0
 			if combo_step >= COMBO_LENGTH:
-				combo_step = 0
+				_end_combo()
 			else:
 				_combo_left = PLACEHOLDER_COMBO_WINDOW
 	elif _combo_left > 0.0:
 		_combo_left -= delta
 		if _combo_left <= 0.0:
-			combo_step = 0
+			_end_combo()
 	if _attack_buffered and not is_attacking() and not is_dashing() and not is_rolling():
 		_attack_buffered = false
 		attack()
 
 func is_attacking() -> bool:
 	return _swing_left > 0.0
+
+## Seconds left before Square starts a new combo (0 = ready).
+func combo_cooldown_left() -> float:
+	return _combo_cooldown
+
+func _end_combo() -> void:
+	combo_step = 0
+	_combo_left = 0.0
+	_attack_buffered = false
+	_combo_cooldown = PLACEHOLDER_COMBO_COOLDOWN
 
 func is_dashing() -> bool:
 	return _dash_left > 0.0
@@ -237,13 +252,19 @@ func _over_low_furniture() -> bool:
 	return not get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 ## Next hit of the combo: snip, snip, spin cut. Pressed mid-swing or mid-dash, it waits for the end.
+## Ignored during the combo cooldown. The spin cut costs mana (free with `free_combos`); without it
+## the combo just ends.
 func attack() -> void:
-	if dead:
+	if dead or _combo_cooldown > 0.0:
 		return
 	if is_attacking() or is_dashing() or is_rolling():
 		_attack_buffered = true
 		return
-	combo_step = combo_step + 1 if _combo_left > 0.0 else 1
+	var step := combo_step + 1 if _combo_left > 0.0 else 1
+	if step == COMBO_LENGTH and not free_combos and not get_node("/root/Game").spend_mana(PLACEHOLDER_COMBO_MANA):
+		_end_combo()
+		return
+	combo_step = step
 	_combo_left = 0.0
 	var spin := combo_step == COMBO_LENGTH
 	_swing_left = PLACEHOLDER_SPIN_TIME if spin else PLACEHOLDER_SNIP_TIME
@@ -340,6 +361,7 @@ func revive() -> void:
 	_knockback = Vector2.ZERO
 	_swing_left = 0.0
 	_combo_left = 0.0
+	_combo_cooldown = 0.0
 	combo_step = 0
 	_attack_buffered = false
 	heal_full()

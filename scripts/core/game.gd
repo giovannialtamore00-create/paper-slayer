@@ -4,7 +4,7 @@ extends Node
 
 signal mana_changed(mana: int, max_mana: int)
 
-const MAX_MANA := 10
+const MAX_MANA := 20
 const DEFAULT_VOLUME := 0.3   # 30% of the engine default; sound starts muted (game rule)
 const PLACEHOLDER_MANA_REGEN_SECONDS := 2.0   # +1 mana every this many seconds
 
@@ -29,6 +29,10 @@ func reset() -> void:
 	mana = MAX_MANA
 	_regen_timer = 0.0
 	mana_changed.emit(mana, MAX_MANA)
+
+## 0..1: how far the next +1 mana has refilled (0 when full).
+func regen_progress() -> float:
+	return 0.0 if mana >= MAX_MANA else _regen_timer / PLACEHOLDER_MANA_REGEN_SECONDS
 
 func can_pay(cost: int) -> bool:
 	return mana >= cost

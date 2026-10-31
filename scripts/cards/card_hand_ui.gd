@@ -290,13 +290,15 @@ func draw_dashes(a: Vector2, b: Vector2) -> void:
 		t += 20
 
 func _draw_mana() -> void:
-	var y := screen_size().y - 40
-	draw_string(_font, Vector2(20, y - 22), "Mana %d/%d" % [Game.mana, Game.MAX_MANA], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, INK)
-	for i in Game.MAX_MANA:
-		var c := Vector2(32 + i * 26, y)
-		if i < Game.mana:
-			draw_circle(c, 10, Color(0.25, 0.45, 0.95))
-		draw_arc(c, 10, 0, TAU, 20, INK, 2.0)
+	# One line, no number: fills with mana and creeps up while it regenerates.
+	var r := mana_bar_rect()
+	var fill := minf((Game.mana + Game.regen_progress()) / float(Game.MAX_MANA), 1.0)
+	if fill > 0.0:
+		draw_rect(Rect2(r.position, Vector2(r.size.x * fill, r.size.y)), Color(0.25, 0.45, 0.95))
+	draw_rect(r, INK, false, 2.0)
+
+func mana_bar_rect() -> Rect2:
+	return Rect2(20, screen_size().y - 48, 260, 14)
 
 func _draw_card_at(i: int) -> void:
 	var rect := card_rect(i)

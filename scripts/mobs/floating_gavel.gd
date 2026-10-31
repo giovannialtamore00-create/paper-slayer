@@ -3,7 +3,7 @@ class_name FloatingGavel
 ## Law: a flying gavel. Hovers over the fighter, winds up and slams down: shockwave ring that hurts
 ## and pushes away everything close. "ORDER!"
 
-const PLACEHOLDER_HEALTH := 5
+const PLACEHOLDER_HEALTH := 10
 const PLACEHOLDER_SPEED := 120.0
 const PLACEHOLDER_SLAM_RADIUS := 72.0      # px around the impact point
 const PLACEHOLDER_SLAM_DAMAGE := 2

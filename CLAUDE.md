@@ -110,5 +110,11 @@
   shard), not in any room: F7 / F8 spawn them, `--showcase-elements` for a screenshot. Fighter API only gained:
   `element_hit`, `take_element_hit()`. 481 tests pass. Waiting for the author's playtest.
   Open: does fire melt frozen cards (now independent)? Should a burned card be replaced by a draw (now no)?
+- M11 done (branch `m8-hammer`): combat tuning. Scissor combo: `PLACEHOLDER_COMBO_COOLDOWN` 0.6 s after it ends
+  (spin cut done or window missed, presses ignored); the spin cut costs 1 mana (`PLACEHOLDER_COMBO_MANA`), with 0 mana
+  the combo just ends; Devastazione makes it free (`Fighter.free_combos`). `Game.MAX_MANA` = 20 (shared API changed on
+  purpose), regen still +1 / 2 s; mana drawn as one line, no number (`Game.regen_progress()` makes it creep up).
+  Mob HP x2 (mini-busts still one hit). Every Law / History room now has 5 mobs (40 total). Fighter API only gained:
+  `free_combos`, `combo_cooldown_left()`. 489 tests pass. Waiting for the author's playtest.
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: boss, bubble language, hand size limit, empty deck.

@@ -3,7 +3,7 @@ class_name SpinningGlobe
 ## History: a classroom globe. Spins faster and faster, wobbles toward the fighter and flings 3
 ## continent chunks. "THE WORLD IS FLAT!"
 
-const PLACEHOLDER_HEALTH := 6
+const PLACEHOLDER_HEALTH := 12
 const PLACEHOLDER_SPEED := 110.0           # while wobbling
 const PLACEHOLDER_KEEP_DISTANCE := 120.0
 const PLACEHOLDER_CHUNK_SPEED := 280.0

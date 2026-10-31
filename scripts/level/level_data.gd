@@ -41,7 +41,8 @@ const FLOORS := [
 					["bench", Rect2i(7, 6, 6, 1)], ["bench", Rect2i(7, 9, 6, 1)], ["bench", Rect2i(7, 12, 6, 1)],
 					["bench", Rect2i(19, 6, 6, 1)], ["bench", Rect2i(19, 9, 6, 1)], ["bench", Rect2i(19, 12, 6, 1)],
 				],
-				"mobs": [["goblin_judges", Vector2i(16, 6)], ["goblin_judges", Vector2i(9, 7)], ["goblin_judges", Vector2i(22, 7)]]},
+				"mobs": [["goblin_judges", Vector2i(16, 6)], ["goblin_judges", Vector2i(9, 7)], ["goblin_judges", Vector2i(22, 7)],
+					["goblin_judges", Vector2i(16, 11)], ["goblin_judges", Vector2i(10, 10)]]},
 			{"id": "law_library", "name": "Law Library", "rect": Rect2i(30, 1, 22, 14),
 				"cuts": [],
 				"obstacles": [
@@ -51,7 +52,8 @@ const FLOORS := [
 					["shelf", Rect2i(47, 3, 1, 4)], ["shelf", Rect2i(47, 9, 1, 4)],
 					["table", Rect2i(39, 4, 3, 2)],
 				],
-				"mobs": [["floating_gavel", Vector2i(40, 8)], ["floating_gavel", Vector2i(50, 4)], ["paper_hole", Vector2i(34, 8)]]},
+				"mobs": [["floating_gavel", Vector2i(40, 8)], ["floating_gavel", Vector2i(50, 4)], ["paper_hole", Vector2i(34, 8)],
+					["floating_gavel", Vector2i(41, 11)], ["paper_hole", Vector2i(50, 11)]]},
 			{"id": "law_archive", "name": "Archive", "rect": Rect2i(5, 21, 22, 14),
 				"cuts": [Rect2i(17, 27, 10, 8)],                                     # L shape
 				"obstacles": [
@@ -60,7 +62,8 @@ const FLOORS := [
 					["cabinet", Rect2i(20, 23, 3, 1)], ["cabinet", Rect2i(23, 25, 1, 2)],
 					["cabinet", Rect2i(12, 28, 2, 1)],
 				],
-				"mobs": [["appeal_ghost", Vector2i(8, 26)], ["appeal_ghost", Vector2i(19, 25)], ["paper_hole", Vector2i(12, 32)]]},
+				"mobs": [["appeal_ghost", Vector2i(8, 26)], ["appeal_ghost", Vector2i(19, 25)], ["paper_hole", Vector2i(12, 32)],
+					["appeal_ghost", Vector2i(15, 24)], ["paper_hole", Vector2i(11, 30)]]},
 			{"id": "law_moot", "name": "Moot Court", "rect": Rect2i(30, 21, 22, 14),
 				"cuts": [Rect2i(30, 21, 4, 3), Rect2i(48, 21, 4, 3), Rect2i(30, 32, 4, 3), Rect2i(48, 32, 4, 3)],
 				"obstacles": [
@@ -70,7 +73,7 @@ const FLOORS := [
 					["column", Rect2i(36, 32, 1, 1)], ["column", Rect2i(45, 32, 1, 1)],
 				],
 				"mobs": [["goblin_judges", Vector2i(35, 30)], ["floating_gavel", Vector2i(41, 31)],
-					["paper_hole", Vector2i(46, 26)], ["appeal_ghost", Vector2i(48, 31)]]},
+					["paper_hole", Vector2i(46, 26)], ["appeal_ghost", Vector2i(48, 31)], ["goblin_judges", Vector2i(40, 24)]]},
 		],
 		"corridors": [Rect2i(2, 16, 52, 4), Rect2i(14, 15, 4, 1), Rect2i(39, 15, 4, 1),
 			Rect2i(14, 20, 4, 1), Rect2i(39, 20, 4, 1)],
@@ -90,14 +93,16 @@ const FLOORS := [
 					["column", Rect2i(8, 8, 1, 1)], ["column", Rect2i(13, 8, 1, 1)], ["column", Rect2i(18, 8, 1, 1)], ["column", Rect2i(23, 8, 1, 1)],
 					["column", Rect2i(13, 12, 1, 1)], ["column", Rect2i(18, 12, 1, 1)], ["column", Rect2i(23, 12, 1, 1)],
 				],
-				"mobs": [["pencil_knight", Vector2i(10, 6)], ["pencil_knight", Vector2i(21, 10)], ["emperor_bust", Vector2i(16, 3)]]},
+				"mobs": [["pencil_knight", Vector2i(10, 6)], ["pencil_knight", Vector2i(21, 10)], ["emperor_bust", Vector2i(16, 3)],
+					["pencil_knight", Vector2i(10, 11)], ["pencil_knight", Vector2i(16, 10)]]},
 			{"id": "hist_maps", "name": "Map Room", "rect": Rect2i(30, 1, 22, 14),
 				"cuts": [Rect2i(30, 1, 7, 4), Rect2i(45, 1, 7, 4), Rect2i(30, 11, 7, 4), Rect2i(45, 11, 7, 4)],   # cross
 				"obstacles": [
 					["table", Rect2i(39, 6, 4, 4)],                                   # big map table
 					["pedestal", Rect2i(32, 7, 1, 1)], ["pedestal", Rect2i(49, 7, 1, 1)],
 				],
-				"mobs": [["spinning_globe", Vector2i(35, 6)], ["spinning_globe", Vector2i(47, 8)], ["revisionist", Vector2i(41, 3)]]},
+				"mobs": [["spinning_globe", Vector2i(35, 6)], ["spinning_globe", Vector2i(47, 8)], ["revisionist", Vector2i(41, 3)],
+					["spinning_globe", Vector2i(41, 12)], ["spinning_globe", Vector2i(33, 9)]]},
 			{"id": "hist_crypt", "name": "Crypt", "rect": Rect2i(5, 21, 22, 14),
 				"cuts": [Rect2i(5, 21, 4, 5)],
 				"obstacles": [
@@ -105,7 +110,8 @@ const FLOORS := [
 					["tomb", Rect2i(11, 31, 1, 2)], ["tomb", Rect2i(15, 31, 1, 2)], ["tomb", Rect2i(19, 31, 1, 2)], ["tomb", Rect2i(23, 31, 1, 2)],
 					["pit", Rect2i(7, 28, 3, 2)], ["pit", Rect2i(14, 28, 4, 1)], ["pit", Rect2i(21, 27, 2, 3)],
 				],
-				"mobs": [["tombstone", Vector2i(13, 26)], ["tombstone", Vector2i(20, 24)], ["foot_monster", Vector2i(13, 33)]]},
+				"mobs": [["tombstone", Vector2i(13, 26)], ["tombstone", Vector2i(20, 24)], ["foot_monster", Vector2i(13, 33)],
+					["foot_monster", Vector2i(24, 29)], ["tombstone", Vector2i(8, 32)]]},
 			{"id": "hist_gallery", "name": "Statue Gallery", "rect": Rect2i(30, 21, 22, 14),
 				"cuts": [Rect2i(36, 21, 10, 9)],                                     # U shape
 				"obstacles": [
@@ -114,7 +120,7 @@ const FLOORS := [
 					["pedestal", Rect2i(37, 32, 1, 1)], ["pedestal", Rect2i(41, 31, 1, 1)], ["pedestal", Rect2i(45, 33, 1, 1)],
 				],
 				"mobs": [["emperor_bust", Vector2i(41, 33)], ["pencil_knight", Vector2i(32, 30)],
-					["revisionist", Vector2i(50, 30)], ["foot_monster", Vector2i(34, 26)]]},
+					["revisionist", Vector2i(50, 30)], ["foot_monster", Vector2i(34, 26)], ["pencil_knight", Vector2i(49, 26)]]},
 		],
 		"corridors": [Rect2i(4, 16, 50, 4), Rect2i(8, 15, 4, 1), Rect2i(39, 15, 4, 1),
 			Rect2i(20, 20, 4, 1), Rect2i(31, 20, 4, 1)],

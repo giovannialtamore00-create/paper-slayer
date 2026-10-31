@@ -2,7 +2,7 @@ extends PlaceholderMob
 class_name FrostImp
 ## Placeholder ice mob: keeps its distance and throws an ice shard. Each hit freezes one of Player B's cards.
 
-const PLACEHOLDER_HEALTH := 5
+const PLACEHOLDER_HEALTH := 10
 const PLACEHOLDER_SPEED := 75.0
 const PLACEHOLDER_KEEP_DISTANCE := 220.0
 const PLACEHOLDER_SHOT_SPEED := 320.0

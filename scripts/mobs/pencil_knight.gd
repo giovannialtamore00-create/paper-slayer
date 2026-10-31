@@ -4,7 +4,7 @@ class_name PencilKnight
 ## line at where the fighter was (stops at walls). The lance tip draws a graphite line on the page
 ## (harmless, fades). Being run over hurts and pushes. "CHAAARGE!"
 
-const PLACEHOLDER_HEALTH := 5
+const PLACEHOLDER_HEALTH := 10
 const PLACEHOLDER_SPEED := 75.0
 const PLACEHOLDER_KEEP_DISTANCE := 150.0
 const PLACEHOLDER_CHARGE_SPEED := 520.0

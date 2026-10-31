@@ -30,6 +30,7 @@ var loop_t := 0.0
 var frozen_left := 0.0                   # s (Ordine, Campanella)
 var strike_left := 0.0                   # s (Sciopero)
 var executed := false                    # killed by Sentenza
+var is_boss := false                     # bosses: Sentenza can't target them
 
 var body: Node2D                         # mirrored holder of the sprite
 var sprite: Sprite2D

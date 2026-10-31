@@ -24,6 +24,7 @@ const FLOORS := [
 					["bench", Rect2i(9, 17, 13, 1)], ["bench", Rect2i(34, 17, 13, 1)],
 					["bench", Rect2i(9, 20, 13, 1)], ["bench", Rect2i(34, 20, 13, 1)],
 				],
+				"mobs": [["book_golem", Vector2i(28, 12)]],                            # the boss
 				"unlock_when_cleared": [1, 2]},                                       # opens once every Law and History room is cleared
 		],
 		"corridors": [Rect2i(10, 24, 36, 6), Rect2i(26, 23, 4, 1), Rect2i(46, 25, 3, 4)],

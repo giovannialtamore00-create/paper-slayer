@@ -1,0 +1,302 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 11: Book Golem (Great Auditorium boss). A giant of loose pages swirling over a paper
+       tornado, an open spellbook in the chest, one glowing ink eye. 4 s loop:
+       0-1.5 s hover (idle loop), 1.6-2.6 s cast (arm up, fire in the fist, book flares),
+       2.8-3.7 s teleport (collapses into a whirl of pages), 3.7-4 s back. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
+    </filter>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+    <radialGradient id="orb">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".45" stop-color="#bfe8ff"/>
+      <stop offset="1" stop-color="#3b8fe0"/>
+    </radialGradient>
+
+    <!-- one loose page, centre at (0,0): paper, pen outline, scribbled lines -->
+    <symbol id="pg" overflow="visible">
+      <rect x="-11" y="-8" width="22" height="16" fill="#fffdf6" stroke="#1f1d24" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M-7,-3.5 h12 M-7,0.5 h14 M-7,4.5 h9" stroke="#6d7a9a" stroke-width="1.2" fill="none"/>
+    </symbol>
+    <!-- a page with a blue rune circle -->
+    <symbol id="pr" overflow="visible">
+      <rect x="-11" y="-8" width="22" height="16" fill="#fffdf6" stroke="#1f1d24" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="-3" cy="0" r="4.5" fill="none" stroke="#3b8fe0" stroke-width="1.4"/>
+      <path d="M-3,-4.5 L-3,4.5 M-7.5,0 L1.5,0 M4,-3 h4 M4,1 h4 M4,5 h3" stroke="#3b8fe0" stroke-width="1.2" fill="none"/>
+    </symbol>
+    <!-- a rolled scroll end (fists) -->
+    <symbol id="scroll" overflow="visible">
+      <circle r="9" fill="#fffdf6" stroke="#1f1d24" stroke-width="2.2"/>
+      <path d="M0,0 q3,-1 2,-4 q-2,-4 -6,-1 q-4,4 0,8 q6,4 10,-3" fill="none" stroke="#6d7a9a" stroke-width="1.3"/>
+    </symbol>
+  </defs>
+
+  <style>
+    .hover { animation: hover 1.5s ease-in-out infinite; }
+    .swA { animation: sw .75s ease-in-out infinite; }
+    .swB { animation: sw .75s ease-in-out infinite reverse; }
+    .bolt { animation: bolt .5s steps(1) infinite; }
+    .bo2 { animation-delay: -.17s; } .bo3 { animation-delay: -.34s; }
+    .fly { animation: orbit 3s linear infinite; }
+    .f2 { animation-delay: -.5s; } .f3 { animation-delay: -1s; } .f4 { animation-delay: -1.5s; }
+    .f5 { animation-delay: -2s; } .f6 { animation-delay: -2.5s; }
+    .armR { animation: armR 4s ease-in-out infinite; }
+    .armL { animation: armL 4s ease-in-out infinite; }
+    .fire { transform-box: fill-box; transform-origin: 50% 70%; animation: fire 4s ease-out infinite; }
+    .bookglow { animation: bookglow 4s ease-in-out infinite; }
+    .eye { transform-box: fill-box; transform-origin: center; animation: eye 4s ease-in-out infinite; }
+    .tp { animation: tp 4s ease-in-out infinite; }
+    .burst { animation: burst 4s ease-out infinite; }
+    .shadow { transform-box: fill-box; transform-origin: center; animation: shadow 4s ease-in-out infinite; }
+    @keyframes hover { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+    @keyframes sw { 0%,100% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+    @keyframes bolt { 0% { opacity: 1; } 34% { opacity: 0; } 67% { opacity: .6; } }
+    @keyframes orbit {
+      0% { transform: translate(130px,0); opacity: 1; }      12.5% { transform: translate(92px,32px); opacity: 1; }
+      25% { transform: translate(0,45px); opacity: 1; }      37.5% { transform: translate(-92px,32px); opacity: 1; }
+      50% { transform: translate(-130px,0); opacity: .7; }   62.5% { transform: translate(-92px,-32px); opacity: .3; }
+      75% { transform: translate(0,-45px); opacity: .3; }    87.5% { transform: translate(92px,-32px); opacity: .3; }
+      100% { transform: translate(130px,0); opacity: 1; }
+    }
+    /* cast: right arm swings up and out, the fist lights a fireball */
+    @keyframes armR {
+      0%,40% { transform: rotate(0); } 50%,62% { transform: rotate(-105deg); } 64% { transform: rotate(-92deg); }
+      70%,100% { transform: rotate(0); }
+    }
+    @keyframes armL {
+      0%,40% { transform: rotate(0); } 50%,62% { transform: rotate(28deg); } 70%,100% { transform: rotate(0); }
+    }
+    @keyframes fire {
+      0%,44% { transform: scale(0); opacity: 0; } 50% { transform: scale(.7); opacity: 1; }
+      58% { transform: scale(1.15); opacity: 1; } 62% { transform: scale(1.4); opacity: 0; } 100% { transform: scale(0); opacity: 0; }
+    }
+    @keyframes bookglow { 0%,40% { opacity: .55; } 50%,60% { opacity: 1; } 70%,100% { opacity: .55; } }
+    @keyframes eye { 0%,40% { transform: scale(1); } 50%,60% { transform: scale(1.35); } 68%,100% { transform: scale(1); } }
+    /* teleport: squeezes into a thin whirl, gone, then back */
+    @keyframes tp {
+      0%,70% { transform: scale(1) rotate(0); opacity: 1; }
+      78% { transform: scale(.8,1.15) rotate(-6deg); opacity: 1; }
+      88% { transform: scale(.25,.6) rotate(10deg); opacity: .6; }
+      92%,94% { transform: scale(.05) rotate(20deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    @keyframes burst {
+      0%,74% { transform: translate(0,0) scale(0) rotate(0); opacity: 0; }
+      78% { transform: translate(0,0) scale(.6) rotate(0); opacity: 1; }
+      92% { transform: translate(var(--bx),var(--by)) scale(1) rotate(260deg); opacity: 1; }
+      97%,100% { transform: translate(var(--bx),var(--by)) scale(.6) rotate(320deg); opacity: 0; }
+    }
+    @keyframes shadow { 0%,74% { transform: scale(1); opacity: .28; } 92%,94% { transform: scale(.2); opacity: .1; } 100% { transform: scale(1); opacity: .28; } }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="30" font-size="22" font-weight="bold">Book Golem</text>
+    <text x="330" y="30" font-size="15">auditorium boss · spells, clones</text>
+  </g>
+
+  <!-- the golem: tornado tip (ground point) at (300,372) -->
+  <g transform="translate(300 372)">
+    <ellipse class="shadow" cx="0" cy="0" rx="62" ry="10" fill="#5a5146" opacity=".28"/>
+
+    <!-- teleport whirl: pages thrown out while the body collapses -->
+    <g transform="translate(0 -170)">
+      <g class="burst" style="--bx:-120px;--by:-60px"><use href="#pg"/></g>
+      <g class="burst" style="--bx:110px;--by:-80px"><use href="#pr"/></g>
+      <g class="burst" style="--bx:-140px;--by:40px"><use href="#pg"/></g>
+      <g class="burst" style="--bx:130px;--by:50px"><use href="#pg"/></g>
+      <g class="burst" style="--bx:-40px;--by:-130px"><use href="#pr"/></g>
+      <g class="burst" style="--bx:50px;--by:-120px"><use href="#pg"/></g>
+      <g class="burst" style="--bx:-80px;--by:110px"><use href="#pg"/></g>
+      <g class="burst" style="--bx:90px;--by:120px"><use href="#pr"/></g>
+    </g>
+
+    <g transform="translate(0 -170)"><g class="tp"><g transform="translate(0 170)">
+    <g class="hover">
+
+      <!-- magic glow behind everything -->
+      <g filter="url(#glow)" fill="#6cc0ff" opacity=".55">
+        <path d="M-6,-4 L6,-4 L56,-144 L-56,-144 Z"/>
+        <ellipse cx="0" cy="-212" rx="120" ry="80"/>
+      </g>
+
+      <!-- paper tornado (lower body): overlapping tilted strips, narrow at the tip -->
+      <g filter="url(#wobble)" stroke="#1f1d24" stroke-width="2.4" stroke-linejoin="round" fill="#fffdf6">
+        <g class="swA"><path transform="rotate(5 0 -10)" d="M-9,-18 Q0,-11 9,-18 L3,-2 Q0,1 -3,-2 Z"/></g>
+        <g class="swB"><path transform="rotate(-5 0 -24)" d="M-14,-34 Q0,-26 14,-34 L8,-14 Q0,-8 -8,-14 Z"/>
+          <path d="M-6,-24 h10" stroke="#6d7a9a" stroke-width="1.2"/></g>
+        <g class="swA"><path transform="rotate(5 0 -41)" d="M-20,-52 Q0,-43 20,-52 L13,-30 Q0,-24 -13,-30 Z"/>
+          <path d="M-10,-41 h16" stroke="#6d7a9a" stroke-width="1.2"/></g>
+        <g class="swB"><path transform="rotate(-5 0 -59)" d="M-27,-70 Q0,-61 27,-70 L19,-48 Q0,-41 -19,-48 Z"/>
+          <path d="M-16,-60 h12 M2,-58 h14" stroke="#6d7a9a" stroke-width="1.2"/></g>
+        <g class="swA"><path transform="rotate(5 0 -77)" d="M-34,-88 Q0,-79 34,-88 L26,-66 Q0,-58 -26,-66 Z"/>
+          <path d="M-22,-77 h18 M2,-75 h18" stroke="#6d7a9a" stroke-width="1.2"/>
+          <circle cx="14" cy="-79" r="4" fill="none" stroke="#3b8fe0" stroke-width="1.4"/></g>
+        <g class="swB"><path transform="rotate(-5 0 -95)" d="M-41,-106 Q0,-97 41,-106 L33,-84 Q0,-76 -33,-84 Z"/>
+          <path d="M-28,-95 h22 M0,-93 h24" stroke="#6d7a9a" stroke-width="1.2"/></g>
+        <g class="swA"><path transform="rotate(4 0 -113)" d="M-48,-124 Q0,-115 48,-124 L40,-102 Q0,-94 -40,-102 Z"/>
+          <path d="M-34,-113 h24 M-2,-111 h20 M24,-114 h12" stroke="#6d7a9a" stroke-width="1.2"/>
+          <circle cx="-22" cy="-114" r="4" fill="none" stroke="#3b8fe0" stroke-width="1.4"/></g>
+        <g class="swB"><path transform="rotate(-3 0 -131)" d="M-55,-144 Q0,-134 55,-144 L47,-120 Q0,-112 -47,-120 Z"/>
+          <path d="M-40,-131 h26 M-8,-129 h22 M22,-132 h18" stroke="#6d7a9a" stroke-width="1.2"/></g>
+        <!-- wind strokes -->
+        <path d="M-22,-16 Q-44,-40 -36,-74 M30,-36 Q56,-66 48,-104 M-50,-70 Q-74,-100 -66,-132" fill="none" stroke="#3b8fe0" stroke-width="1.6"/>
+      </g>
+
+      <!-- torso: hunched, broad at the shoulders, narrow at the waist; a mass of pages -->
+      <g filter="url(#rough)">
+        <path d="M-50,-136 Q-74,-190 -104,-236 Q-96,-276 -52,-282 Q0,-292 52,-282 Q96,-276 104,-236 Q74,-190 50,-136 Q0,-124 -50,-136 Z" fill="#f4efdf"/>
+      </g>
+      <g filter="url(#wobble)">
+        <path d="M-50,-136 Q-74,-190 -104,-236 Q-96,-276 -52,-282 Q0,-292 52,-282 Q96,-276 104,-236 Q74,-190 50,-136 Q0,-124 -50,-136 Z" fill="none" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round"/>
+        <use href="#pg" transform="translate(-36 -148) rotate(-14) scale(1.3)"/>
+        <use href="#pr" transform="translate(-6 -140) rotate(8) scale(1.3)"/>
+        <use href="#pg" transform="translate(28 -148) rotate(-6) scale(1.3)"/>
+        <use href="#pg" transform="translate(-56 -176) rotate(24) scale(1.3)"/>
+        <use href="#pg" transform="translate(56 -176) rotate(-22) scale(1.3)"/>
+        <use href="#pr" transform="translate(-76 -206) rotate(30) scale(1.3)"/>
+        <use href="#pg" transform="translate(76 -208) rotate(-28) scale(1.3)"/>
+        <use href="#pg" transform="translate(-70 -238) rotate(-8) scale(1.3)"/>
+        <use href="#pg" transform="translate(70 -240) rotate(10) scale(1.3)"/>
+        <use href="#pr" transform="translate(-40 -266) rotate(15) scale(1.3)"/>
+        <use href="#pg" transform="translate(-6 -272) rotate(-6) scale(1.3)"/>
+        <use href="#pg" transform="translate(32 -266) rotate(-14) scale(1.3)"/>
+        <use href="#pg" transform="translate(-46 -250) rotate(28) scale(1.1)"/>
+        <use href="#pg" transform="translate(48 -250) rotate(-26) scale(1.1)"/>
+        <use href="#pg" transform="translate(-14 -160) rotate(-30) scale(1.1)"/>
+        <use href="#pg" transform="translate(16 -162) rotate(26) scale(1.1)"/>
+      </g>
+
+      <!-- spellbook in the chest -->
+      <g class="bookglow" filter="url(#glow)"><circle cx="0" cy="-202" r="44" fill="#9fd8ff"/></g>
+      <g filter="url(#wobble)" stroke="#1f1d24" stroke-width="2.6" stroke-linejoin="round">
+        <path d="M-40,-230 L40,-230 L43,-172 L-43,-172 Z" fill="#6b3fa0"/>
+        <path d="M-40,-230 l9,0 l-9,9 Z M40,-230 l-9,0 l9,9 Z M-43,-172 l10,0 l-9,-9 Z M43,-172 l-10,0 l9,-9 Z" fill="#e0b13a" stroke-width="1.6"/>
+        <path d="M-34,-226 Q-17,-232 0,-224 L0,-178 Q-17,-186 -36,-178 Z" fill="#fffdf6"/>
+        <path d="M34,-226 Q17,-232 0,-224 L0,-178 Q17,-186 36,-178 Z" fill="#fffdf6"/>
+        <path d="M-28,-214 h20 M-28,-207 h22 M-28,-200 h16 M-28,-193 h20 M8,-214 h20 M10,-207 h16" stroke="#6d7a9a" stroke-width="1.3"/>
+        <circle cx="18" cy="-195" r="7" fill="none" stroke="#3b8fe0" stroke-width="1.6"/>
+        <path d="M18,-202 v14 M11,-195 h14" stroke="#3b8fe0" stroke-width="1.3"/>
+      </g>
+
+      <!-- left arm (hangs, braces during the cast) -->
+      <g transform="translate(-98 -240)"><g class="armL">
+        <g filter="url(#wobble)">
+          <use href="#pg" transform="translate(-10 12) rotate(64) scale(1.4)"/>
+          <use href="#pr" transform="translate(6 18) rotate(56) scale(1.4)"/>
+          <use href="#pg" transform="translate(-16 36) rotate(80) scale(1.4)"/>
+          <use href="#pg" transform="translate(2 40) rotate(96) scale(1.4)"/>
+          <use href="#pg" transform="translate(-20 60) rotate(92) scale(1.35)"/>
+          <use href="#pr" transform="translate(-4 64) rotate(78) scale(1.35)"/>
+          <use href="#pg" transform="translate(-20 84) rotate(84) scale(1.35)"/>
+          <use href="#pg" transform="translate(-6 88) rotate(100) scale(1.35)"/>
+          <use href="#scroll" transform="translate(-30 106) scale(1.3)"/>
+          <use href="#scroll" transform="translate(-12 104) scale(1.3)"/>
+          <use href="#scroll" transform="translate(4 114) scale(1.2)"/>
+          <use href="#scroll" transform="translate(-24 122) scale(1.3)"/>
+          <use href="#scroll" transform="translate(-6 126) scale(1.2)"/>
+        </g>
+      </g></g>
+      <!-- right arm (swings up to cast) -->
+      <g transform="translate(98 -240)"><g class="armR">
+        <g filter="url(#wobble)">
+          <use href="#pg" transform="translate(10 12) rotate(-64) scale(1.4)"/>
+          <use href="#pg" transform="translate(-6 18) rotate(-56) scale(1.4)"/>
+          <use href="#pr" transform="translate(16 36) rotate(-80) scale(1.4)"/>
+          <use href="#pg" transform="translate(-2 40) rotate(-96) scale(1.4)"/>
+          <use href="#pg" transform="translate(20 60) rotate(-92) scale(1.35)"/>
+          <use href="#pg" transform="translate(4 64) rotate(-78) scale(1.35)"/>
+          <use href="#pr" transform="translate(20 84) rotate(-84) scale(1.35)"/>
+          <use href="#pg" transform="translate(6 88) rotate(-100) scale(1.35)"/>
+          <use href="#scroll" transform="translate(30 106) scale(1.3)"/>
+          <use href="#scroll" transform="translate(12 104) scale(1.3)"/>
+          <use href="#scroll" transform="translate(-4 114) scale(1.2)"/>
+          <use href="#scroll" transform="translate(24 122) scale(1.3)"/>
+          <use href="#scroll" transform="translate(6 126) scale(1.2)"/>
+        </g>
+        <!-- fireball forming in the fist -->
+        <g class="fire" filter="url(#wobble)" transform="translate(-6 24)">
+          <circle cx="22" cy="124" r="24" fill="#ffb347" opacity=".5" filter="url(#glow)"/>
+          <path d="M22,102 Q36,116 34,129 Q32,144 22,144 Q10,144 9,130 Q8,117 22,102 Z" fill="#f07c2a" stroke="#1f1d24" stroke-width="2.4"/>
+          <path d="M22,117 Q29,126 27,134 Q22,139 17,134 Q15,126 22,117 Z" fill="#ffe36b"/>
+        </g>
+      </g></g>
+
+      <!-- shoulders: big page clusters -->
+      <g filter="url(#wobble)">
+        <use href="#pg" transform="translate(-116 -230) rotate(-20) scale(1.45)"/>
+        <use href="#pr" transform="translate(-108 -256) rotate(30) scale(1.45)"/>
+        <use href="#pg" transform="translate(-82 -266) rotate(-10) scale(1.45)"/>
+        <use href="#pg" transform="translate(-92 -240) rotate(12) scale(1.45)"/>
+        <use href="#pg" transform="translate(-124 -248) rotate(70) scale(1.3)"/>
+        <use href="#pg" transform="translate(116 -230) rotate(20) scale(1.45)"/>
+        <use href="#pg" transform="translate(108 -256) rotate(-30) scale(1.45)"/>
+        <use href="#pr" transform="translate(82 -266) rotate(10) scale(1.45)"/>
+        <use href="#pg" transform="translate(92 -240) rotate(-12) scale(1.45)"/>
+        <use href="#pg" transform="translate(124 -248) rotate(-70) scale(1.3)"/>
+        <!-- head mound -->
+        <use href="#pg" transform="translate(-18 -284) rotate(-16) scale(1.2)"/>
+        <use href="#pg" transform="translate(18 -284) rotate(16) scale(1.2)"/>
+        <use href="#pr" transform="translate(-24 -302) rotate(-62) scale(1.15)"/>
+        <use href="#pg" transform="translate(24 -302) rotate(62) scale(1.15)"/>
+        <use href="#pg" transform="translate(0 -290) rotate(4) scale(1.15)"/>
+      </g>
+
+      <!-- the eye: one glowing ink orb -->
+      <g class="eye">
+        <circle cx="0" cy="-306" r="22" fill="#6cc0ff" filter="url(#glow)"/>
+        <circle cx="0" cy="-306" r="11" fill="url(#orb)" stroke="#1f1d24" stroke-width="2.6" filter="url(#wobble)"/>
+        <path d="M-20,-306 h-8 M20,-306 h8 M0,-326 v-7 M-14,-320 l-5,-5 M14,-320 l5,-5" stroke="#3b8fe0" stroke-width="2" stroke-linecap="round"/>
+      </g>
+
+      <!-- lightning crackling over the body -->
+      <g fill="none" stroke="#3b8fe0" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+        <path class="bolt" d="M-108,-200 l-12,14 l10,4 l-14,18"/>
+        <path class="bolt bo2" d="M110,-170 l14,10 l-8,6 l16,16"/>
+        <path class="bolt bo3" d="M-30,-300 l-10,-10 l8,-4 l-12,-14"/>
+        <path class="bolt bo2" d="M-70,-120 l-16,6 l6,8 l-18,4"/>
+        <path class="bolt bo3" d="M60,-292 l12,-12 l-4,-6 l14,-10"/>
+      </g>
+
+      <!-- loose pages orbiting the chest -->
+      <g transform="translate(0 -205)" filter="url(#wobble)">
+        <g class="fly"><use href="#pg" transform="rotate(25)"/></g>
+        <g class="fly f2"><use href="#pr" transform="rotate(-30)"/></g>
+        <g class="fly f3"><use href="#pg" transform="rotate(60)"/></g>
+        <g class="fly f4"><use href="#pg" transform="rotate(-15)"/></g>
+        <g class="fly f5"><use href="#pr" transform="rotate(40)"/></g>
+        <g class="fly f6"><use href="#pg" transform="rotate(-50)"/></g>
+      </g>
+    </g>
+    </g></g></g>
+  </g>
+</svg>

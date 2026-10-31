@@ -43,7 +43,7 @@ const NEW_CARDS := {
 	"mudino": {"name": "Mudino", "cost": PLACEHOLDER_COST_MUDINO, "text": "Summons a pet that follows the fighter", "text_color": INK, "target": "none"},
 	"devastazione": {"name": "Devastazione", "cost": PLACEHOLDER_COST_DEVASTAZIONE, "text": "15 s: hits pierce the area and cost no mana", "text_color": INK, "target": "none"},
 	"rilassamento": {"name": "Rilassamento", "cost": PLACEHOLDER_COST_RILASSAMENTO, "text": "Fighter standing still: +1 mana per second", "text_color": INK, "target": "none"},
-	"pioggia_graffette": {"name": "Pioggia graffette", "cost": PLACEHOLDER_COST_PIOGGIA_GRAFFETTE, "text": "Paper clips impale all enemies: 100 damage each", "text_color": INK, "target": "none"},
+	"pioggia_graffette": {"name": "Pioggia graffette", "cost": PLACEHOLDER_COST_PIOGGIA_GRAFFETTE, "text": "Paper clips impale all enemies: 50 damage each", "text_color": INK, "target": "none"},
 	"rotolata": {"name": "Rotolata", "cost": PLACEHOLDER_COST_ROTOLATA, "text": "Fighter can roll: dash under obstacles, hurts enemies", "text_color": INK, "target": "none"},
 }
 
@@ -187,7 +187,7 @@ static func enemy_at(f: Fighter, pos: Vector2, id: String) -> Node2D:
 			continue
 		if id == "ordine" and not e.has_method("freeze"):
 			continue
-		if id == "sentenza" and not (e is Mob and e.can_be_hit() and e.health <= e.max_health * PLACEHOLDER_SENTENZA_HEALTH):
+		if id == "sentenza" and not (e is Mob and not e.is_boss and e.can_be_hit() and e.health <= e.max_health * PLACEHOLDER_SENTENZA_HEALTH):
 			continue
 		var d: float = e.global_position.distance_to(pos)
 		if d <= best_d:

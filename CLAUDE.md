@@ -135,5 +135,30 @@
   una persona molto curiosa.", again -> closes (each line 5 s if untouched; stands still while talking;
   `SpeechBubble.say()` gained an optional time and multi-line text). `--floor=2 --showcase-bidello` for a screenshot. 530 tests pass.
   Not committed; waiting for the author's playtest.
+- Boss plan (author OK, branch `boss-golem`, folder `Papers Slayers-boss`): Book Golem in the Great Auditorium.
+  Spells: Fireball fan (fire: burns B's hand), Page Storm ring (dash through), Lightning Runes (floor marks, then
+  strike). Clones (one hit pops them, weaker fireballs), teleports to a clone; phase 2 under 50%. Passives:
+  physical damage x0.5, fire x2, card stuns don't affect him, top health bar. Fire source (default, author didn't
+  answer): snipping his fireball sends it back as fire damage. B1 art (PAUSE), B2 boss core, B3 clones + phase 2.
+- B1 done: sketch `sketches/11-book-golem.svg`, `bash tools/bake_boss.sh` + crop -> `assets/mobs/book_golem/`
+  idle (18, loops) / cast (13) / teleport (12, play backwards to reappear). Review sheet
+  `sketches/11-book-golem-frames.png`. Art OK'd by the author.
+- B2 done: `scripts/mobs/book_golem.gd` (auditorium "mobs", tile 28,12; is_boss). Hovers beside the fighter
+  (left/right, drifts up/down), a spell every 1.8 s in turn: Fireball fan (`golem_fireball.gd`: in group
+  "enemies", any hit sends it back = fire damage), Page Storm (`page_storm.gd`, dash/roll = safe), Lightning
+  Runes (`lightning_rune.gd`, 1 s warning). Physical x0.5, fire x2 (`take_fire_damage`), immune to Ordine /
+  Campanella / Sciopero / Sentenza (`Mob.is_boss`). Top health bar `boss_bar.gd`. Dies: collapses into pages,
+  auditorium opens. Debug F9 / `--boss`: jump into the fight. 506 test checks pass.
+- B3 done: spell turn is Fireball, Clones, Page Storm, Teleport, Runes (Clones skipped at max, Teleport with
+  none). `golem_clone.gd`: pale copy, one hit pops it (a sent-back fireball too), one slower fireball every 3 s,
+  all pop when he dies. Teleport: vanishes 0.5 s (can't be hit), swaps places with a clone, comes back 0.5 s;
+  also when the fighter stays within 120 px for 0.8 s. Phase 2 at half health: "LATE FEES!", up to 3 clones
+  (topped up at once), spells every 1.2 s, 5 fireballs, 5 runes. Web: launch.json
+  `boss-web`, port 5327 (F9 = jump to the boss). Waiting for the author's playtest.
+- Page Storm reworked (author's ask): his body comes apart (teleport frames), the pages fly out as the ring and
+  come back like a boomerang, then he rebuilds; hurts once out + once back, dash/roll safe, he can't be hit
+  meanwhile (states storm_out / storm / storm_in). Sheet `sketches/11-book-golem-storm.png`. 526 test checks pass.
+  Author balance: boss health 60, Pioggia graffette 50 per clip (25 on him, halved). A reflect needs a snip at
+  the right moment.
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: boss, bubble language, empty deck.

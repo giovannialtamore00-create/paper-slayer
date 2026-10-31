@@ -56,6 +56,10 @@ func _run() -> void:
 	await _test_burning_cards()
 	await _test_frozen_cards()
 	await _test_element_mobs()
+	await _test_boss_core()
+	await _test_boss_spells()
+	await _test_boss_room()
+	await _test_boss_clones()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -1181,7 +1185,7 @@ func _test_author_cards() -> void:
 	f.get_node("Effect_rilassamento").time_left = 0.02
 	await _frames(3)
 	_check(not f.has_node("Effect_rilassamento"), "Rilassamento ends after its time")
-	# Pioggia graffette: a clip falls on every enemy on screen, 100 damage each; off-screen ones are spared.
+	# Pioggia graffette: a clip falls on every enemy on screen, 50 damage each; off-screen ones are spared.
 	c = await _cards(["pioggia_graffette"])
 	f = c.f
 	var a := _fake_enemy(f.global_position + Vector2(-150, 40))
@@ -1191,7 +1195,7 @@ func _test_author_cards() -> void:
 	_check(_main.get_children().filter(func(n): return n is PaperClipRain).size() == 2, "2 paper clips fall (2 enemies on screen)")
 	_check(a.hits == 0, "no damage before the clip lands")
 	await _frames(30)
-	_check(a.damage_taken == 100 and b.damage_taken == 100, "each clip impales for 100")
+	_check(a.damage_taken == PaperClipRain.PLACEHOLDER_DAMAGE and b.damage_taken == PaperClipRain.PLACEHOLDER_DAMAGE, "each clip impales for %d" % PaperClipRain.PLACEHOLDER_DAMAGE)
 	_check(off.hits == 0, "enemies off screen are not hit")
 	await _frames(40)
 	_check(not _main.get_children().any(func(n): return n is PaperClipRain), "the clips vanish")
@@ -1628,3 +1632,204 @@ func _test_element_mobs() -> void:
 	# F7 debug spawn works in the dungeon level.
 	var spawned: Mob = _main.spawn_debug_mob("ember_imp")
 	_check(spawned.active and spawned.target == f, "debug spawn: active at once, targets the fighter")
+
+func _test_boss_core() -> void:
+	print("Book Golem: spawn, passives, movement, spell order, death")
+	var c := await _cards(["heal", "rage", "shield"])
+	var f: Fighter = c.f
+	f.damage_reduction = 99
+	var g: BookGolem = await _mob_in_arena("book_golem", f.global_position + Vector2(600, 0), f)
+	_check(g.is_boss and g.is_in_group("enemies") and g.health == BookGolem.PLACEHOLDER_HEALTH, "the golem spawns as a boss enemy")
+	_check(g.bar != null and g.bar.boss == g, "boss health bar on screen")
+	_check(g._sets.idle.frames.size() == 18 and g._sets.cast.frames.size() == 13 and g._sets.teleport.frames.size() == 12, "idle / cast / teleport art loaded")
+	g.take_damage(2)
+	_check(is_equal_approx(g.hp, BookGolem.PLACEHOLDER_HEALTH - 1.0), "physical damage halved (2 -> 1)")
+	g.take_fire_damage(2)
+	_check(is_equal_approx(g.hp, BookGolem.PLACEHOLDER_HEALTH - 5.0), "fire damage doubled (2 -> 4)")
+	g.freeze(5.0)
+	g.strike(5.0)
+	_check(g.frozen_left == 0.0 and g.strike_left == 0.0, "Ordine / Campanella / Sciopero don't stop him")
+	g.hp = 3.0
+	g.health = 3
+	_check(CardLibrary.enemy_at(f, g.global_position, "sentenza") == null, "Sentenza can't target him even at low health")
+	g.hp = BookGolem.PLACEHOLDER_HEALTH
+	g.health = BookGolem.PLACEHOLDER_HEALTH
+	var d0 := g.global_position.distance_to(f.global_position)
+	var y0 := g.global_position.y
+	await _frames(100)                    # before his first spell (he stands still while casting)
+	var d1 := g.global_position.distance_to(f.global_position)
+	_check(d1 < d0 - 100.0, "hovers toward the fighter (%d -> %d px)" % [d0, d1])
+	_check(absf(g.global_position.y - y0) > 20.0, "drifts sideways around the fighter (%d px)" % absf(g.global_position.y - y0))
+	var frames := 0
+	while g.spells_cast.size() < 5 and frames < 1500:
+		await physics_frame
+		frames += 1
+	_check(g.spells_cast == ["fireball", "clones", "page_storm", "teleport", "runes"], "casts Fireball, Clones, Page Storm, Teleport, Lightning Runes in turn (%s)" % [g.spells_cast])
+	var gone := []
+	g.defeated.connect(func(m): gone.append(m))
+	var his_clones := g.living_clones()
+	g.take_fire_damage(99)
+	_check(not his_clones.is_empty() and his_clones.all(func(c): return c.popped), "his clones pop when he dies")
+	_check(gone == [g] and not g.is_in_group("enemies"), "dies: defeated at once, no longer a target")
+	await _frames(int(BookGolem.DEATH_TIME * 60) + 4)
+	_check(not is_instance_valid(g), "collapses into pages and is gone")
+
+func _test_boss_spells() -> void:
+	print("Book Golem spells: fireball (and sending it back), Page Storm, Lightning Runes")
+	var c := await _cards(["heal", "rage", "shield"])
+	var f: Fighter = c.f
+	var g: BookGolem = await _mob_in_arena("book_golem", f.global_position + Vector2(400, 0), f)
+	g.active = false                      # holds him still (no spell of his own: the test casts them)
+	var balls := g.cast_fireballs(3)
+	_check(balls.size() == 3 and balls.all(func(b): return b is GolemFireball and b.is_in_group("enemies")), "a fan of 3 fireballs")
+	await _frames(150)
+	_check(f.health < f.max_health and c.deck.burn_left(0) > 0.0, "a fireball hits: fire, the hand burns")
+	f.heal_full()
+	var ball: GolemFireball = g.cast_fireballs(1)[0]
+	f.facing = Vector2.RIGHT
+	var frames := 0
+	while is_instance_valid(ball) and ball.global_position.distance_to(f.global_position) > Fighter.PLACEHOLDER_SNIP_RANGE - 8.0 and frames < 300:
+		await physics_frame
+		frames += 1
+	var hp0 := g.hp
+	f.attack()
+	_check(is_instance_valid(ball) and ball.reflected, "a snip sends the fireball back")
+	await _frames(90)
+	_check(is_equal_approx(g.hp, hp0 - GolemFireball.PLACEHOLDER_RETURN_DAMAGE * BookGolem.PLACEHOLDER_FIRE_TAKEN), "it hits him as fire damage, doubled (%.1f -> %.1f)" % [hp0, g.hp])
+	_check(f.health == f.max_health, "the sent-back fireball doesn't hurt the fighter")
+	# Page Storm: the ring hurts once going out and once coming back (boomerang); a dash through it is safe.
+	f.heal_full()
+	var storm := PageStorm.new()
+	storm.target = f
+	storm.position = f.global_position + Vector2(150, 0)
+	var back := []
+	storm.finished.connect(func(): back.append(true))
+	_main.add_child(storm)
+	await _frames(60)
+	_check(f.max_health - f.health == PageStorm.PLACEHOLDER_DAMAGE and not storm.returning, "Page Storm hurts once on the way out (%d)" % (f.max_health - f.health))
+	await _frames(60)
+	_check(storm.returning, "the ring turns around at its widest")
+	await _frames(70)
+	_check(f.max_health - f.health == PageStorm.PLACEHOLDER_DAMAGE * 2, "and once more on the way back (%d)" % (f.max_health - f.health))
+	_check(back == [true] and not is_instance_valid(storm), "it comes all the way back and is gone")
+	f.heal_full()
+	storm = PageStorm.new()
+	storm.target = f
+	storm.position = f.global_position + Vector2(150, 0)
+	_main.add_child(storm)
+	await _frames(21)
+	f.dash(Vector2.RIGHT)
+	await _frames(40)
+	_check(f.health == f.max_health and storm.hits == 0, "dashing through the Page Storm is safe")
+	await _frames(140)
+	# Lightning Runes: strike after the warning, only inside the circle.
+	var on := LightningRune.new()
+	on.target = f
+	on.position = f.global_position
+	_main.add_child(on)
+	var off := LightningRune.new()
+	off.target = f
+	off.position = f.global_position + Vector2(0, 200)
+	_main.add_child(off)
+	await _frames(int(LightningRune.PLACEHOLDER_WARN_TIME * 60) - 10)
+	_check(f.health == f.max_health, "no damage while the rune is only a warning")
+	await _frames(14)
+	_check(on.hit and not off.hit and f.max_health - f.health == LightningRune.PLACEHOLDER_DAMAGE, "lightning strikes the rune under the fighter only")
+	# Page Storm cast by the golem: his body comes apart, flies out and back as the ring, then he rebuilds.
+	f.damage_reduction = 99
+	g.active = true
+	g.state = "hover"
+	g.spell_index = BookGolem.SPELLS.find("page_storm")
+	g.state_t = g.spell_gap
+	await _frames(2)
+	_check(g.state == "storm_out" and not g.can_be_hit(), "Page Storm: he comes apart, can't be hit")
+	await _frames(int(BookGolem.PLACEHOLDER_TELEPORT_TIME * 60) + 2)
+	_check(g.state == "storm" and not g.sprite.visible and is_instance_valid(g.storm) and g.storm.global_position == g.global_position, "his body is gone: it is the ring of pages around him")
+	frames = 0
+	while g.state != "hover" and frames < 400:
+		await physics_frame
+		frames += 1
+	_check(g.state == "hover" and g.sprite.visible and g.can_be_hit() and g.storm == null, "the pages come back and he rebuilds (%d frames)" % frames)
+	g.queue_free()
+
+func _test_boss_room() -> void:
+	print("Book Golem in the Great Auditorium")
+	var aud: Dictionary = LevelData.FLOORS[0].rooms[0]
+	_check(aud.mobs == [["book_golem", Vector2i(28, 12)]], "the auditorium holds the Book Golem")
+	var d := await _load_level()
+	var f := d.fighter
+	f.damage_reduction = 99
+	for fi in [1, 2]:
+		for r in LevelData.FLOORS[fi].rooms:
+			d.cleared[r.id] = true
+	d.go_to_floor(0, LevelData.FLOORS[0].start)
+	await _frames(2)
+	var golem: Array = d.view.living_mobs("auditorium")
+	_check(golem.size() == 1 and golem[0] is BookGolem and not golem[0].active, "he waits in the auditorium")
+	await _walk(d, _room_target(d.view, aud), {})
+	_check(d.view.is_locked("auditorium") and golem[0].active, "walking in locks the doors and wakes him")
+	golem[0].take_fire_damage(99)
+	await _frames(int(BookGolem.DEATH_TIME * 60) + 4)
+	_check(not d.view.is_locked("auditorium") and d.cleared.has("auditorium"), "beating him opens the auditorium")
+
+func _test_boss_clones() -> void:
+	print("Book Golem: clones, teleport between them, phase 2")
+	var c := await _cards(["heal", "rage", "shield"])
+	var f: Fighter = c.f
+	f.damage_reduction = 99
+	var g: BookGolem = await _mob_in_arena("book_golem", f.global_position + Vector2(300, 0), f)
+	g.active = false                      # holds him still: the test drives his moves
+	var made := g.summon_clones()
+	_check(made.size() == BookGolem.PLACEHOLDER_CLONES and made.all(func(k): return k is GolemClone and k.is_in_group("enemies") and k.active), "Clones: 2 paper copies appear and wake")
+	_check(made.all(func(k): return k.global_position.distance_to(g.global_position) > 100.0), "they appear around him, not on him")
+	_check(g.summon_clones().is_empty(), "no more than 2 at once")
+	var k0: GolemClone = made[0]
+	var ball := k0.fire()
+	_check(ball is GolemFireball and ball.caster == k0 and ball.element == "fire", "a clone casts a (slower) fireball")
+	k0.take_damage(1)
+	_check(k0.popped and not k0.is_in_group("enemies") and g.living_clones().size() == 1, "one hit pops a clone")
+	await _frames(int(GolemClone.POP_TIME * 60) + 4)
+	_check(not is_instance_valid(k0), "the popped clone is gone")
+	var k1: GolemClone = g.living_clones()[0]
+	var back := k1.fire()
+	back.take_damage(1)
+	await _frames(40)
+	_check(not is_instance_valid(k1) or k1.popped, "a fireball sent back at a clone pops it")
+	# Teleport: he vanishes, comes back in a clone's place, the clone takes his.
+	g.summon_clones()
+	await _frames(2)
+	var k2: GolemClone = g.living_clones()[0]
+	var p_golem := g.global_position
+	var p_clone := k2.global_position
+	g.active = true
+	g._start_teleport()
+	await _frames(2)
+	var hp0 := g.hp
+	g.take_damage(10)
+	_check(not g.can_be_hit() and g.hp == hp0, "can't be hit while vanished into pages")
+	await _frames(int(BookGolem.PLACEHOLDER_TELEPORT_TIME * 60) + 2)
+	_check(g.teleports == 1 and g.global_position.distance_to(p_clone) < GolemClone.PLACEHOLDER_DRIFT * 2.5 and k2.home.distance_to(p_golem) < 1.0, "comes back where the clone was, the clone takes his place")
+	await _frames(int(BookGolem.PLACEHOLDER_TELEPORT_TIME * 60) + 2)
+	_check(g.state == "hover" and g.can_be_hit(), "back in the fight")
+	# Escape: the fighter stays right next to him while a clone is up -> he teleports away.
+	f.teleport_to(g.global_position + Vector2(-60, 0))
+	g.state_t = 0.0
+	var frames := 0
+	while g.teleports < 2 and frames < 120:
+		f.teleport_to(g.global_position + Vector2(-60, 0))
+		await physics_frame
+		frames += 1
+	_check(g.teleports == 2, "standing too close makes him teleport away (%d frames)" % frames)
+	# Phase 2 at half health.
+	await _frames(int(BookGolem.PLACEHOLDER_TELEPORT_TIME * 120) + 4)
+	g.active = false
+	g.hp = g.max_health * BookGolem.PLACEHOLDER_PHASE2_AT + 0.5
+	g.health = ceili(g.hp)
+	g.active = true
+	g.take_damage(2)
+	_check(g.phase == 2 and g.living_clones().size() == BookGolem.PLACEHOLDER_PHASE2_CLONES, "phase 2 at half health: up to 3 clones at once")
+	_check(g.spell_gap < BookGolem.PLACEHOLDER_SPELL_GAP and g.cast_fireballs(g.fireball_count).size() == 5 and g.rune_count == 5, "phase 2: faster spells, 5 fireballs, 5 runes")
+	g.queue_free()
+	for k in g.clones:
+		if is_instance_valid(k):
+			k.queue_free()

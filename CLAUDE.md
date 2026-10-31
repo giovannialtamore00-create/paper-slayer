@@ -110,5 +110,13 @@
   shard), not in any room: F7 / F8 spawn them, `--showcase-elements` for a screenshot. Fighter API only gained:
   `element_hit`, `take_element_hit()`. 481 tests pass. Waiting for the author's playtest.
   Open: does fire melt frozen cards (now independent)? Should a burned card be replaced by a draw (now no)?
+- Boss plan (author OK, branch `boss-golem`, folder `Papers Slayers-boss`): Book Golem in the Great Auditorium.
+  Spells: Fireball fan (fire: burns B's hand), Page Storm ring (dash through), Lightning Runes (floor marks, then
+  strike). Clones (one hit pops them, weaker fireballs), teleports to a clone; phase 2 under 50%. Passives:
+  physical damage x0.5, fire x2, card stuns don't affect him, top health bar. Fire source (default, author didn't
+  answer): snipping his fireball sends it back as fire damage. B1 art (PAUSE), B2 boss core, B3 clones + phase 2.
+- B1 done: sketch `sketches/11-book-golem.svg`, `bash tools/bake_boss.sh` + crop -> `assets/mobs/book_golem/`
+  idle (18, loops) / cast (13) / teleport (12, play backwards to reappear). Review sheet
+  `sketches/11-book-golem-frames.png`. Waiting for the author's OK on the art.
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: boss, bubble language, hand size limit, empty deck.

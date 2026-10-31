@@ -22,6 +22,9 @@ const ANCHORS := {
 	"revisionist": Vector2(190, 322),
 	"emperor_bust": Vector2(150, 332),
 	"mini_bust": Vector2(230, 332),
+	"book_golem/idle": Vector2(300, 372),        # boss sets (tools/bake_boss.sh); anchor = tornado tip
+	"book_golem/cast": Vector2(300, 372),
+	"book_golem/teleport": Vector2(300, 372),
 }
 ## The hero's frame sets (tools/bake_hero.sh), under assets/hero/. Anchor = between her feet.
 const HERO_ANCHORS := {

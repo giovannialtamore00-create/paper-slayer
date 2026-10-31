@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <!-- Card art: Prova schiacciante. Heavy evidence folder, next hit x2. -->
+  <defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></defs>
+  <rect width="300" height="420" fill="#f4efe0"/>
+  <g filter="url(#w)" fill="none" stroke="#2b4a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 200h70l15-25h95v175H60z" fill="#e8c36a"/>
+    <path d="M60 200h180v150H60z" fill="#f2d88a"/>
+    <rect x="95" y="230" width="110" height="70" fill="#fff" stroke-width="2.5"/>
+    <text x="150" y="285" font-size="50" text-anchor="middle" fill="#c0392b" stroke="none" font-family="Comic Sans MS, cursive">x2</text>
+    <path d="M150 20v50M135 45l15 25 15-25" stroke-width="5" stroke="#c0392b"/>
+    <path d="M70 380h160" stroke-width="8"/>
+    <path d="M20 150l30 20M280 150l-30 20M30 280l-22 5M270 280l22 5" stroke-width="2.5"/>
+  </g>
+</svg>

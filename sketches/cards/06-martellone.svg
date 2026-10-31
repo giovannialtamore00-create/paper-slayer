@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <!-- Card art: Martellone. Huge hammer, slow wind-up. -->
+  <defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></defs>
+  <rect width="300" height="420" fill="#f4efe0"/>
+  <g filter="url(#w)" fill="none" stroke="#2b4a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(-25 150 210)">
+      <rect x="138" y="130" width="24" height="250" rx="8" fill="#d9a35f"/>
+      <rect x="70" y="50" width="160" height="90" rx="12" fill="#b8c0c8"/>
+      <path d="M90 70v50M210 70v50" stroke-width="2"/>
+    </g>
+    <path d="M250 330c30-60 20-130-30-180" stroke-dasharray="10 9"/>
+    <path d="M220 150l-6 24M220 150l24 8"/>
+    <path d="M40 380h60M60 395h40" stroke-width="2.5"/>
+  </g>
+</svg>

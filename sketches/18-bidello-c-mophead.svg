@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 18: Bidello C, Mop-Head. Tall skinny janitor whose hair IS a mop head (one eye peeks through),
+       green overalls, yellow rubber boots, standing in a puddle and holding a WET FLOOR sign.
+       Idle loop (4 s): hair strands sway, drips fall from the hair, the sign wiggles, body bobs. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+  </defs>
+
+  <style>
+    .bob { transform-box: fill-box; transform-origin: 50% 100%; animation: bob 1s ease-in-out infinite; }
+    .hair { transform-box: fill-box; transform-origin: 50% 0; animation: hair 2s ease-in-out infinite; }
+    .sign { transform-box: fill-box; transform-origin: 50% 100%; animation: sign 1s ease-in-out infinite; }
+    .drip { animation: drip 1.33s ease-in infinite; opacity: 0; }
+    .dr2 { animation-delay: -.44s; } .dr3 { animation-delay: -.88s; }
+    @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    @keyframes hair { 0%,100% { transform: skewX(-6deg); } 50% { transform: skewX(6deg); } }
+    @keyframes sign { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+    @keyframes drip {
+      0% { transform: translateY(0); opacity: 0; }
+      10% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(150px); opacity: 0; }
+    }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Bidello C · Mop-Head</text>
+    <text x="320" y="44" font-size="15">idle loop · always dripping</text>
+  </g>
+
+  <path d="M70,340 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <g transform="translate(280 340)">
+    <!-- puddle -->
+    <path d="M-62,-2 Q-60,-14 -30,-12 Q-6,-18 20,-12 Q50,-14 56,-4 Q40,8 0,6 Q-46,10 -62,-2 Z" fill="#bcd6ee" stroke="#5c7fa8" stroke-width="2" filter="url(#wobble)" opacity=".85"/>
+
+    <!-- drips falling from the hair -->
+    <g fill="#8fb8e0" stroke="#3d6699" stroke-width="1.6" filter="url(#wobble)">
+      <path class="drip" d="M-30,-150 q-4,6 0,9 q4,-3 0,-9 Z"/>
+      <path class="drip dr2" d="M24,-152 q-4,6 0,9 q4,-3 0,-9 Z"/>
+      <path class="drip dr3" d="M-4,-148 q-4,6 0,9 q4,-3 0,-9 Z"/>
+    </g>
+
+    <g class="bob">
+      <!-- color -->
+      <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+        <path d="M-22,-24 L-22,-4 L-2,-4 L-4,-24 Z" fill="#e6c25c"/>
+        <path d="M6,-24 L4,-4 L24,-4 L22,-24 Z" fill="#e6c25c"/>
+        <path d="M-18,-70 L-20,-24 L-4,-24 L-2,-58 L4,-58 L6,-24 L22,-24 L20,-70 Z" fill="#6c8f6a"/>
+        <path d="M-28,-158 Q0,-166 28,-158 L22,-70 L-20,-70 Z" fill="#c9cfd8"/>
+        <path d="M-20,-130 L20,-130 L20,-70 L-20,-70 Z" fill="#6c8f6a"/>
+      </g>
+      <!-- pen: boots, overalls, shirt -->
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+        <path d="M-22,-24 L-22,-4 L-2,-4 L-4,-24 Z"/>
+        <path d="M6,-24 L4,-4 L24,-4 L22,-24 Z"/>
+        <path d="M-18,-70 L-20,-24 L-4,-24 L-2,-58 L4,-58 L6,-24 L22,-24 L20,-70"/>
+        <path d="M-28,-158 Q0,-166 28,-158 L22,-70 L-20,-70 Z"/>
+        <!-- overall bib, straps, pocket with a sponge -->
+        <path d="M-20,-130 L20,-130 L20,-70 L-20,-70 Z" stroke-width="2.6"/>
+        <path d="M-20,-130 L-24,-156 M20,-130 L24,-156" stroke-width="2.4"/>
+        <path d="M-10,-114 L10,-114 L10,-98 L-10,-98 Z" stroke-width="2"/>
+        <path d="M-8,-114 L-8,-122 L8,-122 L8,-114" fill="#e6b85c" stroke-width="2"/>
+        <!-- left arm hanging, wet rag in hand -->
+        <path d="M-28,-154 Q-40,-120 -36,-90" />
+        <circle cx="-36" cy="-86" r="6" fill="#e8c39e"/>
+        <path d="M-40,-82 Q-44,-66 -38,-58 Q-34,-66 -30,-60 Q-30,-72 -32,-82" fill="#e9e2c8" stroke-width="2"/>
+      </g>
+
+      <!-- WET FLOOR sign held in the right hand -->
+      <g transform="translate(44 -4)">
+        <g class="sign">
+          <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+            <path d="M0,0 L22,-104 L56,-104 L78,0 Z" fill="#f1cf45"/>
+          </g>
+          <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+            <path d="M0,0 L22,-104 L56,-104 L78,0 Z"/>
+            <path d="M30,-104 L34,-114 L44,-114 L48,-104" stroke-width="2.6"/>
+            <path d="M39,-92 L26,-70 L52,-70 Z" stroke-width="2.6"/>
+            <path d="M39,-86 L39,-78 M39,-74 L39,-73" stroke-width="2.6"/>
+            <!-- slipping stickman -->
+            <circle cx="30" cy="-52" r="4" fill="#1f1d24"/>
+            <path d="M32,-48 L42,-36 L52,-40 M42,-36 L36,-26 M36,-46 L48,-50" stroke-width="2.4"/>
+          </g>
+          <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" font-weight="bold" fill="#1f1d24">
+            <text x="39" y="-10" font-size="11" text-anchor="middle">BAGNATO</text>
+          </g>
+        </g>
+      </g>
+
+      <!-- right arm reaching to the sign -->
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+        <path d="M26,-154 Q44,-140 66,-114"/>
+        <circle cx="68" cy="-112" r="6" fill="#e8c39e"/>
+        <!-- neck -->
+        <path d="M-6,-162 L-6,-170 M6,-162 L6,-170"/>
+      </g>
+
+      <!-- head: mop strands cover the face, one eye peeks through -->
+      <g transform="translate(0 -170)">
+        <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+          <ellipse cx="0" cy="-30" rx="40" ry="30" fill="#e9e2c8"/>
+        </g>
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+          <path d="M-40,-30 Q-40,-62 0,-62 Q40,-62 40,-30" />
+          <!-- peeking eye and big nose in the gap -->
+          <circle cx="10" cy="-26" r="5" fill="#fbf8ee"/>
+          <circle cx="11" cy="-25" r="2.4" fill="#1f1d24"/>
+          <ellipse cx="4" cy="-10" rx="6" ry="5" fill="#e6a98a" stroke-width="2.4"/>
+        </g>
+        <g class="hair">
+          <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" filter="url(#wobble)">
+            <path d="M-38,-40 Q-44,-10 -38,22" stroke-width="7" stroke="#e9e2c8"/>
+            <path d="M-26,-50 Q-32,-10 -28,24" stroke-width="7" stroke="#e9e2c8"/>
+            <path d="M-14,-56 Q-18,-14 -14,26" stroke-width="7" stroke="#e9e2c8"/>
+            <path d="M-2,-58 Q-6,-30 -2,-18" stroke-width="7" stroke="#e9e2c8"/>
+            <path d="M22,-54 Q26,-10 22,24" stroke-width="7" stroke="#e9e2c8"/>
+            <path d="M34,-46 Q40,-10 36,22" stroke-width="7" stroke="#e9e2c8"/>
+            <path d="M-38,-40 Q-44,-10 -38,22 M-26,-50 Q-32,-10 -28,24 M-14,-56 Q-18,-14 -14,26 M-2,-58 Q-6,-30 -2,-18 M22,-54 Q26,-10 22,24 M34,-46 Q40,-10 36,22" stroke-width="1.8"/>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 19: Proud Mom (just a name). Seen from behind, a little to the side: she stands in a corner
+       at the back of a classroom and looks out of the window (up-right), so her face is never visible.
+       Idle loop only (no attack): slow breathing, a small sigh, head tilts toward the window, a loose strand of hair
+       and the handbag sway. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+  </defs>
+
+  <style>
+    /* 4 s loop: one slow breath with a small sigh (shoulders up, then down), head leans toward the window */
+    .breath { transform-box: fill-box; transform-origin: 50% 100%; animation: breath 4s ease-in-out infinite; }
+    .head { transform-box: fill-box; transform-origin: 40% 100%; animation: head 4s ease-in-out infinite; }
+    .strand { transform-box: fill-box; transform-origin: 50% 0; animation: strand 2s ease-in-out infinite; }
+    .bag { transform-box: fill-box; transform-origin: 50% 0; animation: bag 4s ease-in-out infinite; }
+    @keyframes breath { 0%,100% { transform: scale(1,1); } 40% { transform: scale(1.015,1.025) translateY(-2px); } 55% { transform: scale(1.01,1.02) translateY(-1px); } }
+    @keyframes head { 0%,100% { transform: rotate(2deg); } 50% { transform: rotate(6deg) translateY(-1px); } }
+    @keyframes strand { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+    @keyframes bag { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Proud Mom</text>
+    <text x="196" y="44" font-size="15">idle loop · from behind, looking out of the window →</text>
+  </g>
+
+  <path d="M70,340 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <g class="walk">
+    <ellipse cx="300" cy="342" rx="54" ry="9" fill="#5a5146" opacity=".25"/>
+    <g transform="translate(300 340)">
+      <!-- heels toward us, feet turned a little to the right -->
+      <g fill="#6b3f3a" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+        <path d="M-24,-12 L-24,0 L-8,2 L-8,-12"/>
+        <path d="M8,-12 L8,2 L26,0 L24,-12"/>
+      </g>
+      <g class="breath">
+        <!-- color -->
+        <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+          <!-- dress, back -->
+          <path d="M-34,-118 Q-58,-70 -58,-12 Q0,-2 58,-12 Q58,-70 38,-118 Q2,-130 -34,-118 Z" fill="#9db7d8"/>
+          <!-- neck -->
+          <path d="M-10,-128 L-10,-118 L12,-118 L12,-128 Z" fill="#f0c9a6"/>
+        </g>
+        <!-- pen: dress back -->
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+          <path d="M-34,-118 Q-58,-70 -58,-12 Q0,-2 58,-12 Q58,-70 38,-118 Q2,-130 -34,-118 Z"/>
+          <!-- back neckline, zip and a sash bow at the waist -->
+          <path d="M-12,-122 Q1,-112 14,-122" stroke-width="2.4"/>
+          <path d="M1,-114 L1,-66" stroke-width="1.6" stroke-dasharray="3 4"/>
+          <path d="M-46,-70 Q0,-60 48,-70" stroke-width="2.2"/>
+          <path d="M1,-64 Q-14,-76 -16,-60 Q-8,-56 1,-64 Q16,-76 18,-60 Q10,-56 1,-64 Z" fill="#7d97bd" stroke-width="2.2"/>
+          <path d="M-2,-62 L-8,-44 M4,-62 L10,-44" stroke-width="2.2"/>
+          <!-- skirt folds -->
+          <path d="M-30,-40 Q-34,-26 -36,-14 M22,-40 Q26,-26 30,-14" stroke-width="1.6"/>
+          <!-- right arm: hand resting on the hip -->
+          <path d="M38,-112 Q56,-96 54,-76 Q48,-68 38,-72"/>
+          <!-- neck -->
+          <path d="M-10,-128 L-10,-118 M12,-128 L12,-118"/>
+        </g>
+        <!-- left arm hangs, handbag hooked on the wrist -->
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+          <path d="M-36,-112 Q-52,-88 -54,-58"/>
+          <circle cx="-54" cy="-56" r="5" fill="#f0c9a6" stroke-width="2.2"/>
+        </g>
+        <g transform="translate(-54 -56)">
+          <g class="bag">
+            <g transform="translate(2 2)" filter="url(#rough)" opacity=".92">
+              <rect x="-17" y="10" width="34" height="28" rx="6" fill="#c0504d"/>
+            </g>
+            <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+              <path d="M-10,10 Q0,-6 10,10" stroke-width="2.4"/>
+              <rect x="-17" y="10" width="34" height="28" rx="6" fill="#c0504d"/>
+              <path d="M-8,20 h16" stroke-width="2"/>
+            </g>
+          </g>
+        </g>
+        <!-- head from behind, turned a little to the right toward the window: hair, bun, ear, cheek line, no face -->
+        <g class="head">
+          <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+            <path d="M10,-168 Q34,-168 36,-148 Q36,-132 22,-124 Q10,-122 6,-130 Z" fill="#f0c9a6"/>
+            <path d="M-34,-146 Q-38,-182 -6,-186 Q22,-186 22,-162 Q14,-150 18,-134 Q8,-124 -4,-124 Q-28,-126 -34,-146 Z" fill="#8a5a3c"/>
+            <circle cx="-10" cy="-196" r="15" fill="#8a5a3c"/>
+          </g>
+          <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+            <!-- cheek and jaw on the window side (no features) -->
+            <path d="M10,-168 Q34,-168 36,-148 Q36,-132 22,-124 Q10,-122 6,-130 Z" fill="#f0c9a6"/>
+            <!-- back of the head: all hair, combed up into the bun, pushed to the left = head turned right -->
+            <path d="M-34,-146 Q-38,-182 -6,-186 Q22,-186 22,-162 Q14,-150 18,-134 Q8,-124 -4,-124 Q-28,-126 -34,-146 Z" fill="#8a5a3c"/>
+            <path d="M-24,-136 Q-16,-160 -10,-180 M-10,-130 Q-6,-156 -6,-182 M6,-132 Q6,-156 0,-182" stroke-width="1.5" stroke="#dcb47c"/>
+            <circle cx="-10" cy="-196" r="15" fill="#8a5a3c"/>
+            <path d="M-20,-200 q8,-8 18,0 M-18,-192 q8,6 16,0" stroke-width="1.5" stroke="#dcb47c"/>
+            <!-- hair clip -->
+            <path d="M-20,-182 L0,-184" stroke="#c0504d" stroke-width="4"/>
+            <!-- ear just past the hairline, with an earring -->
+            <path d="M18,-158 Q28,-158 26,-146 Q22,-142 19,-146" fill="#f0c9a6" stroke-width="2.4"/>
+            <circle cx="24" cy="-138" r="3" fill="#fbf8ee" stroke-width="1.6"/>
+          </g>
+          <!-- loose strand at the nape -->
+          <g transform="translate(-22 -134)">
+            <g class="strand">
+              <path d="M0,0 Q-6,10 -2,20 Q2,26 -4,32" fill="none" stroke="#1f1d24" stroke-width="1.8" stroke-linecap="round" filter="url(#wobble)"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

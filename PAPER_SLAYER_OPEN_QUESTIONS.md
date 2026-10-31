@@ -3,7 +3,7 @@
 Ranked: structural first. ⚠ = not decided by author, nothing built on it yet.
 
 1. **Local screen layout.** ✅ Author: same screen, one shared view (B's map as overview, A in it). No split, no second device.
-2. ⚠ **Does B's card play have limits in real time?** (cooldown, energy, hand draw). Author said real time, but not how B's pacing works.
+2. ⚠ **Does B's card play have limits in real time?** (cooldown, energy, hand draw). Author said real time, but not how B's pacing works. Partly decided (2026-10-31): no free draw after a play, a draw costs 10% of max mana, hand max 5.
 3. ⚠ **Where do cards come from beyond cutting?** Only cut paper → cards is stated. Is there a starting deck?
 4. ⚠ **Roguelike structure.** Runs with death and reset, or persistent? Not stated.
 5. ⚠ **Win/loss conditions.** Not stated.

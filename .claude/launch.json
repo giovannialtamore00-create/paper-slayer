@@ -36,6 +36,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-online/build/web", "-p", "5325", "-c-1"],
       "port": 5325
+    },
+    {
+      "name": "boss-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-boss/build/web", "-p", "5327", "-c-1"],
+      "port": 5327
     }
   ]
 }

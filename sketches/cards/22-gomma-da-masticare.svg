@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <!-- Card art: Gomma da masticare. Pink gum bubble, -5 stress. -->
+  <defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></defs>
+  <rect width="300" height="420" fill="#f4efe0"/>
+  <g filter="url(#w)" fill="none" stroke="#2b4a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="150" cy="160" r="85" fill="#f7b2c8"/>
+    <path d="M100 120q20-30 55-25" stroke="#fff" stroke-width="6"/>
+    <path d="M110 240q40 40 80 0" fill="#f7b2c8"/>
+    <rect x="70" y="300" width="160" height="60" rx="6" fill="#fff"/>
+    <path d="M70 330h160M110 300v60" stroke-width="2"/>
+    <rect x="125" y="310" width="60" height="40" fill="#f7b2c8" stroke-width="2.5"/>
+    <text x="215" y="80" font-size="36" fill="#2b4a8a" stroke="none" font-family="Comic Sans MS, cursive">-5</text>
+    <path d="M40 80c-10-10 10-20 0-35M265 140c10-10-10-20 0-35" stroke-width="2.5"/>
+  </g>
+</svg>

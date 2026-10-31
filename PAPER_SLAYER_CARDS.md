@@ -30,8 +30,14 @@ The 8 test cards already in code (`scripts/cards/card_library.gd`) are not liste
 - **Stagista** (Intern): follower. Dialogue options: "ok", "posso andare in bagno", "non ho capito".
 - **Gomma da masticare**: reduces stress by 5 points.
 - **Incoraggiamento**: power for followers. Unlocks dialogue options: "grande", "forte", "sublime", "potente" (also "peso", "gusoso", only in gift mode). Only for literate followers (for now only the Stagista). Triggers when the fighter kills an enemy and gives +1 confidence each.
+- **Campanella**: all enemies stop for PLACEHOLDER_3 s, like at break time.
+- **Sciopero**: small enemies stop attacking for PLACEHOLDER_5 s. Bosses are not affected.
+- **Pausa Pranzo**: heals the fighter and removes stress. PLACEHOLDER amounts.
 
 ## Ideas (name only)
 - Cauzione
 - Testimone
 - Nota a piè di pagina
+- Zaino Senza Fondo
+- Nonna con la Pasta al Forno
+- Gnomo da giardino

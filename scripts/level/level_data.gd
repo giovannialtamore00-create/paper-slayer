@@ -81,6 +81,7 @@ const FLOORS := [
 			{"rect": Rect2i(2, 16, 2, 4), "dir": "down", "to": 0, "arrive": Vector2i(43, 26)},
 			{"rect": Rect2i(52, 16, 2, 4), "dir": "up", "to": 2, "arrive": Vector2i(50, 18)},
 		],
+		"npcs": [["headset_chick", Vector2i(50, 16)]],   # end of the corridor, by the stairs up
 	},
 	{
 		"name": "History",
@@ -125,5 +126,6 @@ const FLOORS := [
 		"corridors": [Rect2i(4, 16, 50, 4), Rect2i(8, 15, 4, 1), Rect2i(39, 15, 4, 1),
 			Rect2i(20, 20, 4, 1), Rect2i(31, 20, 4, 1)],
 		"stairs": [{"rect": Rect2i(52, 16, 2, 4), "dir": "down", "to": 1, "arrive": Vector2i(50, 18)}],
+		"npcs": [["bidello", Vector2i(28, 18), 6, 48]],   # sweeps the corridor back and forth (tiles x 6..48)
 	},
 ]

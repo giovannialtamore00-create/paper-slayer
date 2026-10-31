@@ -20,8 +20,9 @@ signal element_hit(element: String)       # a fire / ice hit landed (Player B's 
 const PLACEHOLDER_MAX_HEALTH := 10
 const PLACEHOLDER_MOVE_SPEED := 338.0
 const PLACEHOLDER_ATTACK_DAMAGE := 1
-const PLACEHOLDER_SNIP_RANGE := 72.0          # px from the fighter's centre
+const PLACEHOLDER_SNIP_RANGE := 54.0          # px from the fighter's centre
 const PLACEHOLDER_SNIP_ARC_DEG := 110.0       # cone in front of the fighter
+const SNIP_TARGET_RADIUS := 14.0              # a mob's body (mob.gd): touching the cone counts as a hit
 const PLACEHOLDER_SPIN_RADIUS := 84.0         # spin cut hits all around
 const PLACEHOLDER_SNIP_TIME := 0.12           # s, a snip's swing (a press during it is buffered)
 const PLACEHOLDER_SPIN_TIME := 0.22           # s, the spin cut's swing
@@ -281,7 +282,14 @@ func attack() -> void:
 func _in_reach(to: Vector2, spin: bool) -> bool:
 	if spin:
 		return to.length() <= PLACEHOLDER_SPIN_RADIUS * reach_multiplier
-	return to.length() <= PLACEHOLDER_SNIP_RANGE * reach_multiplier and absf(facing.angle_to(to)) <= deg_to_rad(PLACEHOLDER_SNIP_ARC_DEG) * 0.5
+	var d := to.length()
+	if d > PLACEHOLDER_SNIP_RANGE * reach_multiplier:
+		return false
+	if d <= SNIP_TARGET_RADIUS:
+		return true                      # on top of the fighter
+	# The cone is thin near the fighter: widen it by the mob's body so anything the slash covers is hit.
+	var half := deg_to_rad(PLACEHOLDER_SNIP_ARC_DEG) * 0.5 + asin(SNIP_TARGET_RADIUS / d)
+	return absf(facing.angle_to(to)) <= half
 
 ## Quick burst in `direction` (facing if zero). Cancels any attack. Stops at walls. False if on cooldown.
 func dash(direction := Vector2.ZERO) -> bool:

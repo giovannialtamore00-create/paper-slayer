@@ -34,6 +34,8 @@ func _ready() -> void:
 			deck.tick(3.0)                            # 2 s left: shows the char creeping up
 			spawn_debug_mob.call_deferred("ember_imp")
 			spawn_debug_mob.call_deferred("frost_imp")
+		elif arg == "--showcase-bidello":            # screenshot (with --floor=2): the Bidello saying his line
+			_show_bidello.call_deferred()
 
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("restart"):
@@ -78,6 +80,13 @@ func _on_element_hit(element: String) -> void:
 		deck.freeze_random_card()
 
 ## Debug: a placeholder fire / ice mob appears near the fighter and attacks at once (not part of any room).
+func _show_bidello() -> void:
+	var dungeon := get_node_or_null("Dungeon") as Dungeon
+	for npc in dungeon.view.npcs:
+		if npc is Bidello:
+			fighter.teleport_to(npc.global_position + Vector2(-70, 0))
+			npc.talk()
+
 func spawn_debug_mob(mob_id: String) -> Mob:
 	var dungeon := get_node_or_null("Dungeon") as Dungeon
 	var parent: Node = dungeon.view if dungeon and dungeon.view else self

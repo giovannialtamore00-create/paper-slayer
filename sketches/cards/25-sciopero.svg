@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <!-- Card art: Sciopero. Protest sign on a stick, small enemies stop attacking. -->
+  <defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></defs>
+  <rect width="300" height="420" fill="#f4efe0"/>
+  <g filter="url(#w)" fill="none" stroke="#2b4a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="55" y="70" width="190" height="120" rx="4" fill="#fff"/>
+    <path d="M150 190v190" stroke-width="6"/>
+    <text x="72" y="145" font-size="34" fill="#c0392b" stroke="none" font-family="Comic Sans MS, cursive">SCIOPERO</text>
+    <circle cx="80" cy="330" r="22" fill="#cfe3c2"/><path d="M70 325h6M84 325h6M72 340h16"/>
+    <circle cx="220" cy="330" r="22" fill="#cfe3c2"/><path d="M210 325h6M224 325h6M212 340h16"/>
+  </g>
+</svg>

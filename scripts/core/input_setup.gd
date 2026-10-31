@@ -1,7 +1,7 @@
 extends Node
 ## Input map for both players, built in code so it is easy to read and change.
 ## Controller-first: pad 0 = Player A (fighter), pad 1 = Player B (cards).
-## Keyboard fallback for testing: A = WASD / J K L (attacks) / Space / U I O P (abilities), B = arrows / Enter / Backspace / mouse.
+## Keyboard fallback for testing: A = WASD / J K L (attacks) / Space / U I O P (abilities) / E (talk), B = arrows / Enter / Backspace / mouse.
 
 const FIGHTER_PAD := 0
 const CARDS_PAD := 1
@@ -39,6 +39,8 @@ func _ready() -> void:
 	_key("fighter_ability_3", KEY_O)
 	_button("fighter_ability_4", FIGHTER_PAD, JOY_BUTTON_RIGHT_SHOULDER)   # R1
 	_key("fighter_ability_4", KEY_P)
+	_button("fighter_interact", FIGHTER_PAD, JOY_BUTTON_BACK)               # Select / Share: talk to NPCs
+	_key("fighter_interact", KEY_E)
 
 	# Player B: cards
 	_button("cards_left", CARDS_PAD, JOY_BUTTON_DPAD_LEFT)
@@ -49,6 +51,8 @@ func _ready() -> void:
 	_key("cards_play", KEY_ENTER)
 	_button("cards_cancel", CARDS_PAD, JOY_BUTTON_B)        # Circle / B
 	_key("cards_cancel", KEY_BACKSPACE)
+	_button("cards_draw", CARDS_PAD, JOY_BUTTON_Y)          # Triangle / Y: buy a card (mana)
+	_key("cards_draw", KEY_UP)
 	_axis("cards_cursor_left", CARDS_PAD, JOY_AXIS_LEFT_X, -1.0)
 	_axis("cards_cursor_right", CARDS_PAD, JOY_AXIS_LEFT_X, 1.0)
 	_axis("cards_cursor_up", CARDS_PAD, JOY_AXIS_LEFT_Y, -1.0)

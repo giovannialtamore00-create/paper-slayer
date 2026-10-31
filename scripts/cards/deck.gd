@@ -2,6 +2,7 @@ extends RefCounted
 class_name Deck
 ## Player B's deck and hand. Played cards go to the played pile (only Appello brings them back).
 ## Mana is checked at the moment of activation: if there isn't enough, the card stays in hand.
+## Playing a card draws nothing: B buys draws with mana (buy_draw), hand max MAX_HAND.
 
 ## Fire hits set the whole hand burning (not played in time = lost); ice hits freeze one card (can't be
 ## played until it thaws). Each card's state sits in `hand_state`, parallel to `hand`.
@@ -10,10 +11,12 @@ signal changed
 signal card_burned(id: String)
 
 enum PlayResult { PLAYED, NOT_ENOUGH_MANA, INVALID, FROZEN }
+enum DrawResult { DRAWN, HAND_FULL, DECK_EMPTY, NOT_ENOUGH_MANA }
 
 const PLACEHOLDER_COPIES_PER_CARD := 2
 const STARTING_HAND := 4
-const DRAW_AFTER_PLAY := 1
+const MAX_HAND := 5                       # no draw or return goes past this
+const PLACEHOLDER_DRAW_COST_FRACTION := 0.1   # B's paid draw costs this share of Game.MAX_MANA
 const PLACEHOLDER_BURN_TIME := 5.0        # s a burning card can still be played
 const PLACEHOLDER_FREEZE_TIME := 8.0      # s a frozen card stays frozen
 
@@ -42,11 +45,11 @@ func setup(card_ids: Array, copies: int = PLACEHOLDER_COPIES_PER_CARD, rng_seed:
 	_shuffle(draw_pile)
 	draw(STARTING_HAND)
 
-## Draws up to n cards from the deck into the hand. Returns how many were drawn.
+## Draws up to n cards from the deck into the hand (never past MAX_HAND). Returns how many were drawn.
 func draw(n: int) -> int:
 	var drawn := 0
 	for i in n:
-		if draw_pile.is_empty():
+		if draw_pile.is_empty() or hand.size() >= MAX_HAND:
 			break
 		_sync_state()
 		hand.append(draw_pile.pop_back())
@@ -64,7 +67,7 @@ func add_card(id: String) -> void:
 ## Appello: one copy of a played card goes back to the hand (the most recent one).
 func return_played(id: String) -> void:
 	var i := played.rfind(id)
-	if i >= 0:
+	if i >= 0 and hand.size() < MAX_HAND:
 		played.remove_at(i)
 		_sync_state()
 		hand.append(id)
@@ -91,9 +94,23 @@ func play(index: int, ctx: Dictionary) -> PlayResult:
 	hand_state.remove_at(index)
 	CardLibrary.apply(id, ctx)
 	played.append(id)
-	draw(DRAW_AFTER_PLAY)
 	changed.emit()
 	return PlayResult.PLAYED
+
+## B's paid draw: 10% of max mana (rounded up, at least 1) for one card.
+static func draw_cost() -> int:
+	return maxi(ceili(Game.MAX_MANA * PLACEHOLDER_DRAW_COST_FRACTION), 1)
+
+## Pays draw_cost() and draws one card. Nothing is paid when it is refused.
+func buy_draw() -> DrawResult:
+	if hand.size() >= MAX_HAND:
+		return DrawResult.HAND_FULL
+	if draw_pile.is_empty():
+		return DrawResult.DECK_EMPTY
+	if not Game.spend_mana(draw_cost()):
+		return DrawResult.NOT_ENOUGH_MANA
+	draw(1)
+	return DrawResult.DRAWN
 
 # ---------- fire and ice ----------
 

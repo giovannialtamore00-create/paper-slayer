@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 14: Gray Witness. Bone dome head with 3 green eyes, rolled scarf collar, long grey-teal cloak
+       that fades into wisps. Hovers and watches. No attacks yet. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="4"/></filter>
+    <!-- cloak fades out toward the hem -->
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff"/><stop offset=".62" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="hem" maskUnits="userSpaceOnUse" x="-120" y="40" width="240" height="220">
+      <rect x="-120" y="40" width="240" height="220" fill="url(#fade)"/>
+    </mask>
+    <!-- green eye orb in a dark socket, centre (0,0), radius 10 -->
+    <symbol id="orb" overflow="visible">
+      <circle r="12.5" fill="#6d6250" stroke="#1f1d24" stroke-width="2.6"/>
+      <circle r="9" fill="#7fbf96" stroke="#1f1d24" stroke-width="2"/>
+      <path d="M-6,2 Q-4,7 2,8" fill="none" stroke="#3f7a5a" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="-3" cy="-3.5" r="2.6" fill="#f4fff6"/>
+    </symbol>
+  </defs>
+
+  <style>
+    .hover { animation: hover 4s ease-in-out infinite; }
+    .glow { animation: glow 4s ease-in-out infinite; }
+    .shadow { transform-box: fill-box; transform-origin: 50% 50%; animation: shadow 4s ease-in-out infinite; }
+    @keyframes hover { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+    @keyframes glow { 0%,100% { opacity: .35; } 50% { opacity: .85; } }
+    @keyframes shadow { 0%,100% { transform: scale(1); opacity: .22; } 50% { transform: scale(.85); opacity: .14; } }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Gray Witness</text>
+    <text x="232" y="44" font-size="15">no floor yet · hovers and watches (no attacks yet)</text>
+  </g>
+
+  <ellipse class="shadow" cx="300" cy="386" rx="50" ry="6" fill="#5a5146"/>
+
+  <g class="hover">
+    <g transform="translate(300 132) scale(.78)">
+
+
+      <!-- cloak -->
+      <g mask="url(#hem)">
+        <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+          <path d="M-70,62 Q-84,140 -70,226 L-48,214 L-36,232 L-18,216 L0,236 L18,216 L36,234 L52,214 L74,224 Q86,140 72,62 Z" fill="#7d989b"/>
+          <!-- red-brown lining down both edges, wider on the right -->
+          <path d="M48,66 Q70,140 64,222 L74,222 Q82,140 62,64 Z" fill="#9a4a34"/>
+          <path d="M-52,66 Q-70,140 -64,216 L-70,222 Q-80,140 -60,64 Z" fill="#9a4a34"/>
+          <!-- darker fold shadows -->
+          <path d="M-20,80 Q-30,150 -22,214 L-10,218 Q-16,150 -8,80 Z M22,84 Q30,150 26,212 L36,216 Q42,150 32,84 Z" fill="#5e7a7e"/>
+        </g>
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+          <path d="M-70,62 Q-84,140 -70,226 M72,62 Q86,140 74,224"/>
+          <path d="M48,66 Q70,140 64,222 M-52,66 Q-70,140 -64,216" stroke-width="1.8"/>
+          <path d="M-14,84 Q-22,150 -16,214 M28,86 Q36,150 32,212" stroke="#4d6568" stroke-width="1.8"/>
+        </g>
+      </g>
+
+      <!-- rolled scarf collar: brown outer roll over an olive band -->
+      <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+        <path d="M-74,40 Q0,24 74,40 Q84,58 74,76 Q0,94 -74,76 Q-84,58 -74,40 Z" fill="#8a5a3a"/>
+        <path d="M-68,48 Q0,36 68,48 Q72,58 68,64 Q0,76 -68,64 Q-72,58 -68,48 Z" fill="#7d7a4a"/>
+      </g>
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+        <path d="M-74,40 Q0,24 74,40 Q84,58 74,76 Q0,94 -74,76 Q-84,58 -74,40 Z"/>
+        <path d="M-68,64 Q0,76 68,64" stroke-width="2"/>
+        <!-- wrap folds -->
+        <path d="M-40,70 q8,-12 22,-14 M18,74 q10,-12 26,-12 M-60,52 q10,4 14,14" stroke-width="1.8"/>
+      </g>
+
+      <!-- head (big, like the reference) -->
+      <g transform="translate(0 40) scale(1.35) translate(0 -40)">
+      <!-- head: bone dome -->
+      <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+        <path d="M-46,34 Q-54,-38 0,-52 Q54,-38 46,34 Q40,48 0,50 Q-40,48 -46,34 Z" fill="#e6dac0"/>
+        <path d="M-46,34 Q-50,0 -40,-24 Q-44,10 -30,40 Z M46,34 Q50,0 40,-24 Q44,10 30,40 Z" fill="#c4b18e"/>
+        <!-- face plate: a darker panel from the top eye down to the chin -->
+        <path d="M-9,32 L9,32 L10,46 L-10,46 Z" fill="#cbb995"/>
+      </g>
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+        <path d="M-46,34 Q-54,-38 0,-52 Q54,-38 46,34 Q40,48 0,50 Q-40,48 -46,34 Z"/>
+        <!-- centre ridge (nose plate) -->
+        <path d="M-9,32 L-10,46 M9,32 L10,46 M-9,32 L9,32" stroke-width="2"/>
+        <!-- dome crease -->
+        <path d="M-30,-36 Q-14,-46 0,-46" stroke="#8a7a5c" stroke-width="1.8"/>
+      </g>
+
+      <!-- eyes: one on top, two below -->
+      <g class="glow" fill="#9fe8b6" filter="url(#glow)">
+        <circle cx="0" cy="-14" r="14"/><circle cx="-24" cy="18" r="14"/><circle cx="24" cy="18" r="14"/>
+      </g>
+      <g filter="url(#wobble)">
+        <use href="#orb" x="0" y="-14"/>
+        <use href="#orb" x="-24" y="18"/>
+        <use href="#orb" x="24" y="18"/>
+      </g>
+      </g>
+    </g>
+  </g>
+</svg>

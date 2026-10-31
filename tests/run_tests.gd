@@ -32,6 +32,8 @@ func _run() -> void:
 	await _test_level_card_teleport()
 	await _test_level_camera_above_cards()
 	await _test_level_dummies()
+	await _test_headset_chick()
+	await _test_bidello()
 	_test_mob_art()
 	_test_mob_spawns()
 	await _test_mob_attacks()
@@ -157,7 +159,9 @@ func _test_snip_combo() -> void:
 	var c := Vector2(640, 360)
 	f.teleport_to(c)
 	f.facing = Vector2.RIGHT
-	var front := _enemy_at(c + Vector2(60, 0))
+	var front := _enemy_at(c + Vector2(45, 0))
+	var close := _enemy_at(c + Vector2(15, 25))     # beside the fighter, just outside the thin tip of the cone
+	var close_behind := _enemy_at(c + Vector2(-22, 0))
 	var behind := _enemy_at(c + Vector2(-60, 0))
 	var side := _enemy_at(c + Vector2(0, 70))
 	var far := _enemy_at(c + Vector2(150, 0))
@@ -166,6 +170,8 @@ func _test_snip_combo() -> void:
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 1 and f.is_attacking(), "snip 1 starts at once")
 	_check(front.hits == 1 and behind.hits == 0 and side.hits == 0 and far.hits == 0, "snip hits only the enemy in front")
+	_check(close.hits == 1 and close_behind.hits == 0, "snip hits a mob right beside the fighter inside the slash, not one behind")
+	_check(Fighter.PLACEHOLDER_SNIP_RANGE == 54.0, "snip range is 25% shorter (72 -> 54)")
 	await _frames(10)
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 2 and front.hits == 2 and behind.hits == 0, "snip 2 continues the combo")
@@ -260,6 +266,110 @@ func _test_level_dummies() -> void:
 	await _frames(2)
 	_check(d.view.get_children().filter(func(n): return n is TrainingDummy).is_empty(), "no dummies on the Law floor")
 
+func _test_headset_chick() -> void:
+	print("level 1: Headset Chick NPC")
+	var d := await _load_level()
+	_check(d.view.npcs.is_empty(), "no NPC on the ground floor")
+	d.go_to_floor(1, LevelData.FLOORS[0].stairs[0].arrive)
+	await _frames(2)
+	_check(d.view.npcs.size() == 1, "Headset Chick on the Law floor")
+	var chick = d.view.npcs[0]
+	_check(FloorView.tile_at(chick.global_position) == Vector2i(50, 16), "chick at the end of the corridor")
+	_check(not chick.is_in_group("enemies"), "chick is not an enemy")
+	_check(chick.sprite.texture != null, "chick shows its idle art")
+	var f0: Texture2D = chick.sprite.texture
+	await _frames(10)
+	_check(chick.sprite.texture != f0, "chick idle loop animates")
+	var ys := []
+	for i in 60:                         # one bob = 1 s = 60 frames
+		await _frames(1)
+		ys.append(chick.sprite.position.y)
+	_check(ys.min() < -5.0 and ys.max() > -1.0, "chick bobs up and down to the beat")
+	# far away: interact does nothing
+	d.fighter.teleport_to(FloorView.tile_center(Vector2i(30, 18)))
+	await _frames(1)
+	await _press("fighter_interact")
+	_check(not chick.bubble.is_showing(), "no bubble when the fighter is far")
+	# walk into it from the left: it blocks
+	d.fighter.teleport_to(chick.global_position + Vector2(-90, -14))
+	Input.action_press("fighter_right")
+	await _frames(30)
+	Input.action_release("fighter_right")
+	_check(d.fighter.global_position.x < chick.global_position.x - 20, "chick is solid")
+	await _press("fighter_interact")
+	_check(chick.bubble.is_showing() and chick.bubble.text == "ascolto la musica", "close + interact -> 'ascolto la musica'")
+	d.fighter.facing = Vector2.RIGHT
+	await _press("fighter_attack_1")
+	_check(chick.bubble.text == "ascolto la musica", "snips do not bother the chick")
+
+func _test_bidello() -> void:
+	print("level 1: Bidello NPC")
+	var d := await _load_level()
+	d.go_to_floor(2, LevelData.FLOORS[1].stairs[1].arrive)
+	await _frames(2)
+	_check(d.view.npcs.size() == 1 and d.view.npcs[0] is Bidello, "Bidello on the History floor")
+	var b = d.view.npcs[0]
+	_check(FloorView.tile_at(b.global_position).y == 18, "Bidello in the corridor")
+	_check(not b.is_in_group("enemies"), "Bidello is not an enemy")
+	_check(b is PhysicsBody2D and b.collision_layer & 1, "Bidello is solid")
+	var f0: Texture2D = b.sprite.texture
+	await _frames(10)
+	_check(b.sprite.texture != f0, "Bidello sweep loop animates")
+	# far from the fighter: he walks, turns at the end of his patrol
+	d.fighter.teleport_to(FloorView.tile_center(Vector2i(28, 16)))
+	var x0: float = b.position.x
+	await _frames(60)
+	_check(absf(b.position.x - x0) > 20.0, "Bidello walks along the corridor")
+	b.dir = 1.0
+	b.position.x = b.max_x - 2.0
+	await _frames(10)
+	_check(b.dir < 0.0 and b.sprite.scale.x < 0.0 and b.position.x <= b.max_x, "turns back and faces left at the end")
+	b.position.x = b.min_x + 2.0
+	await _frames(10)
+	_check(b.dir > 0.0 and b.sprite.scale.x > 0.0 and b.position.x >= b.min_x, "turns back and faces right at the other end")
+	d.fighter.teleport_to(FloorView.tile_center(Vector2i(40, 18)))
+	await _frames(1)
+	await _press("fighter_interact")
+	_check(not b.bubble.is_showing(), "no bubble when the fighter is far")
+	# close: line 1, interact again -> line 2, again -> quiet; stands still while talking
+	b.position.x = (b.min_x + b.max_x) * 0.5
+	d.fighter.teleport_to(b.global_position + Vector2(-60, -14))
+	await _frames(1)
+	await _press("fighter_interact")
+	_check(b.bubble.is_showing() and b.bubble.text == "ho lasciato la scuola in seconda media,", "interact -> first line")
+	var x1: float = b.position.x
+	await _frames(120)
+	_check(is_equal_approx(b.position.x, x1) and b.bubble.text == Bidello.LINES[0], "stands still on the first line (still up after 2 s)")
+	await _press("fighter_interact")
+	_check(b.bubble.is_showing() and b.bubble.text == "ma sono sempre stato una persona molto curiosa.", "interact again -> second line replaces the first")
+	await _frames(60)
+	_check(is_equal_approx(b.position.x, x1), "stands still on the second line")
+	await _press("fighter_interact")
+	_check(not b.bubble.is_showing(), "interact on the last line -> bubble closes")
+	await _frames(30)
+	_check(not is_equal_approx(b.position.x, x1), "back to sweeping after the dialogue")
+	await _press("fighter_interact")
+	_check(b.bubble.text == Bidello.LINES[0], "talking again starts from the first line")
+	await _frames(int(Bidello.PLACEHOLDER_TALK_TIME * 60) + 5)
+	_check(not b.bubble.is_showing() and b.line_index == -1, "left alone, the line times out and the dialogue resets")
+	# solid: the fighter can't walk through him
+	b.position.x = (b.min_x + b.max_x) * 0.5
+	b.dir = 1.0
+	d.fighter.teleport_to(b.global_position + Vector2(-90, -14))
+	await _frames(1)
+	Input.action_press("fighter_right")
+	await _frames(40)
+	Input.action_release("fighter_right")
+	_check(d.fighter.global_position.x < b.global_position.x - 20, "fighter can't walk through the Bidello")
+	# fighter standing in his way: he waits, doesn't push through
+	b.position.x = (b.min_x + b.max_x) * 0.5
+	b.dir = 1.0
+	d.fighter.teleport_to(b.global_position + Vector2(60, -14))
+	var fx: float = d.fighter.global_position.x
+	await _frames(120)
+	_check(b.global_position.x < d.fighter.global_position.x - 30 and absf(d.fighter.global_position.x - fx) < 10.0,
+		"blocked by the fighter, he waits (no shoving)")
+
 func _test_mana() -> void:
 	print("shared mana")
 	var game = root.get_node("Game")
@@ -295,10 +405,37 @@ func _test_deck_basics() -> void:
 	var c := await _cards(["greed", "fast_boost", "rage", "rage"])
 	var r = c.deck.play(2, {"fighter": c.f})
 	_check(r == 0 and c.game.mana == c.game.MAX_MANA - 3, "play Rage: pays 3 mana")
-	_check(c.deck.hand.size() == 4 and c.deck.draw_pile.size() == 4, "played card gone, drew 1 after")
+	_check(c.deck.hand.size() == 3 and c.deck.draw_pile.size() == 5, "played card gone, nothing drawn")
 	c.deck.play(0, {"fighter": c.f})
 	c.deck.play(0, {"fighter": c.f})
 	_check(c.game.mana == c.game.MAX_MANA - 7, "several cards in a row while mana lasts (-3-2-2)")
+	# Paid draw: 10% of max mana, hand max 5.
+	_check(c.deck.draw_cost() == ceili(c.game.MAX_MANA * 0.1), "a draw costs 10%% of max mana (%d of %d)" % [c.deck.draw_cost(), c.game.MAX_MANA])
+	c.game.reset()
+	c.deck.hand.assign(["rage", "rage", "rage"])
+	c.deck.hand_state.assign([{"burn": 0.0, "frozen": 0.0}, {"burn": 0.0, "frozen": 0.0}, {"burn": 0.0, "frozen": 0.0}])
+	var pile_before: int = c.deck.draw_pile.size()
+	_check(c.deck.buy_draw() == 0 and c.deck.hand.size() == 4 and c.deck.draw_pile.size() == pile_before - 1
+		and c.game.mana == c.game.MAX_MANA - c.deck.draw_cost(), "buy a draw: +1 card, pays the cost")
+	c.deck.buy_draw()
+	var m: int = c.game.mana
+	_check(c.deck.hand.size() == 5 and c.deck.buy_draw() == 1 and c.deck.hand.size() == 5 and c.game.mana == m, "hand full at 5: draw refused, nothing paid")
+	_check(c.deck.draw(3) == 0, "no card effect draws past 5 either")
+	c.deck.hand.assign(["rage"])
+	c.deck.hand_state.assign([{"burn": 0.0, "frozen": 0.0}])
+	c.game.add_mana(-c.game.mana)
+	_check(c.deck.buy_draw() == 3 and c.deck.hand.size() == 1, "not enough mana: draw refused")
+	c.game.reset()
+	c.deck.draw_pile.clear()
+	_check(c.deck.buy_draw() == 2 and c.game.mana == c.game.MAX_MANA, "empty deck: draw refused, nothing paid")
+	c.deck.draw_pile.assign(["heal"])
+	c.ui.buy_draw()
+	_check(c.deck.hand.size() == 2, "the hand UI draw (Y / Up) buys a card")
+	c.deck.draw_pile.assign(["heal"])
+	var pile_center: Vector2 = c.ui.deck_rect().get_center()
+	await _mouse("button", pile_center, true)
+	await _mouse("button", pile_center, false)
+	_check(c.deck.hand.size() == 3, "clicking the deck pile buys a card")
 	c.deck.add_card("heal")
 	_check("heal" in c.deck.draw_pile, "fighter can add a card to the deck")
 
@@ -318,7 +455,7 @@ func _test_card_effects() -> void:
 	_check(f.health == f.max_health - 2, "Shield: a 3 damage hit does 2")
 	var before: int = deck.hand.size()
 	deck.play(deck.hand.find("greed"), {"fighter": f})
-	_check(deck.hand.size() == before - 1 + 2 + 1, "Greed draws 2 (+1 for playing)")
+	_check(deck.hand.size() == mini(before - 1 + 2, deck.MAX_HAND), "Greed draws 2 (hand max 5)")
 	c.game.reset()
 	deck.play(deck.hand.find("gummy_sword"), {"fighter": f})
 	_check(f.equipment.get("weapon") == "gummy_sword" and f.has_node("EquipmentVisual"), "Gummy Sword equipped and drawn")
@@ -373,7 +510,7 @@ func _test_mouse_drag_teleport() -> void:
 	await _mouse("move", Vector2(900, 200))
 	await _mouse("button", Vector2(900, 200), false)
 	_check(c.f.global_position == Vector2(900, 200), "fighter teleported to drop spot (%s)" % c.f.global_position)
-	_check(c.deck.hand.size() == 2 and c.game.mana == c.game.MAX_MANA - 2, "card gone, drew 1, paid 2")
+	_check(c.deck.hand.size() == 1 and c.game.mana == c.game.MAX_MANA - 2, "card gone, no draw, paid 2")
 	var rage_center: Vector2 = c.ui.card_rect(0).get_center()
 	await _mouse("button", rage_center, true)
 	await _mouse("button", rage_center, false)
@@ -1009,7 +1146,7 @@ func _test_author_cards() -> void:
 	f = c.f
 	f.facing = Vector2.RIGHT
 	var near := _fake_enemy(f.global_position + Vector2(50, 0))
-	var far := _fake_enemy(f.global_position + Vector2(125, 0))
+	var far := _fake_enemy(f.global_position + Vector2(100, 0))
 	f.attack()
 	await _frames(80)
 	_check(near.hits == 1 and far.hits == 0, "normal snip: only the near enemy")
@@ -1423,7 +1560,8 @@ func _test_burning_cards() -> void:
 	_check(absf(deck.burn_left(0) - 3.0) < 0.01, "a second fire hit does not refresh the timer")
 	var r = deck.play(deck.hand.find("rage"), {"fighter": f})
 	_check(r == 0 and "rage" in deck.played, "a burning card can still be played in time")
-	_check(deck.hand.size() == 3 and deck.burn_left(2) == 0.0, "the card drawn after is not burning")
+	_check(deck.hand.size() == 2, "playing draws nothing")
+	_check(deck.buy_draw() == 0 and deck.hand.size() == 3 and deck.burn_left(2) == 0.0, "a card drawn after is not burning")
 	deck.tick(3.1)
 	_check(deck.hand == ["rage"] and lost.size() == 2 and "heal" in lost and "shield" in deck.burned and deck.burned.size() == 2, "time up: the burning cards are lost, the new one stays")
 	_check(not "heal" in deck.draw_pile and not "heal" in deck.played, "burned cards are gone for good")

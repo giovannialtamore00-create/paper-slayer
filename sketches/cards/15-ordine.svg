@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <!-- Card art: Ordine. A goblin frozen in ice by a court order. -->
+  <defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></defs>
+  <rect width="300" height="420" fill="#f4efe0"/>
+  <g filter="url(#w)" fill="none" stroke="#2b4a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 360l-10-200 40-40 60 20 70-15 30 45-10 190z" fill="#cfe8f5"/>
+    <circle cx="150" cy="230" r="42" fill="#9ccc8a"/>
+    <path d="M110 220l-25-25M190 220l25-25" />
+    <circle cx="135" cy="225" r="5" fill="#2b4a8a"/><circle cx="168" cy="225" r="5" fill="#2b4a8a"/>
+    <path d="M135 255h32"/>
+    <path d="M150 272v60M150 290l-30 20M150 290l30 20M150 332l-20 25M150 332l20 25"/>
+    <path d="M85 150l20 30M215 150l-20 30M150 130v30" stroke-width="2"/>
+    <path d="M60 45h50v30H60zM85 45v-15" fill="#fff" transform="translate(150 -5)"/>
+    <path d="M220 40l20 30M240 40l-20 30M230 35v40" stroke-width="2.5"/>
+  </g>
+</svg>

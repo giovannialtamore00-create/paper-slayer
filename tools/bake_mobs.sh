@@ -14,6 +14,21 @@ FREEZE='.drift, .slide, .float { animation: none !important; }'
 ONLY_SHOT='* { visibility: hidden; } .shot, .shot * { visibility: visible; } .shot { animation: none !important; opacity: 1 !important; }'
 ONLY_PAPER='* { visibility: hidden; } .p, #sheet, #sheet * { visibility: visible; } .p { animation: none !important; opacity: 1 !important; }'
 
+# NPCs (bash tools/bake_mobs.sh npc = only these): idle loop with its music notes and the tiny chick's swing.
+# The chick's own sway, squash and nod are frozen and there is no shadow: the game bobs it (headset_chick.gd).
+bake_npcs() {
+  rm -rf assets/mobs/headset_chick
+  node tools/bake_svg_frames.mjs sketches/11-headset-chick.svg assets/mobs/headset_chick "$TIMES" "$BG, .walk > ellipse" \
+    ".sway, .bob, .nod { animation: none !important; }"
+  # Bidello: sweep, rock and dust stay baked in; the game walks him and draws his shadow (bidello.gd).
+  rm -rf assets/mobs/bidello
+  node tools/bake_svg_frames.mjs sketches/16-bidello-a-sweeper.svg assets/mobs/bidello "$TIMES" "$BG, svg > ellipse" ""
+  # Proud Mom: breath, head lean, strand and handbag stay baked in; the game draws her shadow (proud_mom.gd).
+  rm -rf assets/mobs/proud_mom
+  node tools/bake_svg_frames.mjs sketches/19-proud-mom.svg assets/mobs/proud_mom "$TIMES" "$BG, .walk > ellipse" ""
+}
+if [ "$1" = "npc" ]; then bake_npcs; exit 0; fi
+
 if [ "$1" != "history" ]; then
 rm -rf assets/mobs
 node tools/bake_svg_frames.mjs sketches/01-goblin-judges.svg assets/mobs/goblin_judges "$TIMES" "$BG, .shot" "$FREEZE"
@@ -38,3 +53,4 @@ node tools/bake_svg_frames.mjs sketches/08-tombstone.svg assets/mobs/skeleton_ha
 node tools/bake_svg_frames.mjs sketches/09-revisionist.svg assets/mobs/revisionist "$TIMES" "$BG, svg > g[mask], .crumbs" "$HFREEZE"
 node tools/bake_svg_frames.mjs sketches/10-emperor-bust.svg assets/mobs/emperor_bust "$TIMES" "$BG, .mini" "$HFREEZE"
 node tools/bake_svg_frames.mjs sketches/10-emperor-bust.svg assets/mobs/mini_bust 0 "$BG, .walk > ellipse, .boss, .mini2, .smoke" ".walk, .minirun { animation: none !important; } .mini $STILL"
+if [ "$1" != "history" ]; then bake_npcs; fi

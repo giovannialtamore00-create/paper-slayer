@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <!-- Card art: Obiezione. Pointing hand shouting OBJECTION, blocking a hit. -->
+  <defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></defs>
+  <rect width="300" height="420" fill="#f4efe0"/>
+  <g filter="url(#w)" fill="none" stroke="#2b4a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 40h220l-20 70 20 60H40l20-60z" fill="#fff"/>
+    <text x="150" y="125" font-size="56" text-anchor="middle" fill="#c0392b" stroke="none" font-family="Comic Sans MS, cursive">!</text>
+    <path d="M110 380V290l-25-15c-8-6-2-18 8-14l17 10V215c0-14 22-14 22 0v50c8-5 22-3 22 8 10-4 22 0 22 12 10-2 20 6 18 20l-5 55z" fill="#f5d0b0"/>
+    <path d="M50 270l-35 15M55 300l-40 25M245 230l35-15" stroke-width="2.5"/>
+    <path d="M240 330l-25-20M270 345l-30-15" stroke="#c0392b"/>
+  </g>
+</svg>

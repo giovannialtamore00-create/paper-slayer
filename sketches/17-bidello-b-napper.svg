@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 17: Bidello B, Napper. Round janitor asleep on an upside-down bucket, cap over the eyes,
+       arms folded on the belly, a huge key ring on the belt, mop leaning beside him.
+       Idle loop (4 s): 2 slow breaths (belly swells, head lifts), keys jingle, z's drift up. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+  </defs>
+
+  <style>
+    .breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 2s ease-in-out infinite; }
+    .head { transform-box: fill-box; transform-origin: 50% 100%; animation: head 2s ease-in-out infinite; }
+    .keys { transform-box: fill-box; transform-origin: 50% 0; animation: keys 1s ease-in-out infinite; }
+    .z { animation: z 2s linear infinite; opacity: 0; }
+    .z2 { animation-delay: -.66s; } .z3 { animation-delay: -1.33s; }
+    @keyframes breathe { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.05,1.03); } }
+    @keyframes head { 0%,100% { transform: translateY(2px) rotate(-2deg); } 50% { transform: translateY(-4px) rotate(1deg); } }
+    @keyframes keys { 0%,100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+    @keyframes z {
+      0% { transform: translate(0,0) scale(.6); opacity: 0; }
+      15% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { transform: translate(34px,-46px) scale(1.3); opacity: 0; }
+    }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Bidello B · Napper</text>
+    <text x="290" y="44" font-size="15">idle loop · asleep on the job</text>
+  </g>
+
+  <path d="M70,340 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <ellipse cx="300" cy="342" rx="78" ry="10" fill="#5a5146" opacity=".25"/>
+  <g transform="translate(300 340)">
+    <!-- z's -->
+    <g fill="#2b4a8a" font-family="'Comic Sans MS','Segoe Print',cursive" font-weight="bold" filter="url(#wobble)">
+      <text class="z" x="30" y="-200" font-size="26">z</text>
+      <text class="z z2" x="30" y="-200" font-size="22">z</text>
+      <text class="z z3" x="30" y="-200" font-size="30">Z</text>
+    </g>
+
+    <!-- mop leaning on the left -->
+    <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+      <path d="M-122,-6 Q-110,-34 -96,-30 Q-82,-30 -84,-4 Z" fill="#e9e2c8"/>
+      <path d="M-104,-30 L-74,-212 L-68,-210 L-98,-28 Z" fill="#b58a52"/>
+    </g>
+    <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+      <path d="M-104,-30 L-74,-212 M-98,-28 L-68,-210"/>
+      <path d="M-122,-6 Q-110,-34 -96,-30 Q-82,-30 -84,-4"/>
+      <path d="M-118,-6 L-120,0 M-110,-8 L-110,0 M-101,-8 L-100,0 M-92,-8 L-90,0 M-86,-6 L-84,0" stroke-width="2"/>
+    </g>
+
+    <!-- upside-down bucket -->
+    <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+      <path d="M-30,-58 L30,-58 L38,0 L-38,0 Z" fill="#8a9fb3"/>
+    </g>
+    <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+      <path d="M-30,-58 L30,-58 L38,0 L-38,0 Z"/>
+      <path d="M-34,-30 L34,-30 M-36,-14 L36,-14" stroke-width="2"/>
+    </g>
+
+    <g class="breathe">
+      <!-- color -->
+      <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+        <ellipse cx="0" cy="-108" rx="58" ry="52" fill="#5b7aa6"/>
+        <rect x="-46" y="-70" width="24" height="56" rx="8" fill="#4b4f5c"/>
+        <rect x="22" y="-70" width="24" height="56" rx="8" fill="#4b4f5c"/>
+        <ellipse cx="-36" cy="-10" rx="16" ry="8" fill="#3a3530"/>
+        <ellipse cx="36" cy="-10" rx="16" ry="8" fill="#3a3530"/>
+      </g>
+      <!-- pen: body, legs dangling in front of the bucket -->
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+        <ellipse cx="0" cy="-108" rx="58" ry="52"/>
+        <path d="M-46,-66 L-46,-16 M-22,-66 L-22,-16 M22,-66 L22,-16 M46,-66 L46,-16"/>
+        <ellipse cx="-36" cy="-10" rx="16" ry="8"/>
+        <ellipse cx="36" cy="-10" rx="16" ry="8"/>
+        <!-- belt -->
+        <path d="M-54,-80 Q0,-66 54,-80" stroke-width="5" stroke="#3a3530"/>
+        <rect x="-8" y="-80" width="16" height="10" stroke-width="2.4"/>
+        <!-- overall straps and bib -->
+        <path d="M-30,-152 L-24,-116 M30,-152 L24,-116" stroke-width="2.4"/>
+        <path d="M-24,-116 L24,-116 L22,-92 L-22,-92 Z" stroke-width="2.4"/>
+        <!-- arms folded on the belly -->
+        <path d="M-56,-132 Q-44,-96 14,-104" fill="#5b7aa6"/>
+        <path d="M56,-132 Q44,-94 -12,-100" fill="#5b7aa6"/>
+        <circle cx="16" cy="-104" r="7" fill="#e8c39e"/>
+        <circle cx="-14" cy="-100" r="7" fill="#e8c39e"/>
+      </g>
+      <!-- key ring on the belt -->
+      <g transform="translate(40 -76)">
+        <g class="keys">
+          <g fill="#c9a43a" stroke="#1f1d24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+            <circle cx="0" cy="10" r="10" fill="none" stroke-width="2.6"/>
+            <path d="M-8,16 L-14,34 L-10,36 L-8,32 L-6,34 Z"/>
+            <path d="M-2,20 L-3,40 L1,40 L1,36 L4,36 Z"/>
+            <path d="M4,20 L8,38 L12,37 L11,33 L14,32 Z"/>
+            <path d="M9,15 L20,30 L23,27 L20,24 L22,22 Z"/>
+          </g>
+        </g>
+      </g>
+    </g>
+
+    <!-- head: cap pulled over the eyes, snoring -->
+    <g transform="translate(0 -156)">
+      <g class="head">
+        <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+          <circle cx="0" cy="-26" r="30" fill="#e8c39e"/>
+          <path d="M-32,-30 Q-30,-66 0,-66 Q30,-66 32,-30 Z" fill="#6b7a5a"/>
+        </g>
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+          <circle cx="0" cy="-26" r="30"/>
+          <path d="M-32,-30 Q-30,-66 0,-66 Q30,-66 32,-30 Z" fill="#6b7a5a"/>
+          <!-- visor down over the eyes -->
+          <path d="M-36,-30 Q0,-14 36,-30 Q0,-24 -36,-30 Z" fill="#55634a"/>
+          <!-- nose, snoring mouth, stubble -->
+          <ellipse cx="0" cy="-16" rx="7" ry="5" fill="#e6a98a"/>
+          <ellipse cx="2" cy="-4" rx="5" ry="4" stroke-width="2.6"/>
+          <path d="M-18,-6 l1,1 M-14,0 l1,1 M14,0 l1,1 M18,-6 l1,1 M-8,4 l1,1 M10,4 l1,1" stroke-width="2"/>
+          <!-- ears -->
+          <path d="M-30,-24 Q-38,-20 -30,-12 M30,-24 Q38,-20 30,-12" stroke-width="2.4"/>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

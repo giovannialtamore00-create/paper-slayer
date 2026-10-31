@@ -1,7 +1,7 @@
 extends Node2D
 class_name PallaOmbra
 ## Ability given by the Palla ombra card. Lives on the fighter.
-## The fighter shoots a shadow ball with Triangle (fighter_ability), once every 10 s.
+## The fighter shoots a shadow ball with its ability button (L2 / R2 / L1 / R1, the one it got), once every 10 s.
 
 const COOLDOWN := 10.0
 const PLACEHOLDER_DAMAGE := 3
@@ -13,7 +13,8 @@ var cooldown_left := 0.0
 func _physics_process(delta: float) -> void:
 	cooldown_left = maxf(cooldown_left - delta, 0.0)
 	var f := get_parent() as Fighter
-	if f and not f.dead and cooldown_left == 0.0 and Input.is_action_just_pressed("fighter_ability"):
+	var action := f.ability_action("palla_ombra") if f else ""
+	if f and not f.dead and cooldown_left == 0.0 and action != "" and Input.is_action_just_pressed(action):
 		shoot()
 	queue_redraw()
 

@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 12: Old Stump. Sits on its rock and never walks. Rocks back, puffs 3 little wisps out of its hollow top; they drift at you and pop. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+    <!-- little wisp, centre at (0,0), tail trails to the left -->
+    <symbol id="wisp" overflow="visible">
+      <g filter="url(#wobble)" stroke="#1f1d24" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M12,-2 Q12,-16 0,-16 Q-12,-16 -14,-4 Q-20,6 -34,8 Q-20,12 -8,12 Q12,12 12,-2 Z" fill="#fffdf6"/>
+        <circle cx="-1" cy="-4" r="1.8" fill="#1f1d24" stroke="none"/>
+        <circle cx="6" cy="-4" r="1.8" fill="#1f1d24" stroke="none"/>
+      </g>
+    </symbol>
+  </defs>
+
+  <style>
+    .stump { transform-box: fill-box; transform-origin: 50% 100%; animation: stump 4s ease-in-out infinite; }
+    .legs { transform-box: fill-box; transform-origin: 0% 0%; animation: legs 4s ease-in-out infinite; }
+    .w { opacity: 0; animation: fly1 4s ease-in-out infinite; }
+    .w2 { animation-name: fly2; animation-delay: .2s; }
+    .w3 { animation-name: fly3; animation-delay: .4s; }
+    .puff { animation: puff 4s linear infinite; }
+    .pop { animation: popfx 4s linear infinite; }
+    .bubble { transform-box: fill-box; transform-origin: 10% 100%; animation: pop 4s linear infinite; }
+    /* sits and sways, rocks back (inhale), lurches forward (puff) at 35% */
+    @keyframes stump {
+      0%,10% { transform: rotate(0); }
+      18% { transform: rotate(-2deg); }
+      26% { transform: rotate(0); }
+      32% { transform: rotate(-7deg) scale(1,1.04); }
+      36% { transform: rotate(5deg) scale(1.05,.95); }
+      42% { transform: rotate(0) scale(1); }
+      100% { transform: rotate(0); }
+    }
+    /* root-legs kick once when it puffs */
+    @keyframes legs { 0%,32% { transform: rotate(0); } 36% { transform: rotate(-8deg); } 44%,100% { transform: rotate(0); } }
+    /* wisps: out of the hollow top, up, then drift right toward you, pop */
+    @keyframes fly1 {
+      0%,34% { transform: translate(0,0) scale(.3); opacity: 0; }
+      36% { opacity: 1; }
+      42% { transform: translate(10px,-40px) scale(1); }
+      60% { transform: translate(140px,-30px) scale(1); }
+      78% { transform: translate(270px,20px) scale(1); opacity: 1; }
+      80%,100% { transform: translate(270px,20px) scale(1.4); opacity: 0; }
+    }
+    @keyframes fly2 {
+      0%,34% { transform: translate(0,0) scale(.3); opacity: 0; }
+      36% { opacity: 1; }
+      42% { transform: translate(-6px,-52px) scale(1); }
+      60% { transform: translate(120px,-44px) scale(1); }
+      78% { transform: translate(260px,-10px) scale(1); opacity: 1; }
+      80%,100% { transform: translate(260px,-10px) scale(1.4); opacity: 0; }
+    }
+    @keyframes fly3 {
+      0%,34% { transform: translate(0,0) scale(.3); opacity: 0; }
+      36% { opacity: 1; }
+      42% { transform: translate(20px,-26px) scale(1); }
+      60% { transform: translate(150px,10px) scale(1); }
+      78% { transform: translate(280px,50px) scale(1); opacity: 1; }
+      80%,100% { transform: translate(280px,50px) scale(1.4); opacity: 0; }
+    }
+    @keyframes puff { 0%,33.9% { opacity: 0; } 34%,40% { opacity: 1; } 44%,100% { opacity: 0; } }
+    @keyframes popfx { 0%,79.9% { opacity: 0; } 80%,86% { opacity: 1; } 88%,100% { opacity: 0; } }
+    /* bubble visible 2 s (8% -> 58%) */
+    @keyframes pop {
+      0%,7.9% { transform: scale(0); opacity: 0; }
+      8% { transform: scale(.2); opacity: 1; }
+      11% { transform: scale(1.12); }
+      13%,56% { transform: scale(1); opacity: 1; }
+      58%,100% { transform: scale(0); opacity: 0; }
+    }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Old Stump</text>
+    <text x="190" y="44" font-size="15">no floor yet · never walks, puffs wisps that drift at you</text>
+  </g>
+
+  <path d="M70,322 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+  <!-- grass tufts -->
+  <path d="M84,322 l4,-14 l3,14 l5,-10 l2,10 M300,322 l3,-10 l4,10 l4,-13 l2,13 M246,322 l3,-9 l3,9" fill="none" stroke="#3f7a2a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)"/>
+
+  <ellipse cx="170" cy="324" rx="84" ry="9" fill="#5a5146" opacity=".28"/>
+
+  <!-- the rock it sits on -->
+  <g transform="translate(170 322)">
+    <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+      <path d="M-64,0 Q-66,-26 -30,-34 Q20,-40 56,-28 Q74,-18 70,0 Z" fill="#a9abb6"/>
+    </g>
+    <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+      <path d="M-64,0 Q-66,-26 -30,-34 Q20,-40 56,-28 Q74,-18 70,0 Z"/>
+      <path d="M-40,-22 q20,-6 44,-4 M18,-14 q16,-2 30,4" stroke="#6a6c78" stroke-width="1.6"/>
+    </g>
+  </g>
+
+  <!-- stump, sitting on the rock (seat at y 292) -->
+  <g transform="translate(170 296)">
+    <g class="stump">
+      <!-- color -->
+      <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+        <path d="M-46,0 L-40,-150 L-30,-158 L-24,-146 L-12,-168 L-4,-150 L8,-176 L16,-150 L28,-160 L36,-144 L44,-150 L46,0 Z" fill="#c4683e"/>
+        <!-- dark hollow top -->
+        <path d="M-30,-152 Q0,-138 36,-148 L28,-158 L16,-150 L8,-170 L-4,-150 L-12,-162 L-24,-146 Z" fill="#3b2a24"/>
+        <!-- arm hanging down the right side -->
+        <path d="M34,-110 Q60,-100 60,-40 L58,22 L46,22 L44,-40 Q42,-90 30,-96 Z" fill="#b25a33"/>
+      </g>
+      <!-- pen -->
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+        <path d="M-46,0 L-40,-150 L-30,-158 L-24,-146 L-12,-168 L-4,-150 L8,-176 L16,-150 L28,-160 L36,-144 L44,-150 L46,0"/>
+        <path d="M-30,-150 Q0,-138 36,-146"/>
+        <path d="M34,-110 Q60,-100 60,-40 L58,22 L46,22 L44,-40 Q42,-90 30,-96"/>
+        <!-- bark grain -->
+        <path d="M-32,-84 q2,30 -2,54 M-14,-60 q2,30 0,46 M18,-82 q3,24 0,44 M10,-40 q2,16 0,30" stroke="#7a3a22" stroke-width="1.8"/>
+        <path d="M-38,-66 q8,-6 14,0" stroke="#7a3a22" stroke-width="1.8"/>
+      </g>
+      <!-- face: dot eyes, small smile -->
+      <g filter="url(#wobble)">
+        <circle cx="-30" cy="-104" r="3.4" fill="#1f1d24"/>
+        <circle cx="20" cy="-104" r="3.4" fill="#1f1d24"/>
+        <path d="M-11,-102 q6,5 12,0" fill="none" stroke="#1f1d24" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+      <!-- root-legs dangling over the rock edge -->
+      <g class="legs" transform="translate(-40 -10)">
+        <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+          <path d="M0,0 Q-30,0 -46,24 L-56,40 L-44,44 L-30,26 Q-16,14 10,14 Z" fill="#b25a33"/>
+          <path d="M40,0 Q10,4 -4,30 L-12,50 L0,52 L10,34 Q22,16 50,14 Z" fill="#b25a33"/>
+        </g>
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+          <path d="M0,0 Q-30,0 -46,24 L-56,40 L-44,44 L-30,26 Q-16,14 10,14"/>
+          <path d="M40,0 Q10,4 -4,30 L-12,50 L0,52 L10,34 Q22,16 50,14"/>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- puff from the hollow top -->
+  <g class="puff" fill="none" stroke="#8b7f6a" stroke-width="2.5" stroke-linecap="round" filter="url(#wobble)">
+    <path d="M150,124 q-10,-12 -4,-24 M178,110 q0,-16 8,-24 M206,122 q10,-10 8,-22"/>
+  </g>
+
+  <!-- wisps start inside the hollow top (178,132) -->
+  <g transform="translate(178 132)">
+    <g class="w"><use href="#wisp"/></g>
+    <g class="w w2"><use href="#wisp"/></g>
+    <g class="w w3"><use href="#wisp"/></g>
+  </g>
+
+  <!-- wisps popping where they land -->
+  <g class="pop" fill="none" stroke="#1f1d24" stroke-width="2.5" stroke-linecap="round" filter="url(#wobble)">
+    <path d="M448,152 l-10,-10 M448,152 l12,-8 M448,152 l0,14 M438,122 l-10,-8 M438,122 l12,-6 M458,182 l12,6 M458,182 l-4,12"/>
+  </g>
+
+  <!-- bubble -->
+  <g class="bubble" filter="url(#wobble)">
+    <path d="M262,128 Q236,128 236,108 Q236,82 286,82 L392,82 Q426,82 426,106 Q426,128 392,128 L282,128 L230,150 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round"/>
+    <text x="331" y="113" text-anchor="middle" font-family="'Comic Sans MS','Segoe Print',cursive" font-size="20" font-weight="bold" fill="#c0392b">Off you go!</text>
+  </g>
+</svg>

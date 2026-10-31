@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420">
+  <!-- Paper Slayer hero A: 3 face/eye variations of the Paper-Doll Graduate, idle loop. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="7"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="3" dy="4" stdDeviation="1.5" flood-color="#5a5146" flood-opacity=".35"/>
+    </filter>
+
+    <symbol id="silhouette" overflow="visible">
+      <path d="M18,-56 L46,-60 L60,-62"/>
+      <path d="M-30,0 L-26,-60 Q0,-70 26,-60 L30,0 Z"/>
+      <circle cx="0" cy="-86" r="22"/>
+      <path d="M-34,-108 L0,-122 L34,-108 L0,-96 Z"/>
+      <rect x="-30" y="-112" width="14" height="60" transform="rotate(-28 -23 -82)"/>
+    </symbol>
+
+    <!-- the doll without a face -->
+    <symbol id="doll" overflow="visible">
+      <g fill="#fffdf6" stroke="#fffdf6" stroke-width="16" stroke-linejoin="round"><use href="#silhouette"/></g>
+      <g transform="rotate(-28 -23 -82)" filter="url(#wobble)" stroke="#1f1d24" stroke-width="2.5">
+        <rect x="-30" y="-112" width="14" height="60" rx="6" fill="#fffdf6"/>
+        <path d="M-30,-86 L-16,-86 M-30,-80 L-16,-80" stroke="#c0392b" stroke-width="3"/>
+        <ellipse cx="-23" cy="-112" rx="7" ry="3" fill="#efe8d6"/>
+      </g>
+      <g transform="translate(2 2)" filter="url(#rough)" opacity=".92">
+        <path d="M-30,0 L-26,-60 Q0,-70 26,-60 L30,0 Z" fill="#2d2f4a"/>
+        <circle cx="0" cy="-86" r="22" fill="#f6d2b0"/>
+        <path d="M-34,-108 L0,-122 L34,-108 L0,-96 Z" fill="#1f1d24"/>
+      </g>
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+        <path d="M-30,0 L-26,-60 Q0,-70 26,-60 L30,0 Z"/>
+        <path d="M-8,-64 L0,-48 L8,-64" stroke-width="2"/>
+        <path d="M-12,-4 L-12,-30 M10,-4 L12,-34" stroke-width="1.8"/>
+        <path d="M-16,0 L-16,6 M16,0 L16,6" stroke-width="4"/>
+        <circle cx="0" cy="-86" r="22"/>
+        <path d="M-34,-108 L0,-122 L34,-108 L0,-96 Z"/>
+        <path d="M-16,-104 L-16,-98 Q0,-92 16,-98 L16,-104" fill="#1f1d24"/>
+      </g>
+      <g transform="translate(26 -108)" filter="url(#wobble)">
+        <g class="tassel">
+          <path d="M0,0 L2,20" stroke="#e8c14f" stroke-width="3"/>
+          <path d="M-3,20 L7,20 L5,30 L-1,30 Z" fill="#e8c14f" stroke="#1f1d24" stroke-width="2"/>
+        </g>
+      </g>
+      <!-- arm + closed scissors resting on the shoulder -->
+      <g transform="translate(20 -52)">
+        <path d="M0,0 L18,-4" stroke="#1f1d24" stroke-width="7" stroke-linecap="round"/>
+        <path d="M0,0 L18,-4" stroke="#2d2f4a" stroke-width="3" stroke-linecap="round"/>
+        <g transform="translate(26 -6) rotate(-60)" filter="url(#wobble)" stroke="#1f1d24" stroke-width="2.5" stroke-linejoin="round">
+          <path d="M0,0 L58,-3 L62,0 Z" fill="#d7dbe3"/>
+          <path d="M0,0 L58,3 L62,0 Z" fill="#c4c9d3"/>
+          <ellipse cx="-10" cy="-6" rx="9" ry="6" fill="none" stroke="#c0392b" stroke-width="5"/>
+          <ellipse cx="-10" cy="6" rx="9" ry="6" fill="none" stroke="#c0392b" stroke-width="5"/>
+          <circle cx="0" cy="0" r="3" fill="#8a8f9a"/>
+        </g>
+        <circle cx="20" cy="-4" r="5" fill="#f6d2b0" stroke="#1f1d24" stroke-width="2.5"/>
+      </g>
+    </symbol>
+
+    <!-- variation 3: eye holes cut right through the paper -->
+    <mask id="holes" maskUnits="userSpaceOnUse" x="-120" y="-220" width="240" height="260">
+      <rect x="-120" y="-220" width="240" height="260" fill="#fff"/>
+      <path d="M-16,-90 Q-8,-103 0,-90 Q-8,-80 -16,-90 Z" fill="#000"/>
+      <path d="M2,-90 Q10,-103 18,-90 Q10,-80 2,-90 Z" fill="#000"/>
+    </mask>
+  </defs>
+
+  <style>
+    .tassel { transform-box: fill-box; transform-origin: 50% 0; animation: tassel 1.2s ease-in-out infinite alternate; }
+    .bob { animation: bob 1.6s ease-in-out infinite; }
+    .bob2 { animation-delay: -.5s; } .bob3 { animation-delay: -1s; }
+    .btnA { transform-box: fill-box; transform-origin: center; animation: btn 4s ease-in-out infinite; }
+    .btnB { transform-box: fill-box; transform-origin: center; animation: btn 4s ease-in-out infinite; animation-delay: -.3s; }
+    .blink2 { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 3.2s steps(1) infinite; }
+    .flap { transform-box: fill-box; transform-origin: 50% 0; animation: flap 3.6s ease-in-out infinite; }
+    .shine { animation: shine 3.2s steps(1) infinite; }
+    @keyframes tassel { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+    @keyframes bob { 0%,100% { transform: translateY(0) skewX(0); } 50% { transform: translateY(-5px) skewX(-2deg); } }
+    @keyframes btn { 0%,70% { transform: rotate(0); } 76% { transform: rotate(180deg); } 82%,100% { transform: rotate(360deg); } }
+    @keyframes blink { 0%,90% { transform: scaleY(1); } 91%,95% { transform: scaleY(.1); } 96%,100% { transform: scaleY(1); } }
+    @keyframes flap { 0%,78% { transform: scaleY(0); } 84%,88% { transform: scaleY(1); } 94%,100% { transform: scaleY(0); } }
+    @keyframes shine { 0%,90% { opacity: 1; } 91%,95% { opacity: 0; } 96%,100% { opacity: 1; } }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="900" height="420" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="900" y2="56"/><line x1="0" y1="84" x2="900" y2="84"/>
+    <line x1="0" y1="112" x2="900" y2="112"/><line x1="0" y1="140" x2="900" y2="140"/>
+    <line x1="0" y1="168" x2="900" y2="168"/><line x1="0" y1="196" x2="900" y2="196"/>
+    <line x1="0" y1="224" x2="900" y2="224"/><line x1="0" y1="252" x2="900" y2="252"/>
+    <line x1="0" y1="280" x2="900" y2="280"/><line x1="0" y1="308" x2="900" y2="308"/>
+    <line x1="0" y1="336" x2="900" y2="336"/><line x1="0" y1="364" x2="900" y2="364"/>
+    <line x1="0" y1="392" x2="900" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="420" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="900" height="420" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="40" font-size="22" font-weight="bold">Hero A · face variations</text>
+    <text x="110" y="402" font-size="17" font-weight="bold">1 · Sewn buttons</text>
+    <text x="380" y="402" font-size="17" font-weight="bold">2 · Big shiny eyes</text>
+    <text x="640" y="402" font-size="17" font-weight="bold">3 · Cut-out eye holes</text>
+  </g>
+
+  <!-- 1: sewn-on button eyes + stitched smile (rag/paper doll) -->
+  <g transform="translate(190 370) scale(1.65)">
+    <g class="bob">
+      <g filter="url(#drop)"><use href="#doll"/></g>
+      <g filter="url(#wobble)" stroke="#1f1d24" stroke-linecap="round">
+        <g class="btnA">
+          <circle cx="-8" cy="-89" r="5.5" fill="#5b8ad6" stroke-width="2"/>
+          <path d="M-10,-91 L-6,-87 M-6,-91 L-10,-87" stroke="#fffdf6" stroke-width="1.4"/>
+        </g>
+        <g class="btnB">
+          <circle cx="9" cy="-89" r="4.5" fill="#c0392b" stroke-width="2"/>
+          <path d="M7,-91 L11,-87 M11,-91 L7,-87" stroke="#fffdf6" stroke-width="1.4"/>
+        </g>
+        <!-- stitched smile -->
+        <path d="M-8,-77 Q1,-71 10,-77" fill="none" stroke-width="1.6"/>
+        <path d="M-6,-79 L-5,-74 M-1,-77 L0,-72 M4,-77 L4,-72 M8,-79 L7,-74" stroke-width="1.4"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- 2: big round shiny eyes, determined brows, small open mouth -->
+  <g transform="translate(450 370) scale(1.65)">
+    <g class="bob bob2">
+      <g filter="url(#drop)"><use href="#doll"/></g>
+      <g filter="url(#wobble)" stroke="#1f1d24" stroke-linecap="round">
+        <g class="blink2">
+          <ellipse cx="-8" cy="-88" rx="6" ry="7.5" fill="#1f1d24" stroke-width="1.5"/>
+          <ellipse cx="9" cy="-88" rx="6" ry="7.5" fill="#1f1d24" stroke-width="1.5"/>
+        </g>
+        <g class="shine" fill="#fffdf6" stroke="none">
+          <circle cx="-6" cy="-91" r="2.4"/>
+          <circle cx="11" cy="-91" r="2.4"/>
+          <circle cx="-10" cy="-85" r="1.1"/>
+          <circle cx="7" cy="-85" r="1.1"/>
+        </g>
+        <path d="M-15,-99 L-3,-97 M16,-99 L4,-97" stroke-width="2.4"/>
+        <path d="M-2,-76 Q1,-72 4,-76 Z" fill="#7a2a2a" stroke-width="1.6"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- 3: almond eye holes cut out of the paper (the page shows through), paper flaps blink, slit mouth -->
+  <g transform="translate(710 370) scale(1.65)">
+    <g class="bob bob3">
+      <g mask="url(#holes)">
+        <g filter="url(#drop)"><use href="#doll"/></g>
+      </g>
+      <g filter="url(#wobble)" fill="none" stroke="#1f1d24" stroke-linecap="round" stroke-linejoin="round">
+        <!-- cut edges of the holes -->
+        <path d="M-16,-90 Q-8,-103 0,-90 Q-8,-80 -16,-90 Z" stroke-width="1.8"/>
+        <path d="M2,-90 Q10,-103 18,-90 Q10,-80 2,-90 Z" stroke-width="1.8"/>
+        <!-- paper flaps that fold down to blink -->
+        <path class="flap" d="M-16,-90 Q-8,-103 0,-90 Q-8,-80 -16,-90 Z" fill="#f6d2b0" stroke-width="1.8"/>
+        <path class="flap" d="M2,-90 Q10,-103 18,-90 Q10,-80 2,-90 Z" fill="#f6d2b0" stroke-width="1.8"/>
+        <!-- dashed cut-line brows + slit mouth -->
+        <path d="M-14,-100 L-2,-98 M16,-100 L4,-98" stroke-width="1.6" stroke-dasharray="2 2"/>
+        <path d="M-5,-76 L7,-77" stroke-width="2"/>
+        <path d="M-6,-78 L-4,-74 M6,-79 L8,-75" stroke-width="1.2"/>
+      </g>
+    </g>
+  </g>
+</svg>

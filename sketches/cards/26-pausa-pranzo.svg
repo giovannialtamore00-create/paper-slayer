@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <!-- Card art: Pausa Pranzo. Lunchbox and steaming plate, heals and removes stress. -->
+  <defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></defs>
+  <rect width="300" height="420" fill="#f4efe0"/>
+  <g filter="url(#w)" fill="none" stroke="#2b4a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="150" cy="230" rx="110" ry="40" fill="#fff"/>
+    <path d="M85 225q65-70 130 0" fill="#f2a65a"/>
+    <path d="M110 160q-10-20 0-40M150 150q-10-20 0-40M190 160q-10-20 0-40" stroke-width="2.5"/>
+    <path d="M70 330h40M90 310v40" stroke="#c0392b" stroke-width="5"/>
+    <text x="150" y="350" font-size="30" fill="#2b4a8a" stroke="none" font-family="Comic Sans MS, cursive">-stress</text>
+  </g>
+</svg>

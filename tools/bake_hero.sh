@@ -12,9 +12,12 @@ export BAKE_SCALE=0.5
 SVG=sketches/hero-a2-pigtails.svg
 OUT=assets/hero/pigtails
 step() { node -e "console.log(Array.from({length: $1}, (_, i) => ($2 + i / 12).toFixed(4)).join(','))"; }
-BG='svg > rect, svg > line, svg > path, svg > g[stroke="#a8c4e6"], svg > g[font-family], .speed, .snip'
-FREEZE='.move { animation: none !important; }'
-REST='.move, .body { animation: none !important; } .arm { animation: none !important; transform: rotate(-60deg); }
+# Also hidden: the paper-doll cut-out behind her and its drop shadow (mobs and NPCs have neither).
+BG='svg > rect, svg > line, svg > path, svg > g[stroke="#a8c4e6"], svg > g[font-family], .speed, .snip,
+  g[stroke="#fffdf6"][stroke-width="16"]'
+NOPAPER='g[filter="url(#drop)"] { filter: none !important; }'
+FREEZE="$NOPAPER"' .move { animation: none !important; }'
+REST="$NOPAPER"' .move, .body { animation: none !important; } .arm { animation: none !important; transform: rotate(-60deg); }
   .bladeTop { animation: none !important; transform: rotate(-3deg); } .bladeBot { animation: none !important; transform: rotate(3deg); }'
 WALK='.legF { animation: wF .5s linear infinite !important; } .legB { animation: wB .5s linear infinite !important; }
   @keyframes wF { 0%,100% { transform: rotate(-22deg); } 50% { transform: rotate(22deg); } }

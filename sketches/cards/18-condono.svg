@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <!-- Card art: Condono. Eraser wipes a red scribble away, +2 mana. -->
+  <defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></defs>
+  <rect width="300" height="420" fill="#f4efe0"/>
+  <g filter="url(#w)" fill="none" stroke="#2b4a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 250c30-40 40 40 70 0s40 40 60 0 40 30 50 0" stroke="#c0392b" stroke-width="5"/>
+    <path d="M30 290c30-40 40 40 70 0" stroke="#c0392b" stroke-width="5" stroke-dasharray="3 9"/>
+    <g transform="rotate(-20 200 240)">
+      <rect x="150" y="190" width="130" height="75" rx="12" fill="#f4a6b8"/>
+      <rect x="215" y="190" width="65" height="75" rx="12" fill="#6fa8dc"/>
+    </g>
+    <path d="M60 340l40-20M80 355l40-15" stroke-width="2.5"/>
+    <g fill="#6fa8dc"><path d="M60 120c-14-25-18-35 0-60 18 25 14 35 0 60z"/><path d="M120 120c-14-25-18-35 0-60 18 25 14 35 0 60z"/></g>
+    <text x="185" y="110" font-size="40" fill="#2b4a8a" stroke="none" font-family="Comic Sans MS, cursive">+2</text>
+  </g>
+</svg>

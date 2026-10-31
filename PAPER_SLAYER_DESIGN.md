@@ -126,6 +126,20 @@ Sketches: `sketches/index.html` (one animated SVG per mob).
 
 Numbers (damage, speed, ranges, cooldowns) are not set yet. Both bubble languages are kept; which one the game shows (or a language setting) is not decided.
 
+### Mob ideas (not decided yet)
+| Floor | Mob | Concept | Bubble IT |
+|---|---|---|---|
+| Law | Goblin Giudici in Appello | Variant of Goblin Judges: 5 goblins; each hit knocks one out, it runs away screaming | RICUSAZIONE! |
+| Law | Martelletto d'Oro | Variant of Floating Gavel: smaller, faster, 3 slams in a row, drops ink coins | AGGIUDICATO! |
+| History | Busto Decaduto | Variant of Bust of Some Emperor: cracked, crooked crown, summons 1 mini-bust, splits into 3 running shards on death | IO ERO QUALCUNO! |
+| Law | Timbro Burocratico | Hopping stamp; stamped floor slows the fighter | MANCA UN MODULO! |
+| Law | Codice Civile Ambulante | Huge tome on legs, slow and armored, opens and shoots sharp pages | ARTICOLO 2043! |
+| Law | Cancelliere Dormiente | Usher asleep standing; idle until hit, then wakes up angry and chases | ZZZ... CHI È?! |
+| History | Mummia di Carta Igienica | Unrolls toward the fighter and wraps it; mash a button to escape | AVVOLGIMENTO STORICO! |
+| History | Cartina Geografica Strappata | Map scrap that folds into shapes (boat, plane, frog), each with a different attack | QUI CI SONO DRAGHI! |
+| History | Clessidra Ansiosa | Runs around; if not killed in time it explodes and gives the fighter stress | NON C'È TEMPO! |
+| History | Data Sbagliata | Badly written date ("1492?"), teleports between notebook lines, throws question marks | O ERA IL 1493? |
+
 ### Faces
 - No shared "base face": each mob gets its own eye system and inspiration (e.g. Doodle Jump bean eyes, wood-knot eye, googly eyes, hidden face with spectacles).
 - Some mobs have no eyes at all: Paper Hole, Tombstone, Spinning Globe.

@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 16: Bidello A, Old Sweeper. Hunched old janitor, flat cap, huge grey moustache, blue work coat.
+       Idle loop (4 s): sweeps the broom left/right 4 times, dust puffs at each stroke, body rocks with the broom. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+  </defs>
+
+  <style>
+    /* 4 sweeps in 4 s */
+    .sweep { transform-box: fill-box; transform-origin: 50% 0; animation: sweep 1s ease-in-out infinite; }
+    .rock { transform-box: fill-box; transform-origin: 50% 100%; animation: rock 1s ease-in-out infinite; }
+    .dust { animation: dust 1s ease-out infinite; opacity: 0; }
+    .d2 { animation-delay: -.5s; }
+    @keyframes sweep { 0%,100% { transform: rotate(-14deg); } 50% { transform: rotate(12deg); } }
+    @keyframes rock { 0%,100% { transform: rotate(-1.5deg); } 50% { transform: rotate(2deg); } }
+    @keyframes dust {
+      0% { transform: translate(0,0) scale(.4); opacity: 0; }
+      15% { opacity: .8; }
+      100% { transform: translate(var(--dx), -26px) scale(1.3); opacity: 0; }
+    }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Bidello A · Old Sweeper</text>
+    <text x="340" y="44" font-size="15">idle loop · sweeps forever</text>
+  </g>
+
+  <path d="M70,340 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <ellipse cx="300" cy="342" rx="60" ry="9" fill="#5a5146" opacity=".25"/>
+  <g transform="translate(290 340)">
+    <!-- dust puffs where the bristles land -->
+    <g fill="#d8cfbd" stroke="#8b7f6a" stroke-width="1.6" filter="url(#wobble)">
+      <g class="dust" style="--dx:26px"><circle cx="112" cy="-6" r="7"/><circle cx="122" cy="-10" r="5"/></g>
+      <g class="dust d2" style="--dx:-20px"><circle cx="62" cy="-6" r="6"/><circle cx="54" cy="-11" r="4"/></g>
+    </g>
+
+    <g class="rock">
+      <!-- color -->
+      <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+        <path d="M-30,-58 L-34,-6 L-16,-6 L-10,-50 L-2,-50 L4,-6 L22,-6 L18,-58 Z" fill="#4b4f5c"/>
+        <ellipse cx="-24" cy="-4" rx="15" ry="6" fill="#3a3530"/>
+        <ellipse cx="14" cy="-4" rx="15" ry="6" fill="#3a3530"/>
+        <path d="M-36,-60 Q-46,-112 -26,-136 Q-6,-150 18,-140 Q36,-126 30,-96 L28,-60 Q0,-52 -36,-60 Z" fill="#6f8fb8"/>
+        <circle cx="24" cy="-160" r="24" fill="#e8c39e"/>
+        <path d="M0,-166 Q2,-192 26,-192 Q48,-190 48,-168 Z" fill="#6b7a5a"/>
+        <path d="M28,-150 Q40,-140 56,-150 Q52,-136 42,-140 Q34,-134 26,-148 Z" fill="#d9d6cf"/>
+      </g>
+      <!-- pen -->
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+        <!-- trousers and big shoes -->
+        <path d="M-30,-58 L-34,-6 L-16,-6 L-10,-50 L-2,-50 L4,-6 L22,-6 L18,-58"/>
+        <ellipse cx="-24" cy="-4" rx="15" ry="6"/>
+        <ellipse cx="14" cy="-4" rx="15" ry="6"/>
+        <!-- hunched work coat -->
+        <path d="M-36,-60 Q-46,-112 -26,-136 Q-6,-150 18,-140 Q36,-126 30,-96 L28,-60 Q0,-52 -36,-60 Z"/>
+        <path d="M2,-140 L4,-62" stroke-width="2"/>
+        <circle cx="-2" cy="-118" r="2" fill="#1f1d24"/><circle cx="-1" cy="-98" r="2" fill="#1f1d24"/><circle cx="0" cy="-78" r="2" fill="#1f1d24"/>
+        <!-- pocket with a pen -->
+        <path d="M-30,-96 L-14,-96 L-14,-80 L-30,-80 Z" stroke-width="2"/>
+        <path d="M-22,-96 L-20,-106" stroke-width="2.4" stroke="#2b4a8a"/>
+        <!-- rag hanging from the back -->
+        <path d="M-40,-72 Q-50,-62 -46,-48 Q-40,-56 -36,-50 Q-36,-62 -38,-70" fill="#e6b85c" stroke-width="2"/>
+        <!-- head -->
+        <circle cx="24" cy="-160" r="24"/>
+        <!-- flat cap with visor -->
+        <path d="M0,-166 Q2,-192 26,-192 Q48,-190 48,-168 Z" fill="#6b7a5a"/>
+        <path d="M44,-170 Q56,-170 64,-164" stroke-width="3.5"/>
+        <!-- bushy brow, tired eye -->
+        <path d="M30,-166 Q38,-170 46,-165" stroke-width="3.5"/>
+        <path d="M34,-158 Q38,-156 42,-158" stroke-width="2.4"/>
+        <!-- big nose and walrus moustache -->
+        <ellipse cx="48" cy="-153" rx="7" ry="6" fill="#e6a98a"/>
+        <path d="M28,-150 Q40,-140 56,-150 Q52,-136 42,-140 Q34,-134 26,-148 Z" fill="#d9d6cf"/>
+        <!-- ear -->
+        <path d="M8,-162 Q2,-158 8,-152" stroke-width="2.4"/>
+        <!-- back arm -->
+        <path d="M-6,-128 Q18,-98 52,-104" stroke-width="3"/>
+      </g>
+
+      <!-- broom: pivots at the hands -->
+      <g transform="translate(56 -112) rotate(-22)">
+        <g class="sweep">
+          <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+            <rect x="-3" y="0" width="6" height="104" fill="#b58a52"/>
+            <path d="M-18,104 L18,104 L24,124 L-24,124 Z" fill="#d9b25e"/>
+          </g>
+          <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+            <path d="M-3,0 L-3,104 M3,0 L3,104"/>
+            <path d="M-18,104 L18,104 L24,124 L-24,124 Z"/>
+            <path d="M-14,110 L18,110" stroke-width="2"/>
+            <path d="M-16,124 L-17,129 M-8,124 L-8,130 M0,124 L0,130 M8,124 L8,130 M16,124 L17,129" stroke-width="2"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- front arm over the broom handle -->
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+        <path d="M16,-134 Q32,-114 56,-114" fill="none"/>
+        <circle cx="58" cy="-113" r="6" fill="#e8c39e"/>
+        <circle cx="52" cy="-104" r="6" fill="#e8c39e"/>
+      </g>
+    </g>
+  </g>
+</svg>

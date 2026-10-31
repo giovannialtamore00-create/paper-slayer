@@ -57,6 +57,8 @@ func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 	for room_id in view.mobs_by_room:
 		for mob in view.mobs_by_room[room_id]:
 			mob.defeated.connect(_on_mob_defeated)
+	for npc in view.npcs:
+		npc.fighter = fighter
 	for r in LevelData.FLOORS[index].rooms:
 		if r.has("unlock_when_cleared") and not r.unlock_when_cleared.all(is_floor_cleared):
 			view.lock_room(r.id)

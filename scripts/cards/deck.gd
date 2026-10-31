@@ -2,17 +2,28 @@ extends RefCounted
 class_name Deck
 ## Player B's deck and hand. Played cards go to the played pile (only Appello brings them back).
 ## Mana is checked at the moment of activation: if there isn't enough, the card stays in hand.
+## Playing a card draws nothing: B buys draws with mana (buy_draw), hand max MAX_HAND.
+
+## Fire hits set the whole hand burning (not played in time = lost); ice hits freeze one card (can't be
+## played until it thaws). Each card's state sits in `hand_state`, parallel to `hand`.
 
 signal changed
+signal card_burned(id: String)
 
-enum PlayResult { PLAYED, NOT_ENOUGH_MANA, INVALID }
+enum PlayResult { PLAYED, NOT_ENOUGH_MANA, INVALID, FROZEN }
+enum DrawResult { DRAWN, HAND_FULL, DECK_EMPTY, NOT_ENOUGH_MANA }
 
 const PLACEHOLDER_COPIES_PER_CARD := 2
 const STARTING_HAND := 4
-const DRAW_AFTER_PLAY := 1
+const MAX_HAND := 5                       # no draw or return goes past this
+const PLACEHOLDER_DRAW_COST_FRACTION := 0.1   # B's paid draw costs this share of Game.MAX_MANA
+const PLACEHOLDER_BURN_TIME := 5.0        # s a burning card can still be played
+const PLACEHOLDER_FREEZE_TIME := 8.0      # s a frozen card stays frozen
 
 var draw_pile: Array[String] = []
 var hand: Array[String] = []
+var hand_state: Array = []                # per hand card: {"burn": s left (0 = not burning), "frozen": s left}
+var burned: Array[String] = []            # cards lost to fire, gone for good
 var played: Array[String] = []           # played cards, oldest first
 var free_cards := 0                       # Cavillo: the next card(s) cost 0 mana
 var rng := RandomNumberGenerator.new()
@@ -24,7 +35,9 @@ func setup(card_ids: Array, copies: int = PLACEHOLDER_COPIES_PER_CARD, rng_seed:
 		rng.randomize()
 	draw_pile.clear()
 	hand.clear()
+	hand_state.clear()
 	played.clear()
+	burned.clear()
 	free_cards = 0
 	for id in card_ids:
 		for i in copies:
@@ -32,13 +45,15 @@ func setup(card_ids: Array, copies: int = PLACEHOLDER_COPIES_PER_CARD, rng_seed:
 	_shuffle(draw_pile)
 	draw(STARTING_HAND)
 
-## Draws up to n cards from the deck into the hand. Returns how many were drawn.
+## Draws up to n cards from the deck into the hand (never past MAX_HAND). Returns how many were drawn.
 func draw(n: int) -> int:
 	var drawn := 0
 	for i in n:
-		if draw_pile.is_empty():
+		if draw_pile.is_empty() or hand.size() >= MAX_HAND:
 			break
+		_sync_state()
 		hand.append(draw_pile.pop_back())
+		hand_state.append(_fresh_state())
 		drawn += 1
 	if drawn:
 		changed.emit()
@@ -52,15 +67,19 @@ func add_card(id: String) -> void:
 ## Appello: one copy of a played card goes back to the hand (the most recent one).
 func return_played(id: String) -> void:
 	var i := played.rfind(id)
-	if i >= 0:
+	if i >= 0 and hand.size() < MAX_HAND:
 		played.remove_at(i)
+		_sync_state()
 		hand.append(id)
+		hand_state.append(_fresh_state())
 
 ## Plays hand[index]. ctx is passed to CardLibrary.apply (fighter, target...).
 func play(index: int, ctx: Dictionary) -> PlayResult:
 	if index < 0 or index >= hand.size():
 		return PlayResult.INVALID
 	var id := hand[index]
+	if is_frozen(index):
+		return PlayResult.FROZEN
 	if CardLibrary.needs_target(id) and not ctx.has("target"):
 		return PlayResult.INVALID
 	ctx["deck"] = self
@@ -72,11 +91,94 @@ func play(index: int, ctx: Dictionary) -> PlayResult:
 	if free:
 		free_cards -= 1
 	hand.remove_at(index)
+	hand_state.remove_at(index)
 	CardLibrary.apply(id, ctx)
 	played.append(id)
-	draw(DRAW_AFTER_PLAY)
 	changed.emit()
 	return PlayResult.PLAYED
+
+## B's paid draw: 10% of max mana (rounded up, at least 1) for one card.
+static func draw_cost() -> int:
+	return maxi(ceili(Game.MAX_MANA * PLACEHOLDER_DRAW_COST_FRACTION), 1)
+
+## Pays draw_cost() and draws one card. Nothing is paid when it is refused.
+func buy_draw() -> DrawResult:
+	if hand.size() >= MAX_HAND:
+		return DrawResult.HAND_FULL
+	if draw_pile.is_empty():
+		return DrawResult.DECK_EMPTY
+	if not Game.spend_mana(draw_cost()):
+		return DrawResult.NOT_ENOUGH_MANA
+	draw(1)
+	return DrawResult.DRAWN
+
+# ---------- fire and ice ----------
+
+## Fire hit: every card in hand starts burning. Cards already burning keep their timer.
+func ignite_hand() -> void:
+	_sync_state()
+	for s in hand_state:
+		if s.burn <= 0.0:
+			s.burn = PLACEHOLDER_BURN_TIME
+	changed.emit()
+
+## Ice hit: one random card that isn't frozen yet freezes on its own timer. Returns its index, or -1.
+func freeze_random_card() -> int:
+	_sync_state()
+	var options := []
+	for i in hand.size():
+		if not is_frozen(i):
+			options.append(i)
+	if options.is_empty():
+		return -1
+	var i: int = options[rng.randi_range(0, options.size() - 1)]
+	hand_state[i].frozen = PLACEHOLDER_FREEZE_TIME
+	changed.emit()
+	return i
+
+## Runs the timers: frozen cards thaw, burning cards burn away when their time is up.
+func tick(delta: float) -> void:
+	_sync_state()
+	var any := false
+	for i in range(hand.size() - 1, -1, -1):
+		var s: Dictionary = hand_state[i]
+		if s.frozen > 0.0:
+			s.frozen = maxf(s.frozen - delta, 0.0)
+			any = true
+		if s.burn > 0.0:
+			s.burn -= delta
+			any = true
+			if s.burn <= 0.0:
+				var id := hand[i]
+				hand.remove_at(i)
+				hand_state.remove_at(i)
+				burned.append(id)
+				card_burned.emit(id)
+	if any:
+		changed.emit()
+
+func is_frozen(i: int) -> bool:
+	_sync_state()
+	return i >= 0 and i < hand_state.size() and hand_state[i].frozen > 0.0
+
+func frozen_left(i: int) -> float:
+	_sync_state()
+	return hand_state[i].frozen if i >= 0 and i < hand_state.size() else 0.0
+
+## Seconds left before hand[i] burns away; 0 = not burning.
+func burn_left(i: int) -> float:
+	_sync_state()
+	return maxf(hand_state[i].burn, 0.0) if i >= 0 and i < hand_state.size() else 0.0
+
+func _fresh_state() -> Dictionary:
+	return {"burn": 0.0, "frozen": 0.0}
+
+## The hand was replaced from outside (hand.assign in showcases/tests): start every card clean.
+func _sync_state() -> void:
+	if hand_state.size() != hand.size():
+		hand_state.clear()
+		for i in hand.size():
+			hand_state.append(_fresh_state())
 
 func _shuffle(arr: Array) -> void:
 	for i in range(arr.size() - 1, 0, -1):

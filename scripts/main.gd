@@ -10,11 +10,13 @@ extends Node2D
 var deck := Deck.new()
 var _shot_path := ""
 var _shot_frames := 10
+var _debug_spawns := 0
 
 func _ready() -> void:
 	Game.reset()
 	deck.setup(CardLibrary.ids())
 	hand_ui.setup(deck, fighter)
+	fighter.element_hit.connect(_on_element_hit)
 	fighter.health_changed.connect(_on_health_changed)
 	_on_health_changed(fighter.health, fighter.max_health)
 	for arg in OS.get_cmdline_user_args():
@@ -24,6 +26,16 @@ func _ready() -> void:
 			_show_new_cards()
 		elif arg == "--showcase-law":
 			_show_law_cards()
+		elif arg == "--showcase-hammer":
+			_show_hammer_cards()
+		elif arg == "--showcase-elements":           # screenshot: a burning hand with one frozen card
+			deck.freeze_random_card()
+			deck.ignite_hand()
+			deck.tick(3.0)                            # 2 s left: shows the char creeping up
+			spawn_debug_mob.call_deferred("ember_imp")
+			spawn_debug_mob.call_deferred("frost_imp")
+		elif arg == "--showcase-bidello":            # screenshot (with --floor=2): the Bidello saying his line
+			_show_bidello.call_deferred()
 
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("restart"):
@@ -53,15 +65,54 @@ func _unhandled_input(event: InputEvent) -> void:
 			_show_new_cards()
 		KEY_F5:
 			_show_law_cards()
+		KEY_F6:
+			_show_hammer_cards()
+		KEY_F7:
+			spawn_debug_mob("ember_imp")
+		KEY_F8:
+			spawn_debug_mob("frost_imp")
+
+## Fire hit: the whole hand starts burning. Ice hit: one more card freezes.
+func _on_element_hit(element: String) -> void:
+	if element == "fire":
+		deck.ignite_hand()
+	elif element == "ice":
+		deck.freeze_random_card()
+
+## Debug: a placeholder fire / ice mob appears near the fighter and attacks at once (not part of any room).
+func _show_bidello() -> void:
+	var dungeon := get_node_or_null("Dungeon") as Dungeon
+	for npc in dungeon.view.npcs:
+		if npc is Bidello:
+			fighter.teleport_to(npc.global_position + Vector2(-70, 0))
+			npc.talk()
+
+func spawn_debug_mob(mob_id: String) -> Mob:
+	var dungeon := get_node_or_null("Dungeon") as Dungeon
+	var parent: Node = dungeon.view if dungeon and dungeon.view else self
+	var mob := FloorView.make_mob(mob_id)
+	_debug_spawns += 1
+	mob.position = parent.to_local(fighter.global_position + Vector2(260, -100 + 90 * (_debug_spawns % 3)))
+	parent.add_child(mob)
+	mob.activate(fighter)
+	return mob
 
 ## Debug: the hand becomes the 5 author's cards (to try them quickly).
 func _show_new_cards() -> void:
 	deck.hand.assign(CardLibrary.new_ids())
+	deck.hand_state.clear()
 	deck.changed.emit()
 
 ## Debug: the hand becomes the 11 Law cards.
 func _show_law_cards() -> void:
 	deck.hand.assign(CardLibrary.law_ids())
+	deck.hand_state.clear()
+	deck.changed.emit()
+
+## Debug: the hand becomes the 5 hammer + paper ball cards.
+func _show_hammer_cards() -> void:
+	deck.hand.assign(CardLibrary.hammer_ids())
+	deck.hand_state.clear()
 	deck.changed.emit()
 
 func _on_health_changed(health: int, max_health: int) -> void:

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <!-- Card art: Incoraggiamento. Thumbs up, praise bubble, +1 confidence. -->
+  <defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></defs>
+  <rect width="300" height="420" fill="#f4efe0"/>
+  <g filter="url(#w)" fill="none" stroke="#2b4a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M90 230h40l30-90c4-14 28-10 28 6l-8 50h50c20 0 28 20 18 35 8 10 4 25-8 30 4 12-2 22-14 26 2 14-8 25-24 25h-86c-12 0-26-4-26-4z" fill="#f5d0b0"/>
+    <rect x="40" y="225" width="50" height="150" rx="6" fill="#6fa8dc"/>
+    <path d="M160 70l-6-24M120 85l-18-18M205 90l16-20M100 110l-24-4" stroke="#f2c94c" stroke-width="4"/>
+    <path d="M20 30h110a10 10 0 0 1 10 10v28a10 10 0 0 1-10 10H70l-18 14 3-14H20a10 10 0 0 1-10-10V40a10 10 0 0 1 10-10z" fill="#fff" transform="translate(150 -15) scale(.8)"/>
+    <text x="172" y="30" font-size="22" fill="#2b4a8a" stroke="none" font-family="Comic Sans MS, cursive">grande!</text>
+    <text x="230" y="395" font-size="36" fill="#2e8b57" stroke="none" font-family="Comic Sans MS, cursive">+1</text>
+  </g>
+</svg>

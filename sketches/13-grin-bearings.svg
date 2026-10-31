@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 13: Grin Bearings. Three steel balls with toothy grins. They roll at you one after another, bounce off, roll back and chatter. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+    <!-- one steel ball, radius 40, centre (0,0); scaled for the smaller ones -->
+    <symbol id="ball" overflow="visible">
+      <!-- color -->
+      <g transform="translate(2 2)" filter="url(#rough)" opacity=".92">
+        <circle r="40" fill="#b9bcc4"/>
+        <path d="M-26,-22 Q-14,-34 4,-34" fill="none" stroke="#f4f5f8" stroke-width="7" stroke-linecap="round"/>
+        <path d="M-34,14 Q-22,36 6,38 Q30,34 38,8 Q30,30 4,32 Q-20,30 -34,14 Z" fill="#8c8f99"/>
+      </g>
+      <!-- pen -->
+      <circle r="40" fill="none" stroke="#1f1d24" stroke-width="3" filter="url(#wobble)"/>
+    </symbol>
+    <!-- ringed eye socket, centre (0,0) -->
+    <symbol id="eye" overflow="visible">
+      <g stroke="#1f1d24" stroke-linejoin="round">
+        <ellipse rx="9" ry="10" fill="#8c8f99" stroke-width="2.6"/>
+        <circle r="5.5" fill="#e3e5ea" stroke-width="2"/>
+        <circle cx="-1.5" cy="-1.8" r="1.6" fill="#ffffff" stroke="none"/>
+      </g>
+    </symbol>
+    <!-- mouth = lens: upper lip bows up, lower lip bows down, like ( ) on its side -->
+    <clipPath id="m-grin"><path d="M-18,8 Q0,-4 18,8 Q0,30 -18,8 Z"/></clipPath>
+    <clipPath id="m-nervous"><path d="M-18,10 Q0,4 18,10 Q0,24 -18,10 Z"/></clipPath>
+    <clipPath id="m-mad"><path d="M-16,8 Q0,0 16,8 Q0,28 -16,8 Z"/></clipPath>
+    <!-- face 1: happy grin, corners curl up to the cheeks (big ball) -->
+    <symbol id="face-grin" overflow="visible">
+      <g filter="url(#wobble)">
+        <use href="#eye" x="-25" y="-14"/>
+        <use href="#eye" x="24" y="-18"/>
+        <g stroke="#1f1d24" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="-4" cy="-3" r="1.7" fill="#1f1d24" stroke="none"/>
+          <circle cx="4" cy="-3" r="1.7" fill="#1f1d24" stroke="none"/>
+          <path d="M-18,8 Q0,-4 18,8 Q0,30 -18,8 Z" fill="#fffdf6"/>
+          <g clip-path="url(#m-grin)" fill="none" stroke-width="1.5">
+            <path d="M-20,10 Q0,13 20,10 M-12,-5 L-12,30 M-6,-5 L-6,30 M0,-5 L0,30 M6,-5 L6,30 M12,-5 L12,30"/>
+          </g>
+          <path d="M-18,8 Q0,-4 18,8 Q0,30 -18,8 Z" fill="none" stroke-width="2.8"/>
+          <path d="M-18,8 q-7,-1 -10,-9 M18,8 q7,-1 10,-9" fill="none" stroke-width="2.4"/>
+        </g>
+      </g>
+    </symbol>
+    <!-- face 2: nervous, thin clenched mouth, small pupils, sweat (medium ball) -->
+    <symbol id="face-nervous" overflow="visible">
+      <g filter="url(#wobble)">
+        <use href="#eye" x="-22" y="-14"/>
+        <use href="#eye" x="22" y="-14"/>
+        <g stroke="#1f1d24" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="-22" cy="-12" r="2" fill="#1f1d24" stroke="none"/>
+          <circle cx="22" cy="-12" r="2" fill="#1f1d24" stroke="none"/>
+          <circle cx="-4" cy="-1" r="1.7" fill="#1f1d24" stroke="none"/>
+          <circle cx="4" cy="-1" r="1.7" fill="#1f1d24" stroke="none"/>
+          <path d="M-18,10 Q0,4 18,10 Q0,24 -18,10 Z" fill="#fffdf6"/>
+          <g clip-path="url(#m-nervous)" fill="none" stroke-width="1.5">
+            <path d="M-20,12 Q0,13 20,12 M-12,0 L-12,26 M-6,0 L-6,26 M0,0 L0,26 M6,0 L6,26 M12,0 L12,26"/>
+          </g>
+          <path d="M-18,10 Q0,4 18,10 Q0,24 -18,10 Z" fill="none" stroke-width="2.8"/>
+          <path d="M-18,10 q-5,3 -9,1 M18,10 q5,3 9,1" fill="none" stroke-width="2.2"/>
+          <!-- sweat drop -->
+          <path d="M34,-26 q-5,8 0,10 q5,-2 0,-10 Z" fill="#a8c4e6" stroke-width="1.8"/>
+        </g>
+      </g>
+    </symbol>
+    <!-- face 3: mad, lids slanted down, sharp corners (small ball) -->
+    <symbol id="face-mad" overflow="visible">
+      <g filter="url(#wobble)">
+        <use href="#eye" x="-22" y="-12"/>
+        <use href="#eye" x="22" y="-12"/>
+        <g stroke="#1f1d24" stroke-linecap="round" stroke-linejoin="round">
+          <!-- heavy lids cover the top of each eye -->
+          <path d="M-33,-26 L-11,-14 L-12,-10 Q-22,-12 -32,-16 Z" fill="#9a9da6" stroke-width="2.6"/>
+          <path d="M33,-26 L11,-14 L12,-10 Q22,-12 32,-16 Z" fill="#9a9da6" stroke-width="2.6"/>
+          <ellipse cx="-4" cy="-2" rx="1.6" ry="2.2" fill="#1f1d24" stroke="none"/>
+          <ellipse cx="4" cy="-2" rx="1.6" ry="2.2" fill="#1f1d24" stroke="none"/>
+          <path d="M-16,8 Q0,0 16,8 Q0,28 -16,8 Z" fill="#fffdf6"/>
+          <g clip-path="url(#m-mad)" fill="none" stroke-width="1.5">
+            <path d="M-18,10 Q0,13 18,10 M-10,-2 L-10,28 M-5,-2 L-5,28 M0,-2 L0,28 M5,-2 L5,28 M10,-2 L10,28"/>
+          </g>
+          <path d="M-16,8 Q0,0 16,8 Q0,28 -16,8 Z" fill="none" stroke-width="2.8"/>
+          <path d="M-16,8 l-8,-7 M16,8 l8,-7" fill="none" stroke-width="2.4"/>
+        </g>
+      </g>
+    </symbol>
+  </defs>
+
+  <style>
+    /* each ball: wait, roll right at you (one full turn), bounce back, roll home */
+    .roll { animation: roll 4s ease-in-out infinite; }
+    .spin { animation: spin 4s ease-in-out infinite; }
+    .r2, .s2 { animation-delay: .25s; }
+    .r3, .s3 { animation-delay: .5s; }
+    .chatter { transform-box: fill-box; transform-origin: 50% 100%; animation: chatter 4s linear infinite; }
+    .clang { animation: clang 4s linear infinite; }
+    .bubble { transform-box: fill-box; transform-origin: 10% 100%; animation: pop 4s linear infinite; }
+    @keyframes roll {
+      0%,12% { transform: translateX(0); }
+      38% { transform: translateX(250px); }
+      42% { transform: translateX(250px) translateY(-14px); }
+      46% { transform: translateX(230px); }
+      72% { transform: translateX(0); }
+      100% { transform: translateX(0); }
+    }
+    @keyframes spin {
+      0%,12% { transform: rotate(0); }
+      38%,46% { transform: rotate(360deg); }
+      72%,100% { transform: rotate(0); }
+    }
+    /* home again: they jiggle and chatter */
+    @keyframes chatter {
+      0%,74% { transform: translateY(0); }
+      77% { transform: translateY(-6px); } 80% { transform: translateY(0); }
+      83% { transform: translateY(-6px); } 86% { transform: translateY(0); }
+      89% { transform: translateY(-6px); } 92%,100% { transform: translateY(0); }
+    }
+    @keyframes clang { 0%,37.9% { opacity: 0; } 38%,44% { opacity: 1; } 48%,100% { opacity: 0; } }
+    /* bubble visible 2 s (50% -> 100%) */
+    @keyframes pop {
+      0%,49.9% { transform: scale(0); opacity: 0; }
+      50% { transform: scale(.2); opacity: 1; }
+      53% { transform: scale(1.12); }
+      55%,98% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0); opacity: 0; }
+    }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Grin Bearings</text>
+    <text x="226" y="44" font-size="15">no floor yet · roll at you, bounce off, roll home</text>
+  </g>
+
+  <path d="M70,322 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <!-- clang where they hit (the player would be here) -->
+  <g class="clang" fill="none" stroke="#1f1d24" stroke-width="2.5" stroke-linecap="round" filter="url(#wobble)">
+    <path d="M530,250 l14,-8 M532,272 l16,0 M530,294 l14,8"/>
+  </g>
+
+  <!-- big ball (back), medium, small (front): ground at y 322 -->
+  <g class="roll"><g class="chatter"><g transform="translate(220 270)"><g class="spin">
+    <g transform="scale(1.3)"><use href="#ball"/><use href="#face-grin"/></g>
+  </g></g></g></g>
+  <g class="roll r2"><g class="chatter"><g transform="translate(140 290)"><g class="spin s2">
+    <g transform="scale(.8)"><use href="#ball"/><use href="#face-nervous"/></g>
+  </g></g></g></g>
+  <g class="roll r3"><g class="chatter"><g transform="translate(96 300)"><g class="spin s3">
+    <g transform="scale(.55)"><use href="#ball"/><use href="#face-mad"/></g>
+  </g></g></g></g>
+
+  <!-- bubble -->
+  <g class="bubble" filter="url(#wobble)">
+    <path d="M262,148 Q236,148 236,128 Q236,102 286,102 L392,102 Q426,102 426,126 Q426,148 392,148 L282,148 L240,176 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round"/>
+    <text x="331" y="133" text-anchor="middle" font-family="'Comic Sans MS','Segoe Print',cursive" font-size="20" font-weight="bold" fill="#c0392b">Hee hee hee!</text>
+  </g>
+</svg>

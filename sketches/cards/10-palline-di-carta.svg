@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <!-- Card art: Palline di carta. Crumpled paper balls shot in a straight line. -->
+  <defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></defs>
+  <rect width="300" height="420" fill="#f4efe0"/>
+  <g filter="url(#w)" fill="none" stroke="#2b4a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="#fff">
+      <path d="M40 250l10-14 14 2 8-12 14 8 10 14-6 14-14 6-14-4z" transform="translate(0 20)"/>
+      <path d="M40 250l10-14 14 2 8-12 14 8 10 14-6 14-14 6-14-4z" transform="translate(95 -40) scale(.8)"/>
+      <path d="M40 250l10-14 14 2 8-12 14 8 10 14-6 14-14 6-14-4z" transform="translate(170 -105) scale(.65)"/>
+    </g>
+    <path d="M60 240l12 8M70 230l-5 14M200 140l8 6" stroke-width="2"/>
+    <path d="M30 330L270 130" stroke-dasharray="6 10"/>
+    <circle cx="255" cy="110" r="30" fill="#fff"/><circle cx="255" cy="110" r="14"/><circle cx="255" cy="110" r="3" fill="#c0392b"/>
+    <path d="M30 380h100" stroke-width="8" stroke="#6fa8dc"/><path d="M30 380h60" stroke-width="8"/>
+  </g>
+</svg>

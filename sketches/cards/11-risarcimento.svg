@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <!-- Card art: Risarcimento. Damage taken turns into coins and mana. -->
+  <defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></defs>
+  <rect width="300" height="420" fill="#f4efe0"/>
+  <g filter="url(#w)" fill="none" stroke="#2b4a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M70 120c-40-40-10-80 25-60 15 8 18 20 20 25 5-12 15-25 35-25 35 5 30 60-5 90l-40 40z" fill="#e57373"/>
+    <path d="M118 80l-14 28 22 12-14 30" stroke-width="3.5"/>
+    <path d="M110 190v40q0 35 35 50" stroke-dasharray="8 8"/>
+    <g fill="#f2c94c"><circle cx="190" cy="300" r="26"/><circle cx="235" cy="330" r="26"/><circle cx="170" cy="350" r="26"/></g>
+    <text x="182" y="310" font-size="26" fill="#2b4a8a" stroke="none">$</text><text x="227" y="340" font-size="26" fill="#2b4a8a" stroke="none">$</text><text x="162" y="360" font-size="26" fill="#2b4a8a" stroke="none">$</text>
+    <path d="M230 100c-14-25-18-35 0-60 18 25 14 35 0 60z" fill="#6fa8dc" transform="translate(30 0)"/>
+    <path d="M200 215l40-70" stroke-dasharray="6 8"/>
+  </g>
+</svg>

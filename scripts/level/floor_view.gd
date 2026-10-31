@@ -26,6 +26,7 @@ var mobs_by_room := {}            # room id -> Array of its living Mobs
 var barriers := {}                # room id -> DoorBarrier while its doorways are locked
 var obstacle_bodies := {}         # obstacle Rect2i -> its StaticBody2D
 var erased := {}                  # obstacle Rect2i -> true once the Revisionist rubbed it off
+var npcs: Array = []              # HeadsetChick etc. ("npcs" in level_data)
 var _font: Font = ThemeDB.fallback_font
 
 static func make_mob(mob_id: String) -> Mob:
@@ -40,6 +41,8 @@ static func make_mob(mob_id: String) -> Mob:
 		"tombstone": return Tombstone.new()
 		"revisionist": return Revisionist.new()
 		"emperor_bust": return EmperorBust.new()
+		"ember_imp": return EmberImp.new()
+		"frost_imp": return FrostImp.new()
 	push_error("Unknown mob id: %s" % mob_id)
 	return null
 
@@ -71,6 +74,18 @@ func build(floor_data: Dictionary, cleared := {}) -> void:
 		var dummy := TrainingDummy.new()
 		dummy.position = tile_center(t)
 		add_child(dummy)
+	for n in floor_data.get("npcs", []):
+		var npc: Node2D
+		if n[0] == "bidello":           # ["bidello", start tile, patrol from tile x, to tile x]
+			var b := Bidello.new()
+			b.min_x = tile_center(Vector2i(n[2], n[1].y)).x
+			b.max_x = tile_center(Vector2i(n[3], n[1].y)).x
+			npc = b
+		else:
+			npc = HeadsetChick.new()
+		npc.position = tile_center(n[1])
+		add_child(npc)
+		npcs.append(npc)
 	for r in floor_data.rooms:
 		if r.has("mobs") and not cleared.has(r.id):
 			mobs_by_room[r.id] = []

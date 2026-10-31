@@ -15,16 +15,20 @@ signal dashed(direction: Vector2)
 signal rolled(direction: Vector2)
 signal damaged(amount: int)               # health actually lost by a hit (after armor)
 signal hit_blocked                         # Obiezione cancelled a hit
+signal element_hit(element: String)       # a fire / ice hit landed (Player B's hand burns / a card freezes)
 
 const PLACEHOLDER_MAX_HEALTH := 10
 const PLACEHOLDER_MOVE_SPEED := 338.0
 const PLACEHOLDER_ATTACK_DAMAGE := 1
-const PLACEHOLDER_SNIP_RANGE := 72.0          # px from the fighter's centre
+const PLACEHOLDER_SNIP_RANGE := 54.0          # px from the fighter's centre
 const PLACEHOLDER_SNIP_ARC_DEG := 110.0       # cone in front of the fighter
+const SNIP_TARGET_RADIUS := 14.0              # a mob's body (mob.gd): touching the cone counts as a hit
 const PLACEHOLDER_SPIN_RADIUS := 84.0         # spin cut hits all around
 const PLACEHOLDER_SNIP_TIME := 0.12           # s, a snip's swing (a press during it is buffered)
 const PLACEHOLDER_SPIN_TIME := 0.22           # s, the spin cut's swing
 const PLACEHOLDER_COMBO_WINDOW := 0.4         # s after a swing to press again and continue the combo
+const PLACEHOLDER_COMBO_COOLDOWN := 0.6       # s after a combo ends (spin cut done or window missed): Square ignored
+const PLACEHOLDER_COMBO_MANA := 1             # a full combo (the spin cut) costs this much mana
 const PLACEHOLDER_ATTACK_MOVE_FACTOR := 0.35  # speed while swinging
 const PLACEHOLDER_DASH_DISTANCE := 160.0      # px
 const PLACEHOLDER_DASH_TIME := 0.14           # s
@@ -49,15 +53,24 @@ var attack_damage: int = PLACEHOLDER_ATTACK_DAMAGE
 var damage_reduction: int = 0            # subtracted from every hit taken
 var equipment: Dictionary = {}           # slot -> item_id, e.g. "weapon" -> "gummy_sword"
 var abilities: Array[String] = []
+## Basic attacks: 3 weapon slots on Square / Triangle / Circle. Slot 1 = scissors; weapon cards fill the next free one.
+var weapons: Array[String] = ["scissors", "", ""]
+## Ability buttons L2 / R2 / L1 / R1: ability cards fill the next free one ("" = free).
+var ability_buttons: Array[String] = ["", "", "", ""]
+var passive_slots := 1                   # passives: 1 slot by default, up to 3
+var passives: Array[String] = []
+var move_factor := 1.0                   # speed multiplier set by a weapon (hammer wind-up)
 var facing := Vector2.RIGHT
 var dead := false
 var combo_step := 0          # last attack of the combo: 0 = none, 1-2 = snip, 3 = spin cut
 var reach_multiplier := 1.0  # attack reach (Devastazione: hits pierce farther)
 var block_hits := 0          # Obiezione: the next hits taken are cancelled
 var next_hit_multiplier := 1 # Prova schiacciante: the next attack that lands deals this many times the damage
+var free_combos := false     # Devastazione: the spin cut costs no mana
 
 var _swing_left := 0.0
 var _combo_left := 0.0
+var _combo_cooldown := 0.0
 var _attack_buffered := false
 var _dash_left := 0.0
 var _dash_cooldown := 0.0
@@ -136,7 +149,8 @@ func _physics_process(delta: float) -> void:
 		facing = dir.normalized()
 	if Input.is_action_just_pressed("fighter_dash"):
 		dash(dir)
-	if Input.is_action_just_pressed("fighter_attack"):
+	var scissors := weapon_action("scissors")
+	if scissors != "" and Input.is_action_just_pressed(scissors):
 		attack()
 	if is_rolling():
 		_roll_step(delta)
@@ -146,7 +160,7 @@ func _physics_process(delta: float) -> void:
 		velocity = _dash_dir * (PLACEHOLDER_DASH_DISTANCE / PLACEHOLDER_DASH_TIME) * (step / delta)
 		_dash_left -= delta
 	else:
-		velocity = dir * move_speed * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
+		velocity = dir * move_speed * move_factor * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
 	velocity += _knockback
 	_knockback *= exp(-PLACEHOLDER_KNOCKBACK_DECAY * delta)
 	if _knockback.length() < 5.0:
@@ -160,24 +174,35 @@ func _physics_process(delta: float) -> void:
 
 func _tick(delta: float) -> void:
 	_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
+	_combo_cooldown = maxf(_combo_cooldown - delta, 0.0)
 	if _swing_left > 0.0:
 		_swing_left -= delta
 		if _swing_left <= 0.0:
 			_swing_left = 0.0
 			if combo_step >= COMBO_LENGTH:
-				combo_step = 0
+				_end_combo()
 			else:
 				_combo_left = PLACEHOLDER_COMBO_WINDOW
 	elif _combo_left > 0.0:
 		_combo_left -= delta
 		if _combo_left <= 0.0:
-			combo_step = 0
+			_end_combo()
 	if _attack_buffered and not is_attacking() and not is_dashing() and not is_rolling():
 		_attack_buffered = false
 		attack()
 
 func is_attacking() -> bool:
 	return _swing_left > 0.0
+
+## Seconds left before Square starts a new combo (0 = ready).
+func combo_cooldown_left() -> float:
+	return _combo_cooldown
+
+func _end_combo() -> void:
+	combo_step = 0
+	_combo_left = 0.0
+	_attack_buffered = false
+	_combo_cooldown = PLACEHOLDER_COMBO_COOLDOWN
 
 func is_dashing() -> bool:
 	return _dash_left > 0.0
@@ -228,13 +253,19 @@ func _over_low_furniture() -> bool:
 	return not get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 ## Next hit of the combo: snip, snip, spin cut. Pressed mid-swing or mid-dash, it waits for the end.
+## Ignored during the combo cooldown. The spin cut costs mana (free with `free_combos`); without it
+## the combo just ends.
 func attack() -> void:
-	if dead:
+	if dead or _combo_cooldown > 0.0:
 		return
 	if is_attacking() or is_dashing() or is_rolling():
 		_attack_buffered = true
 		return
-	combo_step = combo_step + 1 if _combo_left > 0.0 else 1
+	var step := combo_step + 1 if _combo_left > 0.0 else 1
+	if step == COMBO_LENGTH and not free_combos and not get_node("/root/Game").spend_mana(PLACEHOLDER_COMBO_MANA):
+		_end_combo()
+		return
+	combo_step = step
 	_combo_left = 0.0
 	var spin := combo_step == COMBO_LENGTH
 	_swing_left = PLACEHOLDER_SPIN_TIME if spin else PLACEHOLDER_SNIP_TIME
@@ -251,7 +282,14 @@ func attack() -> void:
 func _in_reach(to: Vector2, spin: bool) -> bool:
 	if spin:
 		return to.length() <= PLACEHOLDER_SPIN_RADIUS * reach_multiplier
-	return to.length() <= PLACEHOLDER_SNIP_RANGE * reach_multiplier and absf(facing.angle_to(to)) <= deg_to_rad(PLACEHOLDER_SNIP_ARC_DEG) * 0.5
+	var d := to.length()
+	if d > PLACEHOLDER_SNIP_RANGE * reach_multiplier:
+		return false
+	if d <= SNIP_TARGET_RADIUS:
+		return true                      # on top of the fighter
+	# The cone is thin near the fighter: widen it by the mob's body so anything the slash covers is hit.
+	var half := deg_to_rad(PLACEHOLDER_SNIP_ARC_DEG) * 0.5 + asin(SNIP_TARGET_RADIUS / d)
+	return absf(facing.angle_to(to)) <= half
 
 ## Quick burst in `direction` (facing if zero). Cancels any attack. Stops at walls. False if on cooldown.
 func dash(direction := Vector2.ZERO) -> bool:
@@ -306,6 +344,15 @@ func take_damage(amount: int) -> void:
 		dead = true
 		died.emit()
 
+## A fire / ice hit: damage as usual, then `element_hit` if the hit wasn't blocked (armor doesn't stop it).
+func take_element_hit(amount: int, element: String) -> void:
+	if dead:
+		return
+	var blocked := block_hits > 0
+	take_damage(amount)
+	if not blocked and element != "":
+		element_hit.emit(element)
+
 ## Shoved away at `impulse` px/s, dying out quickly (mob hits). Walls stop it.
 func knockback(impulse: Vector2) -> void:
 	if not dead:
@@ -322,6 +369,7 @@ func revive() -> void:
 	_knockback = Vector2.ZERO
 	_swing_left = 0.0
 	_combo_left = 0.0
+	_combo_cooldown = 0.0
 	combo_step = 0
 	_attack_buffered = false
 	heal_full()
@@ -334,10 +382,40 @@ func equip(slot: String, item_id: String) -> void:
 	equipment[slot] = item_id
 	equipped.emit(slot, item_id)
 
+## Also puts it on the next free ability button (if one is free).
 func add_ability(ability_id: String) -> void:
 	if ability_id not in abilities:
 		abilities.append(ability_id)
+		var free := ability_buttons.find("")
+		if free >= 0:
+			ability_buttons[free] = ability_id
 		ability_added.emit(ability_id)
+
+## Puts a weapon in the next free attack slot. False if it is already there or all 3 are full.
+func equip_weapon(weapon_id: String) -> bool:
+	var free := weapons.find("")
+	if weapon_id in weapons or free < 0:
+		return false
+	weapons[free] = weapon_id
+	equipped.emit("attack_%d" % (free + 1), weapon_id)
+	return true
+
+## Input action of the attack slot holding this weapon, or "" if not equipped.
+func weapon_action(weapon_id: String) -> String:
+	var i := weapons.find(weapon_id)
+	return "fighter_attack_%d" % (i + 1) if i >= 0 else ""
+
+## Input action of the ability button holding this ability, or "" if it has none.
+func ability_action(ability_id: String) -> String:
+	var i := ability_buttons.find(ability_id)
+	return "fighter_ability_%d" % (i + 1) if i >= 0 else ""
+
+## Switches a passive on (B plays the card, the fighter uses it). False if already on or no free slot.
+func add_passive(passive_id: String) -> bool:
+	if passive_id in passives or passives.size() >= passive_slots:
+		return false
+	passives.append(passive_id)
+	return true
 
 func teleport_to(world_pos: Vector2) -> void:
 	global_position = world_pos

@@ -22,6 +22,8 @@ const ANCHORS := {
 	"revisionist": Vector2(190, 322),
 	"emperor_bust": Vector2(150, 332),
 	"mini_bust": Vector2(230, 332),
+	"headset_chick": Vector2(300, 340),   # NPC
+	"bidello": Vector2(290, 340),         # NPC
 }
 ## The hero's frame sets (tools/bake_hero.sh), under assets/hero/. Anchor = between her feet.
 const HERO_ANCHORS := {

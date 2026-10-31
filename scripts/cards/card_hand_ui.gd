@@ -3,6 +3,7 @@ class_name CardHandUI
 ## Player B's hand on screen: draw cards, pick and play them.
 ## Controller (pad 1): D-pad picks, A plays. Map cards: A starts aiming, stick moves the cursor,
 ## A confirms, B cancels. Mouse: click a card to play it, drag a map card onto the map.
+## Draw a card (costs mana): Y / Up arrow, or click the deck pile.
 ## Mana is only checked when the card activates (deck.play), so it can fail after aiming.
 
 const CARD_SIZE := Vector2(130, 184)   # same ratio as the card art
@@ -37,7 +38,13 @@ func setup(d: Deck, f: Fighter) -> void:
 	deck = d
 	fighter = f
 	deck.changed.connect(queue_redraw)
+	deck.card_burned.connect(_on_card_burned)
 	Game.mana_changed.connect(func(_m, _mx): queue_redraw())
+
+func _on_card_burned(id: String) -> void:
+	var y := screen_size().y - CARD_SIZE.y - BOTTOM_MARGIN - 10
+	_messages.append({"text": "%s burned!" % CardLibrary.card(id).name, "pos": Vector2(screen_size().x * 0.5 - 70, y), "t": 1.6})
+	selected = clampi(selected, 0, maxi(deck.hand.size() - 1, 0))
 
 # ---------- playing ----------
 
@@ -46,7 +53,9 @@ func activate(i: int) -> void:
 	if i < 0 or i >= deck.hand.size():
 		return
 	selected = i
-	if CardLibrary.needs_target(deck.hand[i]):
+	if deck.is_frozen(i):
+		_refuse(i, "Frozen")
+	elif CardLibrary.needs_target(deck.hand[i]):
 		aiming = true
 		aim_pos = to_screen(fighter.global_position)
 	elif CardLibrary.target_kind(deck.hand[i]) == "played":
@@ -78,6 +87,16 @@ func _refuse(i: int, text: String) -> void:
 	_messages.append({"text": text, "pos": card_rect(i).position + Vector2(0, -10), "t": 1.4})
 	_shake[i] = 0.35
 
+## Buys one card with mana; shows why when refused.
+func buy_draw() -> Deck.DrawResult:
+	var res := deck.buy_draw()
+	var why: String = {Deck.DrawResult.HAND_FULL: "Hand full", Deck.DrawResult.DECK_EMPTY: "Deck empty",
+		Deck.DrawResult.NOT_ENOUGH_MANA: "Not enough mana"}.get(res, "")
+	if why != "":
+		_messages.append({"text": why, "pos": deck_rect().position + Vector2(-20, -10), "t": 1.4})
+	queue_redraw()
+	return res
+
 func confirm_aim(pos: Vector2) -> Deck.PlayResult:
 	aiming = false
 	return try_play(selected, {"target": to_world(clamp_to_arena(pos))})
@@ -87,6 +106,8 @@ func try_play(i: int, ctx: Dictionary) -> Deck.PlayResult:
 	var res := deck.play(i, ctx)
 	if res == Deck.PlayResult.NOT_ENOUGH_MANA:
 		_refuse(i, "Not enough mana")
+	elif res == Deck.PlayResult.FROZEN:
+		_refuse(i, "Frozen")
 	elif res == Deck.PlayResult.INVALID and i < deck.hand.size() and ctx.has("deck"):
 		var why := CardLibrary.refusal(deck.hand[i], ctx)
 		if why != "":
@@ -108,6 +129,8 @@ func to_screen(world_pos: Vector2) -> Vector2:
 # ---------- input ----------
 
 func _process(delta: float) -> void:
+	if deck:
+		deck.tick(delta)
 	for m in _messages:
 		m.t -= delta
 		m.pos.y -= 30 * delta
@@ -134,13 +157,16 @@ func _process(delta: float) -> void:
 			confirm_pick(pick_index)
 		elif Input.is_action_just_pressed("cards_cancel"):
 			picking = false
-	elif not deck.hand.is_empty():
-		if Input.is_action_just_pressed("cards_left"):
-			selected = posmod(selected - 1, deck.hand.size())
-		if Input.is_action_just_pressed("cards_right"):
-			selected = posmod(selected + 1, deck.hand.size())
-		if Input.is_action_just_pressed("cards_play"):
-			activate(selected)
+	else:
+		if Input.is_action_just_pressed("cards_draw"):
+			buy_draw()
+		if not deck.hand.is_empty():
+			if Input.is_action_just_pressed("cards_left"):
+				selected = posmod(selected - 1, deck.hand.size())
+			if Input.is_action_just_pressed("cards_right"):
+				selected = posmod(selected + 1, deck.hand.size())
+			if Input.is_action_just_pressed("cards_play"):
+				activate(selected)
 	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -156,6 +182,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_mouse_pos = event.position
 		if event.pressed and picking:
 			confirm_pick(pick_at(event.position))   # a click outside the played cards cancels
+			return
+		if event.pressed and not aiming and deck_rect().has_point(event.position):
+			buy_draw()
 			return
 		if event.pressed:
 			var idx := card_at(event.position)
@@ -218,6 +247,11 @@ func pick_at(p: Vector2) -> int:
 			return k
 	return -1
 
+## The deck pile, bottom right: click it to buy a card.
+func deck_rect() -> Rect2:
+	var sz := CARD_SIZE * 0.6
+	return Rect2(Vector2(screen_size().x - sz.x - 40, screen_size().y - sz.y - BOTTOM_MARGIN - 30), sz)
+
 ## Topmost card under a point, or -1.
 func card_at(p: Vector2) -> int:
 	for i in range(deck.hand.size() - 1, -1, -1):
@@ -232,7 +266,7 @@ func _draw() -> void:
 		return
 	_draw_mana()
 	var sw := screen_size()
-	draw_string(_font, Vector2(sw.x - 150, sw.y - 30), "Deck: %d" % deck.draw_pile.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, INK)
+	_draw_deck_pile()
 	for i in deck.hand.size():
 		if i != selected:
 			_draw_card_at(i)
@@ -277,14 +311,32 @@ func draw_dashes(a: Vector2, b: Vector2) -> void:
 		draw_line(a + dir * t, a + dir * minf(t + 10, d), INK, 2.0)
 		t += 20
 
+func _draw_deck_pile() -> void:
+	# A small stack of card backs; greyed when a draw can't happen now.
+	var r := deck_rect()
+	var can := deck.hand.size() < Deck.MAX_HAND and not deck.draw_pile.is_empty() and Game.can_pay(Deck.draw_cost())
+	var ink := INK if can else Color(INK, 0.35)
+	if not deck.draw_pile.is_empty():
+		for k in range(2, -1, -1):
+			var back := Rect2(r.position + Vector2(k * 4, -k * 4), r.size)
+			draw_rect(back, Color(0.97, 0.95, 0.9))
+			draw_rect(back, ink, false, 2.0)
+	else:
+		draw_rect(r, ink, false, 2.0)
+	draw_string(_font, r.position + Vector2(0, r.size.y * 0.45), "Deck %d" % deck.draw_pile.size(), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18, ink)
+	draw_string(_font, r.position + Vector2(0, r.size.y * 0.75), "Draw: %d" % Deck.draw_cost(), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, ink)
+	draw_string(_font, r.position + Vector2(0, r.size.y + 20), "Y / Up", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, ink)
+
 func _draw_mana() -> void:
-	var y := screen_size().y - 40
-	draw_string(_font, Vector2(20, y - 22), "Mana %d/%d" % [Game.mana, Game.MAX_MANA], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, INK)
-	for i in Game.MAX_MANA:
-		var c := Vector2(32 + i * 26, y)
-		if i < Game.mana:
-			draw_circle(c, 10, Color(0.25, 0.45, 0.95))
-		draw_arc(c, 10, 0, TAU, 20, INK, 2.0)
+	# One line, no number: fills with mana and creeps up while it regenerates.
+	var r := mana_bar_rect()
+	var fill := minf((Game.mana + Game.regen_progress()) / float(Game.MAX_MANA), 1.0)
+	if fill > 0.0:
+		draw_rect(Rect2(r.position, Vector2(r.size.x * fill, r.size.y)), Color(0.25, 0.45, 0.95))
+	draw_rect(r, INK, false, 2.0)
+
+func mana_bar_rect() -> Rect2:
+	return Rect2(20, screen_size().y - 48, 260, 14)
 
 func _draw_card_at(i: int) -> void:
 	var rect := card_rect(i)
@@ -293,6 +345,42 @@ func _draw_card_at(i: int) -> void:
 	if _dragging and i == _press_index:
 		rect.position = _mouse_pos - CARD_SIZE * 0.5
 	_draw_card(rect, deck.hand[i], i == selected)
+	if deck.is_frozen(i):
+		_draw_frozen(rect, deck.frozen_left(i))
+	if deck.burn_left(i) > 0.0:
+		_draw_burning(rect, deck.burn_left(i))
+
+## Burning: charred brown creeps up from the bottom as time runs out, a flickering flame edge on top of it.
+func _draw_burning(rect: Rect2, left: float) -> void:
+	var burnt := 1.0 - left / Deck.PLACEHOLDER_BURN_TIME
+	var h := rect.size.y * burnt
+	var top := rect.end.y - h
+	draw_rect(Rect2(Vector2(rect.position.x, top), Vector2(rect.size.x, h)), Color(0.22, 0.12, 0.06, 0.3))
+	var t := Time.get_ticks_msec() * 0.001
+	var band := minf(top + 8.0, rect.end.y)          # flames lick only along the char line, text stays readable
+	var flame := PackedVector2Array([Vector2(rect.end.x, band), Vector2(rect.position.x, band)])
+	var n := 9
+	for k in n + 1:
+		var x := rect.position.x + rect.size.x * k / n
+		var lick := (10.0 + 7.0 * sin(t * 11.0 + k * 1.9)) if k % 2 == 0 else 2.0
+		flame.append(Vector2(x, top - lick))
+	draw_colored_polygon(flame, Color(0.98, 0.5, 0.1, 0.55))
+	draw_rect(rect, Color(0.95, 0.4, 0.08), false, 3.0 + sin(t * 17.0) * 1.0)
+	_draw_bold("%d" % ceili(left), rect.position + Vector2(rect.size.x - 34, 26), 30, 22, Color(0.95, 0.4, 0.08), Color.WHITE)
+
+## Frozen: pale-blue ice over the card, a few cracks, and the seconds until it thaws.
+func _draw_frozen(rect: Rect2, left: float) -> void:
+	draw_rect(rect, Color(0.62, 0.84, 1.0, 0.6))
+	var ice := Color(0.3, 0.55, 0.85)
+	var c := rect.get_center()
+	for a in [0.4, 1.7, 2.9, 4.4, 5.5]:
+		var d := Vector2.from_angle(a)
+		draw_line(c + d * 8, c + d * 40, Color.WHITE, 2.0)
+		draw_line(c + d * 40, c + d * 40 + d.rotated(0.7) * 14, Color.WHITE, 1.5)
+	draw_rect(rect, ice, false, 3.0)
+	draw_circle(c, 22, Color.WHITE)
+	draw_arc(c, 22, 0, TAU, 24, ice, 2.5)
+	_draw_bold("%d" % ceili(left), c + Vector2(-25, 11), 50, 30, ice)
 
 func _draw_card(rect: Rect2, id: String, is_selected: bool) -> void:
 	var data := CardLibrary.card(id)

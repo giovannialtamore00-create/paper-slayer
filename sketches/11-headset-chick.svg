@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slayer sketch 11: Headset Chick. Big round chick with closed eyes and a chunky headset, lost in its music.
+       Idle loop only (no attack): bobs to the beat, sways, music notes drift up; a tiny chick clings to one ear cup. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+  </defs>
+
+  <style>
+    /* 8 beats in 4 s: squash on every beat, sway left/right every 2 beats */
+    .bob { transform-box: fill-box; transform-origin: 50% 100%; animation: bob .5s ease-in-out infinite; }
+    .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 2s ease-in-out infinite; }
+    .nod { transform-box: fill-box; transform-origin: 50% 90%; animation: nod .5s ease-in-out infinite; }
+    .tiny { transform-box: fill-box; transform-origin: 50% 0; animation: tiny 1s ease-in-out infinite; }
+    .note { animation: note 2s linear infinite; opacity: 0; }
+    .n2 { animation-delay: -.7s; } .n3 { animation-delay: -1.4s; }
+    .n4 { animation-delay: -1s; } .n5 { animation-delay: -1.7s; } .n6 { animation-delay: -.3s; }
+    @keyframes bob { 0%,100% { transform: scale(1.04,.95); } 50% { transform: scale(.98,1.03) translateY(-5px); } }
+    @keyframes sway { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+    @keyframes nod { 0%,100% { transform: translateY(3px); } 50% { transform: translateY(-2px); } }
+    @keyframes tiny { 0%,100% { transform: rotate(8deg); } 50% { transform: rotate(-10deg); } }
+    @keyframes note {
+      0% { transform: translate(0,0) rotate(-10deg); opacity: 0; }
+      12% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { transform: translate(var(--dx), -90px) rotate(15deg); opacity: 0; }
+    }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Headset Chick</text>
+    <text x="236" y="44" font-size="15">idle loop · lost in its music</text>
+  </g>
+
+  <path d="M70,340 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <!-- music notes drifting up from the ear cups -->
+  <g fill="#1f1d24" stroke="#1f1d24" stroke-width="2.5" stroke-linecap="round" filter="url(#wobble)">
+    <g class="note" style="--dx:-30px"><g transform="translate(220 170)"><ellipse cx="0" cy="0" rx="6" ry="4.5" transform="rotate(-20)"/><path d="M5,-2 L5,-24 L13,-18" fill="none"/></g></g>
+    <g class="note n2" style="--dx:-46px"><g transform="translate(206 200)"><ellipse cx="0" cy="0" rx="6" ry="4.5" transform="rotate(-20)"/><path d="M5,-2 L5,-24 L13,-18" fill="none"/></g></g>
+    <g class="note n3" style="--dx:-20px"><g transform="translate(228 190)"><ellipse cx="0" cy="0" rx="5" ry="4" transform="rotate(-20)"/><ellipse cx="14" cy="-4" rx="5" ry="4" transform="rotate(-20 14 -4)"/><path d="M4,-2 L4,-22 L18,-26 L18,-6" fill="none"/></g></g>
+    <g class="note n4" style="--dx:34px"><g transform="translate(386 170)"><ellipse cx="0" cy="0" rx="6" ry="4.5" transform="rotate(-20)"/><path d="M5,-2 L5,-24 L13,-18" fill="none"/></g></g>
+    <g class="note n5" style="--dx:50px"><g transform="translate(398 204)"><ellipse cx="0" cy="0" rx="5" ry="4" transform="rotate(-20)"/><ellipse cx="14" cy="-4" rx="5" ry="4" transform="rotate(-20 14 -4)"/><path d="M4,-2 L4,-22 L18,-26 L18,-6" fill="none"/></g></g>
+    <g class="note n6" style="--dx:22px"><g transform="translate(378 196)"><ellipse cx="0" cy="0" rx="6" ry="4.5" transform="rotate(-20)"/><path d="M5,-2 L5,-24 L13,-18" fill="none"/></g></g>
+  </g>
+
+  <g class="walk">
+    <ellipse cx="300" cy="342" rx="64" ry="9" fill="#5a5146" opacity=".25"/>
+    <g transform="translate(300 340)">
+      <!-- thin bird legs stay planted -->
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+        <path d="M-20,-14 L-22,0 M-32,0 L-12,0 M-22,0 L-26,-4"/>
+        <path d="M20,-14 L22,0 M12,0 L32,0 M22,0 L26,-4"/>
+      </g>
+      <g class="sway">
+        <g class="bob">
+          <!-- color -->
+          <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+            <path d="M-58,-14 Q-74,-80 -62,-128 Q-48,-176 0,-178 Q48,-176 62,-128 Q74,-80 58,-14 Q30,-6 0,-6 Q-30,-6 -58,-14 Z" fill="#c9965a"/>
+            <path d="M-36,-30 Q-40,-70 -20,-88 Q0,-96 20,-88 Q40,-70 36,-30 Q0,-20 -36,-30 Z" fill="#dcb47c"/>
+            <rect x="-82" y="-152" width="26" height="46" rx="12" fill="#7d8fa6"/>
+            <rect x="56" y="-152" width="26" height="46" rx="12" fill="#7d8fa6"/>
+          </g>
+          <!-- pen: body -->
+          <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+            <path d="M-58,-14 Q-74,-80 -62,-128 Q-48,-176 0,-178 Q48,-176 62,-128 Q74,-80 58,-14 Q30,-6 0,-6 Q-30,-6 -58,-14 Z"/>
+            <!-- chin fold between head and belly -->
+            <path d="M-44,-92 Q0,-74 44,-92" stroke-width="2.2"/>
+            <!-- stubby wings resting on the belly -->
+            <path d="M-56,-82 Q-66,-52 -52,-34 Q-42,-40 -44,-66" fill="#c9965a"/>
+            <path d="M56,-82 Q66,-52 52,-34 Q42,-40 44,-66" fill="#c9965a"/>
+            <!-- feather scribbles -->
+            <path d="M-20,-50 q4,-4 8,0 M10,-40 q4,-4 8,0 M-6,-28 q4,-4 8,0" stroke-width="1.6"/>
+          </g>
+          <!-- face nods to the beat -->
+          <g class="nod">
+            <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+              <!-- closed eyes, drooping at the outer corners: a little sad -->
+              <path d="M-35,-117 Q-26,-118 -14,-123" stroke-width="3.5"/>
+              <path d="M14,-123 Q26,-118 35,-117" stroke-width="3.5"/>
+              <!-- faint worried brows -->
+              <path d="M-32,-134 L-18,-139" stroke-width="2"/>
+              <path d="M18,-139 L32,-134" stroke-width="2"/>
+              <!-- little beak -->
+              <path d="M-9,-114 L9,-114 L0,-100 Z" fill="#e6b85c" stroke-width="2.5"/>
+            </g>
+          </g>
+          <!-- pen: headset (band over the top, chunky cups) -->
+          <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+            <path d="M-70,-140 Q-72,-196 0,-198 Q72,-196 70,-140" stroke-width="7" stroke="#5c6a7d"/>
+            <path d="M-70,-140 Q-72,-196 0,-198 Q72,-196 70,-140"/>
+            <rect x="-82" y="-152" width="26" height="46" rx="12" fill="#7d8fa6"/>
+            <rect x="56" y="-152" width="26" height="46" rx="12" fill="#7d8fa6"/>
+            <path d="M-76,-144 L-76,-114 M76,-144 L76,-114" stroke-width="1.8" stroke="#dfeaf6"/>
+          </g>
+          <!-- tiny chick hanging off the right ear cup -->
+          <g transform="translate(86 -134)">
+            <g class="tiny">
+              <g transform="translate(2 2)" filter="url(#rough)" opacity=".92">
+                <ellipse cx="6" cy="18" rx="12" ry="15" fill="#c9965a"/>
+              </g>
+              <g fill="none" stroke="#1f1d24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+                <ellipse cx="6" cy="18" rx="12" ry="15"/>
+                <!-- arms hugging the cup -->
+                <path d="M-4,10 L-10,4 M-2,20 L-10,16"/>
+                <path d="M1,12 Q4,14 7,12" stroke-width="2"/>
+                <path d="M4,16 L10,16 L7,21 Z" fill="#e6b85c" stroke-width="1.8"/>
+                <!-- dangling legs -->
+                <path d="M2,33 L1,44 M10,33 L11,44"/>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

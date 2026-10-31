@@ -28,7 +28,7 @@ const CARDS := {
 	"greed": {"name": "Greed", "cost": PLACEHOLDER_COST_GREED, "text": "Draw 2", "text_color": INK, "target": "none"},
 	"gummy_sword": {"name": "Gummy Sword", "cost": PLACEHOLDER_COST_GUMMY_SWORD, "text": "Equip the fighter with a gummy sword", "text_color": INK, "target": "none"},
 	"fast_boost": {"name": "Fast Boost", "cost": PLACEHOLDER_COST_FAST_BOOST, "text": "Equip boots: +1 speed", "text_color": INK, "target": "none"},
-	"palla_ombra": {"name": "Palla ombra", "cost": PLACEHOLDER_COST_PALLA_OMBRA, "text": "Fighter can shoot it with Triangle, every 10s", "text_color": INK, "target": "none"},
+	"palla_ombra": {"name": "Palla ombra", "cost": PLACEHOLDER_COST_PALLA_OMBRA, "text": "Ability: fighter shoots it, every 10s", "text_color": INK, "target": "none"},
 	"anatrasportele": {"name": "Anatrasportele", "cost": PLACEHOLDER_COST_ANATRASPORTELE, "text": "Drag onto the map: the fighter teleports there", "text_color": INK, "target": "map"},
 }
 
@@ -81,11 +81,29 @@ const LAW_CARDS := {
 	"campanella": {"name": "Campanella", "cost": PLACEHOLDER_COST_CAMPANELLA, "text": "All enemies stop for 3 s", "text_color": INK, "target": "none"},
 	"sciopero": {"name": "Sciopero", "cost": PLACEHOLDER_COST_SCIOPERO, "text": "Small enemies stop attacking 5 s", "text_color": INK, "target": "none"},
 }
+## Hammer + paper ball cards (PAPER_SLAYER_CARDS.md). Weapons fill the next free attack slot (Square / Triangle /
+## Circle), abilities the next free ability button (L2 / R2 / L1 / R1), passives the passive slot.
+const PLACEHOLDER_COST_MARTELLONE := 4
+const PLACEHOLDER_COST_LANCIO := 3
+const PLACEHOLDER_COST_RICHIAMO := 3
+const PLACEHOLDER_COST_TERREMOTO := 4
+const PLACEHOLDER_COST_PALLINE := 3
+
+const HAMMER_CARDS := {
+	"martellone": {"name": "Martellone", "cost": PLACEHOLDER_COST_MARTELLONE, "text": "Weapon: slow wind-up, more damage", "text_color": INK, "target": "none"},
+	"lancio_martello": {"name": "Lancio del martello", "cost": PLACEHOLDER_COST_LANCIO, "text": "Ability: the fighter throws the hammer", "text_color": INK, "target": "none"},
+	"richiamo": {"name": "Richiamo", "cost": PLACEHOLDER_COST_RICHIAMO, "text": "Passive: thrown weapons come back", "text_color": INK, "target": "none"},
+	"terremoto": {"name": "Terremoto", "cost": PLACEHOLDER_COST_TERREMOTO, "text": "Hammer hits shake the area and knock enemies back", "text_color": INK, "target": "none"},
+	"palline_carta": {"name": "Palline di carta", "cost": PLACEHOLDER_COST_PALLINE, "text": "Weapon: shoot paper balls. Hold for power", "text_color": INK, "target": "none"},
+}
+const WEAPON_OF := {"martellone": "martellone", "palline_carta": "palline"}     # card -> weapon id
+const ABILITY_OF := {"palla_ombra": "palla_ombra", "rotolata": "rotolata", "lancio_martello": "lancio_martello"}
+
 const REPLACED := ["heal"]                  # Panino al Prosciutto replaces Heal (still defined, not in the deck)
 
 ## The cards that go in the deck: the test cards + the author's cards (Heal is replaced by Panino).
 static func ids() -> Array:
-	return (CARDS.keys() + NEW_CARDS.keys() + LAW_CARDS.keys()).filter(func(id): return id not in REPLACED)
+	return (CARDS.keys() + NEW_CARDS.keys() + LAW_CARDS.keys() + HAMMER_CARDS.keys()).filter(func(id): return id not in REPLACED)
 
 static func new_ids() -> Array:
 	return NEW_CARDS.keys()
@@ -93,10 +111,14 @@ static func new_ids() -> Array:
 static func law_ids() -> Array:
 	return LAW_CARDS.keys()
 
+static func hammer_ids() -> Array:
+	return HAMMER_CARDS.keys()
+
 static func card(id: String) -> Dictionary:
-	if CARDS.has(id):
-		return CARDS[id]
-	return NEW_CARDS[id] if NEW_CARDS.has(id) else LAW_CARDS[id]
+	for group in [CARDS, NEW_CARDS, LAW_CARDS]:
+		if group.has(id):
+			return group[id]
+	return HAMMER_CARDS[id]
 
 static func cost(id: String) -> int:
 	return card(id).cost
@@ -126,6 +148,34 @@ static func refusal(id: String, ctx: Dictionary) -> String:
 		"played":
 			if not ctx.has("pick") or ctx.pick not in ctx.deck.played:
 				return "Pick a played card"
+	return _slot_refusal(id, ctx.fighter)
+
+## Weapon, ability and passive cards need a free slot (and some need the hammer).
+static func _slot_refusal(id: String, f: Fighter) -> String:
+	var hammer: Hammer = f.get_node_or_null("Hammer")
+	if WEAPON_OF.has(id):
+		if WEAPON_OF[id] in f.weapons:
+			return "Already equipped"
+		if "" not in f.weapons:
+			return "All 3 attack slots are full"
+	if ABILITY_OF.has(id) and ABILITY_OF[id] not in f.abilities and "" not in f.ability_buttons:
+		return "All 4 ability buttons are full"
+	match id:
+		"lancio_martello":
+			if hammer == null:
+				return "Needs Martellone"
+			if "lancio_martello" in f.abilities:
+				return "Already has it"
+		"terremoto":
+			if hammer == null:
+				return "Needs Martellone"
+			if hammer.quake:
+				return "Already on"
+		"richiamo":
+			if "richiamo" in f.passives:
+				return "Already on"
+			if f.passives.size() >= f.passive_slots:
+				return "Passive slot full"
 	return ""
 
 ## Nearest enemy to `pos` that the card can work on, or null.
@@ -222,6 +272,22 @@ static func apply(id: String, ctx: Dictionary) -> void:
 			_all_enemies(f, "freeze", PLACEHOLDER_CAMPANELLA_TIME)
 		"sciopero":
 			_all_enemies(f, "strike", PLACEHOLDER_SCIOPERO_TIME)
+		"martellone":
+			if f.equip_weapon("martellone") and not f.has_node("Hammer"):
+				var h := Hammer.new()
+				h.name = "Hammer"
+				f.add_child(h)
+		"palline_carta":
+			if f.equip_weapon("palline") and not f.has_node("PaperBallGun"):
+				var g := PaperBallGun.new()
+				g.name = "PaperBallGun"
+				f.add_child(g)
+		"lancio_martello":
+			f.add_ability("lancio_martello")
+		"richiamo":
+			f.add_passive("richiamo")
+		"terremoto":
+			f.get_node("Hammer").quake = true
 
 static func _equipment_visual(f: Fighter) -> EquipmentVisual:
 	if f.has_node("EquipmentVisual"):

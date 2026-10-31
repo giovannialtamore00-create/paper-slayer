@@ -6,6 +6,7 @@
 - `PAPER_SLAYER_DESIGN.md`: what the author decided. Read before any gameplay work.
 - `PAPER_SLAYER_CARDS.md`: card ideas decided by the author. Read before adding or changing cards.
 - `PAPER_SLAYER_ARCHITECTURE.md`: stack, build order, art pipeline.
+- `PAPER_SLAYER_CREATURES.md`: new mob ideas (sketch only, no floor yet). Read before building or sketching new mobs.
 - `PAPER_SLAYER_OPEN_QUESTIONS.md`: undecided points; do not build on ⚠ items.
 
 ## Commands
@@ -23,6 +24,10 @@
 - Balance numbers are `PLACEHOLDER_*` constants.
 - In `tests/run_tests.gd` never type a variable as a card class (`Deck`, `CardHandUI`): the test script compiles before
   the `Game` autoload exists and every card test breaks. Leave those untyped.
+- Show cards to the author always in the game's card format ("frame A": riveted plate, cost coin, ribbon name, text box),
+  never as a plain list or loose images: page `sketches/cards.html` (copy of `card-template.html` from branch
+  `card-ui-new-cards`, served by launch.json `sketches`, port 5317). New card = add to CARDS + a 100x100 icon in ICONS
+  there (no eyes, chunky stickman). Before drawing, check existing art in all worktrees (`assets/cards/*.png`).
 
 ## Status
 - Base setup done: project, 2-player input map (`scripts/core/input_setup.gd`), paper test arena, fighter stub with stat API, shared mana (10), tests, web export.
@@ -87,6 +92,48 @@
   idle / walk (walk cycle added at bake, the sketch has none) / attack (arm thrust + SNIP, played over one swing).
   Mirrored when facing left, tumbles in a roll, turns once on the spin cut. Size `PLACEHOLDER_HERO_SCALE`. Obiezione
   ring and Prova schiacciante spark are drawn over her. Collision and Fighter API unchanged. 413 tests pass.
+  The bake hides her paper-doll cut-out and drop shadow (like mobs/NPCs); the sketch file still has them.
   Waiting for the author's playtest.
-- Next: M8 hammer + paper balls (PAUSE: changes the fighter's attack). Open questions: boss, bubble language, hand
-  size limit, empty deck.
+- M8 done (branch `m8-hammer`): attack slots + ability buttons per DESIGN. `Fighter.weapons` = 3 slots on Square/J,
+  Triangle/K, Circle/L (slot 1 scissors; weapon cards fill the next free one), `ability_buttons` = L2/U, R2/I, L1/O,
+  R1/P in play order (Palla ombra and Rotolata moved there), `passives` (1 slot). Full slot -> card refused, stays in
+  hand. Cards (`CardLibrary.HAMMER_CARDS`, art exported from `sketches/cards.html`): Martellone (`hammer.gd`: wind-up,
+  heavy slam, dash cancels), Lancio del martello (`thrown_hammer.gd`: hits the path, stops at walls, lies until walked
+  over; lost with the floor -> back in hand), Richiamo (passive: flies back, hits again), Terremoto (`quake_ring.gd`:
+  ring damage + shove on every slam/landing, needs Martellone), Palline di carta (`paper_ball_gun.gd`: hold to charge,
+  straight shot). Fighter API only gained: `weapons`, `ability_buttons`, `passives`, `passive_slots`, `move_factor`,
+  `equip_weapon()`, `weapon_action()`, `ability_action()`, `add_passive()`. F6 / `--showcase-hammer`. Deck 28 x2.
+  459 tests pass. Web: launch.json `m8-web`, port 5326. Waiting for the author's playtest.
+- M10 done (branch `m8-hammer`): burning and frozen cards. Fire hit -> every card in hand burns
+  (`Deck.PLACEHOLDER_BURN_TIME` 5 s, timer not refreshed, later draws safe; not played in time -> lost, `deck.burned`).
+  Ice hit -> one random unfrozen card frozen on its own timer (`PLACEHOLDER_FREEZE_TIME` 8 s), refused while frozen
+  (`PlayResult.FROZEN`). Blocked hits (Obiezione) do nothing. State in `deck.hand_state` (parallel to `hand`; reset
+  it after `hand.assign`). Placeholder mobs (pen blobs, `placeholder_mob.gd`): Ember Imp (fireball), Frost Imp (ice
+  shard), not in any room: F7 / F8 spawn them, `--showcase-elements` for a screenshot. Fighter API only gained:
+  `element_hit`, `take_element_hit()`. 481 tests pass. Waiting for the author's playtest.
+  Open: does fire melt frozen cards (now independent)? Should a burned card be replaced by a draw (now no)?
+- M11 done (branch `m8-hammer`): combat tuning. Scissor combo: `PLACEHOLDER_COMBO_COOLDOWN` 0.6 s after it ends
+  (spin cut done or window missed, presses ignored); the spin cut costs 1 mana (`PLACEHOLDER_COMBO_MANA`), with 0 mana
+  the combo just ends; Devastazione makes it free (`Fighter.free_combos`). `Game.MAX_MANA` = 20 (shared API changed on
+  purpose), regen still +1 / 2 s; mana drawn as one line, no number (`Game.regen_progress()` makes it creep up).
+  Mob HP x2 (mini-busts still one hit). Every Law / History room now has 5 mobs (40 total). Fighter API only gained:
+  `free_combos`, `combo_cooldown_left()`. 489 tests pass. Waiting for the author's playtest.
+- NPC Headset Chick (`scripts/npc/headset_chick.gd`, sketch 11, `bash tools/bake_mobs.sh npc`): Law floor, end of the
+  corridor by the stairs up (`"npcs"` in `level_data.gd`). Solid, not an enemy, idle loop only. Fighter close + E / pad
+  Select (`fighter_interact`) -> bubble "ascolto la musica". Bobs straight up and down once per second (game-side; the bake freezes the sketch's sway, squash and nod; shadow stays). 502 tests pass. Not committed; waiting for the author's playtest.
+- Card drawing (author's rule): playing a card draws nothing; B buys a card with Y / Up arrow / click the deck pile
+  (bottom right) for 10% of `Game.MAX_MANA` (`Deck.draw_cost()`, `PLACEHOLDER_DRAW_COST_FRACTION`, now 2). Hand max 5
+  (`Deck.MAX_HAND`; Greed and Appello stop there too). Start hand still 4. 512 tests pass. Not committed; waiting for
+  the author's playtest.
+- NPC Proud Mom ("proud" is only a name, not her behaviour): sketch only (`sketches/16-proud-mom.svg`). Seen from
+  behind and a little to the side, looking out of a window (up-right), face never visible; idle loop: slow breath,
+  small sigh, head leans, hair strand and handbag sway. Will stand in a corner at the back of a classroom; the author
+  will give her dialogue. Not baked, not in the game yet.
+- NPC Bidello (`scripts/npc/bidello.gd`, sketch 16 A, baked with the npc bake): History floor corridor, walks
+  tiles x 6..48 and back sweeping (solid like the chick: all NPCs solid for now; waits if the fighter is in his way;
+  mirrored going left). Interact -> "ho lasciato la scuola in seconda media,", interact again -> "ma sono sempre stato
+  una persona molto curiosa.", again -> closes (each line 5 s if untouched; stands still while talking;
+  `SpeechBubble.say()` gained an optional time and multi-line text). `--floor=2 --showcase-bidello` for a screenshot. 530 tests pass.
+  Not committed; waiting for the author's playtest.
+- Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
+  Open questions: boss, bubble language, empty deck.

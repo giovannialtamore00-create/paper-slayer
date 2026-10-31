@@ -44,6 +44,10 @@ func _arrival_on(index: int) -> Vector2i:
 			return s.arrive
 	return stair.arrive
 
+## Where the fighter comes back on this floor (after a death or an online rejoin).
+func arrival_tile(index: int) -> Vector2i:
+	return LevelData.FLOORS[0].start if index == 0 else _arrival_on(index)
+
 func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 	if view:
 		view.queue_free()
@@ -125,7 +129,7 @@ func is_floor_cleared(index: int) -> bool:
 func respawn() -> void:
 	_respawn_left = 0.0
 	fighter.revive()
-	go_to_floor(floor_index, LevelData.FLOORS[0].start if floor_index == 0 else _arrival_on(floor_index))
+	go_to_floor(floor_index, arrival_tile(floor_index))
 	fighter_respawned.emit()
 
 func _on_stairs(stair: Dictionary) -> void:

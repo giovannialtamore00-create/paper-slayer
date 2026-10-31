@@ -61,7 +61,7 @@ func _physics_process(delta: float) -> void:
 			position.x = clampf(position.x, min_x, max_x)
 			dir = -dir
 			_face()
-	if Input.is_action_just_pressed("fighter_interact") and can_talk():
+	if FighterInput.pressed("fighter_interact") and can_talk():
 		talk()
 
 ## Mirrored with a negative scale so the anchor (his feet) stays put.

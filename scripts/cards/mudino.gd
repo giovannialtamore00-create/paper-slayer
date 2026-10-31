@@ -17,6 +17,9 @@ var bubble: SpeechBubble
 var sprite: Sprite2D
 
 func _ready() -> void:
+	var net := get_node_or_null("/root/Net")   # by node: tests compile this before the autoload exists
+	if net and net.online:
+		rng.seed = net.next_seed()   # same Mudino lines on both screens
 	z_index = 2
 	talk_left = rng.randf_range(0.5, PLACEHOLDER_TALK_MAX)
 	sprite = Sprite2D.new()

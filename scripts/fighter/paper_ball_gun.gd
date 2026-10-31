@@ -29,7 +29,7 @@ func _physics_process(delta: float) -> void:
 	if f.dead or action == "" or f.is_dashing() or f.is_rolling():
 		charging = false
 		charge = 0.0
-	elif Input.is_action_pressed(action):
+	elif FighterInput.held(action):
 		if charging:
 			charge = minf(charge + delta / PLACEHOLDER_CHARGE_TIME, 1.0)
 		elif cooldown_left == 0.0:

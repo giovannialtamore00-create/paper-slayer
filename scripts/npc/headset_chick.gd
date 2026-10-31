@@ -53,7 +53,7 @@ func _physics_process(delta: float) -> void:
 	sprite.position.y = -PLACEHOLDER_BOB_HEIGHT * up
 	var s := PLACEHOLDER_SQUASH * (2.0 * up - 1.0)
 	sprite.scale = PLACEHOLDER_ART_SCALE * Vector2(1.0 - s, 1.0 + s)
-	if Input.is_action_just_pressed("fighter_interact") and can_talk():
+	if FighterInput.pressed("fighter_interact") and can_talk():
 		talk()
 
 ## Ground shadow stays put while the art bobs (the bake leaves the sketch's shadow out).

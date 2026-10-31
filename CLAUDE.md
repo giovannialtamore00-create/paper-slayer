@@ -14,7 +14,7 @@
 - Tests (headless, fast, no sound): `$G --headless --path . --fixed-fps 60 -s res://tests/run_tests.gd`
 - First run in a new folder/worktree: `$G --headless --path . --editor --quit` (builds the class cache)
 - Screenshot: `$G --path . --windowed --resolution 1280x720 -- --shot=<abs path>.png` (level debug: `--floor=N --zoom=0.45`)
-- Web build: `$G --headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` (card branch: port 5321, level-1 branch: 5323)
+- Web build: `$G --headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` (card branch: port 5321, level-1 branch: 5323, online branch: 5325)
 
 ## Rules
 - Sound muted by default, volume 30% (`scripts/core/game.gd`). Never unmute in tests.
@@ -160,5 +160,31 @@
   meanwhile (states storm_out / storm / storm_in). Sheet `sketches/11-book-golem-storm.png`. 526 test checks pass.
   Author balance: boss health 60, Pioggia graffette 50 per clip (25 on him, halved). A reflect needs a snip at
   the right moment.
+- O1-O4 online play (branch `online`, folder `Papers Slayers-online`): game starts on a menu (`scenes/menu.tscn`):
+  play here, host a room as Fighter or Card player (4-letter code), or join by code. Rooms = free public PeerJS
+  server (signaling only, `scripts/net/net_link.gd`), then WebRTC data channel peer to peer; browser build only
+  (desktop needs the webrtc-native plugin). `Net` autoload = lockstep: each game sends only its player's input
+  (fighter stick/buttons via `FighterInput`, card plays as commands) 4 ticks ahead; a tick runs when both inputs
+  are in, else "Waiting for partner…". Same seed (`Net.next_seed()`) = same deck/Mudino. State hash every 30
+  ticks; guest takes host's numbers if they differ. Partner gone: see O5. No TURN server: some strict networks may fail to connect. Debug keys F1-F5 work
+  online (sent as commands), R restart is off online. Rules: never call `Input` for fighter controls (use
+  `FighterInput`); card plays go through `CardHandUI.try_play`; tests reach autoloads by node (`net`).
+  Two-player browser test: serve `build/web` with `tools/duo.html` copied in (launch.json `online-web`, port 5325),
+  open `duo.html?code=ABCD&role=fighter`; hooks `psState`, `psPress`, `psRelease`, `psCard`. 438 tests pass.
+  Not published yet. Waiting for the author's playtest.
+- O5 rejoin + host migration (branch `online`): room code shown big at the top while online. Partner gone (crash,
+  lag 8 s, closed, Back to menu) -> game pauses, "Partner disconnected / Waiting for them to rejoin with code X" +
+  Back to menu. The player still in takes the room code back (`NetLink.open`; host migration when the host crashed);
+  if the code is taken (partner alive after a lag) it joins them instead; retry every 2 s, gives up after
+  `PLACEHOLDER_MAX_TRIES`. Rejoin = same code from the menu (or automatic after a lag). Host sends "R" with
+  `main.progress()` (floor, cleared rooms, fighter stats/gear/abilities, Mudino count, deck/hand/played, mana); both
+  games reload the level from it at tick 0 with a new seed: the room being fought resets, timed card effects end.
+  Rejoiner gets the role the other player doesn't have. Tests swap `Net.link_factory` for fake links. Real test:
+  headless Edge, host page killed mid-game, fresh page joined by code, same state hash after. 455 tests pass.
+  Waiting for the author's playtest.
+- main (2026-10-31) holds everything: m8-hammer (M8, M10, M11, NPCs, card drawing), boss-golem and online merged.
+  Online now syncs M8's controls: `Net.BUTTONS` = 3 attack slots, dash, 4 ability buttons, interact (bits 16+ = held,
+  `FighterInput.held()` for charging); buying a card and debug F6-F9 are commands; rejoin keeps weapons, passive and
+  quake. 622 tests pass. Not merged: Proud Mom (uncommitted, main folder) and loot piles (uncommitted, `Papers Slayers-loot`).
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
-  Open questions: boss, bubble language, empty deck.
+  Open questions: bubble language, empty deck.

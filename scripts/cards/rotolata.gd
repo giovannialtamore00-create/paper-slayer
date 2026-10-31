@@ -11,8 +11,8 @@ func _physics_process(delta: float) -> void:
 	cooldown_left = maxf(cooldown_left - delta, 0.0)
 	var f := get_parent() as Fighter
 	var action := f.ability_action("rotolata") if f else ""
-	if f and not f.dead and action != "" and Input.is_action_just_pressed(action):
-		do_roll(Input.get_vector("fighter_left", "fighter_right", "fighter_up", "fighter_down"))
+	if f and not f.dead and action != "" and FighterInput.pressed(action):
+		do_roll(FighterInput.vector())
 	queue_redraw()
 
 func do_roll(direction := Vector2.ZERO) -> bool:

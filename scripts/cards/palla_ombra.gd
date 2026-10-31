@@ -14,7 +14,7 @@ func _physics_process(delta: float) -> void:
 	cooldown_left = maxf(cooldown_left - delta, 0.0)
 	var f := get_parent() as Fighter
 	var action := f.ability_action("palla_ombra") if f else ""
-	if f and not f.dead and cooldown_left == 0.0 and action != "" and Input.is_action_just_pressed(action):
+	if f and not f.dead and cooldown_left == 0.0 and action != "" and FighterInput.pressed(action):
 		shoot()
 	queue_redraw()
 

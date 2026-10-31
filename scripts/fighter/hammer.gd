@@ -53,10 +53,10 @@ func _physics_process(delta: float) -> void:
 				catch()
 	if not f.dead:
 		var swing_action := f.weapon_action("martellone")
-		if swing_action != "" and Input.is_action_just_pressed(swing_action):
+		if swing_action != "" and FighterInput.pressed(swing_action):
 			swing()
 		var throw_action := f.ability_action("lancio_martello")
-		if throw_action != "" and Input.is_action_just_pressed(throw_action):
+		if throw_action != "" and FighterInput.pressed(throw_action):
 			throw()
 	queue_redraw()
 

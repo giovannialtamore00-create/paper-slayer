@@ -1,6 +1,7 @@
 extends Node2D
 ## Root of the game. Wires HUD to state, builds Player B's deck, handles restart and debug keys.
 ## Debug: run with `-- --shot=<file.png>` to save a screenshot after a few frames and quit.
+## Online (Net): card plays and debug keys become commands that run on both games at the same tick.
 
 @onready var fighter: Fighter = $Fighter
 @onready var health_label: Label = $HUD/Health
@@ -13,10 +14,14 @@ var _shot_frames := 10
 var _debug_spawns := 0
 
 func _ready() -> void:
+	Net.attach(self)
 	Game.reset()
-	deck.setup(CardLibrary.ids())
+	deck.setup(CardLibrary.ids(), Deck.PLACEHOLDER_COPIES_PER_CARD, Net.next_seed() if Net.online else -1)
 	hand_ui.setup(deck, fighter)
 	fighter.element_hit.connect(_on_element_hit)
+	if Net.resume_progress != null:
+		apply_progress(Net.resume_progress)
+		Net.resume_progress = null
 	fighter.health_changed.connect(_on_health_changed)
 	_on_health_changed(fighter.health, fighter.max_health)
 	for arg in OS.get_cmdline_user_args():
@@ -40,8 +45,11 @@ func _ready() -> void:
 		elif arg == "--showcase-bidello":            # screenshot (with --floor=2): the Bidello saying his line
 			_show_bidello.call_deferred()
 
+func _exit_tree() -> void:
+	Net.detach(self)
+
 func _process(_delta: float) -> void:
-	if Input.is_action_just_pressed("restart"):
+	if Input.is_action_just_pressed("restart") and not Net.online:
 		get_tree().reload_current_scene()
 	var gear: Array = fighter.equipment.values()
 	stats_label.text = "DMG %d  ARMOR %d  SPEED %d  %s" % [fighter.attack_damage, fighter.damage_reduction,
@@ -56,26 +64,51 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
+	var cmd := {}
 	match event.physical_keycode:
 		KEY_F1:
 			var ids := CardLibrary.ids()
-			deck.add_card(ids[randi() % ids.size()])
+			cmd = {"debug": "add_card", "id": ids[randi() % ids.size()]}
 		KEY_F2:
-			Game.add_mana(-3)
+			cmd = {"debug": "mana"}
 		KEY_F3:
-			fighter.take_damage(3)
+			cmd = {"debug": "hurt"}
 		KEY_F4:
-			_show_new_cards()
+			cmd = {"debug": "new_cards"}
 		KEY_F5:
-			_show_law_cards()
+			cmd = {"debug": "law_cards"}
 		KEY_F6:
-			_show_hammer_cards()
+			cmd = {"debug": "hammer_cards"}
 		KEY_F7:
-			spawn_debug_mob("ember_imp")
+			cmd = {"debug": "spawn", "id": "ember_imp"}
 		KEY_F8:
-			spawn_debug_mob("frost_imp")
+			cmd = {"debug": "spawn", "id": "frost_imp"}
 		KEY_F9:
-			go_to_boss()
+			cmd = {"debug": "boss"}
+	if cmd.is_empty():
+		return
+	if Net.running:
+		Net.queue_command(cmd)
+	else:
+		execute_command(cmd)
+
+## Runs a command (a card play, a card bought or a debug key). Online, Net calls this on both games at the same tick.
+func execute_command(cmd: Dictionary) -> void:
+	if cmd.has("play"):
+		hand_ui.run_play(cmd)
+		return
+	if cmd.has("draw"):
+		hand_ui.run_draw()
+		return
+	match cmd.get("debug", ""):
+		"add_card": deck.add_card(cmd.id)
+		"mana": Game.add_mana(-3)
+		"hurt": fighter.take_damage(3)
+		"new_cards": _show_new_cards()
+		"law_cards": _show_law_cards()
+		"hammer_cards": _show_hammer_cards()
+		"spawn": spawn_debug_mob(cmd.id)
+		"boss": go_to_boss()
 
 ## Debug (F9 / `--boss`): Law and History count as cleared and the fighter stands in the Great Auditorium,
 ## so the Book Golem wakes at once.
@@ -133,3 +166,103 @@ func _show_hammer_cards() -> void:
 
 func _on_health_changed(health: int, max_health: int) -> void:
 	health_label.text = "HP %d/%d" % [health, max_health]
+
+# ---------- online: keeping both games the same ----------
+
+func _enemies() -> Array:
+	return get_tree().get_nodes_in_group("enemies").filter(func(e): return "health" in e)
+
+## The numbers that matter, the same on both games when they are in sync.
+func snapshot() -> Array:
+	var mobs := []
+	for e in _enemies():
+		mobs.append([e.global_position, e.health])
+	return [fighter.global_position, fighter.health, Game.mana, _floor(), mobs]
+
+func state_hash() -> int:
+	return hash([snapshot(), deck.hand])
+
+## Guest: take the host's numbers after the games drifted apart.
+func apply_snapshot(snap: Array) -> void:
+	if snap[3] != _floor():
+		return
+	fighter.global_position = snap[0]
+	if fighter.health != snap[1]:
+		fighter.health = snap[1]
+		fighter.health_changed.emit(fighter.health, fighter.max_health)
+	Game.add_mana(snap[2] - Game.mana)
+	var mobs := _enemies()
+	if mobs.size() == snap[4].size():
+		for i in mobs.size():
+			mobs[i].global_position = snap[4][i][0]
+			mobs[i].health = snap[4][i][1]
+
+## Online rejoin: what both games restart from. Timed card effects end; the room being fought resets
+## (fighter back at the floor's arrival point, like after a death). Cleared rooms stay cleared.
+func progress() -> Dictionary:
+	var d := get_node_or_null("Dungeon")
+	var f := fighter
+	return {"floor": _floor(), "cleared": d.cleared.keys() if d else [],
+		"hp": f.max_health if f.dead else f.health, "max_hp": f.max_health, "speed": f.move_speed,
+		"damage": f.attack_damage, "armor": f.damage_reduction, "equipment": f.equipment.duplicate(),
+		"weapons": Array(f.weapons), "passives": Array(f.passives),
+		"quake": f.has_node("Hammer") and f.get_node("Hammer").quake,
+		"abilities": Array(f.abilities), "block": f.block_hits, "next_hit": f.next_hit_multiplier,
+		"pets": get_children().filter(func(n): return n is Mudino).size(), "mana": Game.mana,
+		"draw": Array(deck.draw_pile), "hand": Array(deck.hand), "played": Array(deck.played),
+		"free": deck.free_cards}
+
+func apply_progress(p: Dictionary) -> void:
+	if p.is_empty():
+		return
+	var d := get_node_or_null("Dungeon")
+	if d:
+		d.cleared.clear()
+		for id in p.cleared:
+			d.cleared[id] = true
+		d.go_to_floor(p.floor, d.arrival_tile(p.floor))
+	fighter.max_health = p.max_hp
+	fighter.health = p.hp
+	fighter.move_speed = p.speed
+	fighter.attack_damage = p.damage
+	fighter.damage_reduction = p.armor
+	fighter.block_hits = p.block
+	fighter.next_hit_multiplier = p.next_hit
+	for slot in p.equipment:
+		fighter.equip(slot, p.equipment[slot])
+	if not p.equipment.is_empty():
+		CardLibrary._equipment_visual(fighter).queue_redraw()
+	for w in p.get("weapons", []):                      # weapon cards: same slots as before
+		for card in CardLibrary.WEAPON_OF:
+			if CardLibrary.WEAPON_OF[card] == w:
+				CardLibrary.apply(card, {"fighter": fighter})
+	if p.get("quake", false) and fighter.has_node("Hammer"):
+		fighter.get_node("Hammer").quake = true
+	for id in p.get("passives", []):
+		CardLibrary.apply(id, {"fighter": fighter})
+	for id in p.abilities:
+		CardLibrary.apply(id, {"fighter": fighter})     # gives the ability back with its node
+	for i in p.pets:
+		CardLibrary.apply("mudino", {"fighter": fighter})
+	fighter.health_changed.emit(fighter.health, fighter.max_health)
+	Game.add_mana(p.mana - Game.mana)
+	deck.draw_pile.assign(p.draw)
+	deck.hand.assign(p.hand)
+	deck.hand_state.clear()                          # burning / frozen marks end on a rejoin
+	deck.played.assign(p.played)
+	deck.free_cards = p.free
+	deck.changed.emit()
+
+## Browser test hooks (Net): state summary and playing a card at a map point.
+func debug_state() -> Dictionary:
+	var p := fighter.global_position
+	return {"fx": p.x, "fy": p.y, "hp": fighter.health, "mana": Game.mana, "hand": deck.hand,
+		"floor": _floor(), "mobs": _enemies().size(), "hash": state_hash(), "played": deck.played}
+
+func debug_play(i: int, target: Vector2) -> void:
+	if Net.controls_cards():
+		hand_ui.try_play(i, {"target": target})
+
+func _floor() -> int:
+	var d := get_node_or_null("Dungeon")
+	return d.floor_index if d else 0

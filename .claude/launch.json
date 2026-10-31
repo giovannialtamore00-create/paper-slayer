@@ -42,6 +42,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-boss/build/web", "-p", "5327", "-c-1"],
       "port": 5327
+    },
+    {
+      "name": "loot-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-loot/build/web", "-p", "5328", "-c-1"],
+      "port": 5328
     }
   ]
 }

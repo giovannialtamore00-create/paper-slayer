@@ -44,6 +44,8 @@ func _ready() -> void:
 			spawn_debug_mob.call_deferred("frost_imp")
 		elif arg == "--showcase-bidello":            # screenshot (with --floor=2): the Bidello saying his line
 			_show_bidello.call_deferred()
+		elif arg == "--showcase-mom":                # screenshot (with --floor=2): the Proud Mom by her window
+			_show_proud_mom.call_deferred()
 
 func _exit_tree() -> void:
 	Net.detach(self)
@@ -134,6 +136,13 @@ func _show_bidello() -> void:
 	for npc in dungeon.view.npcs:
 		if npc is Bidello:
 			fighter.teleport_to(npc.global_position + Vector2(-70, 0))
+			npc.talk()
+
+func _show_proud_mom() -> void:
+	var dungeon := get_node_or_null("Dungeon") as Dungeon
+	for npc in dungeon.view.npcs:
+		if npc is ProudMom:
+			fighter.teleport_to(npc.global_position + Vector2(-80, -10))
 			npc.talk()
 
 func spawn_debug_mob(mob_id: String) -> Mob:

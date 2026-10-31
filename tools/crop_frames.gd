@@ -24,6 +24,7 @@ const ANCHORS := {
 	"mini_bust": Vector2(230, 332),
 	"headset_chick": Vector2(300, 340),   # NPC
 	"bidello": Vector2(290, 340),         # NPC
+	"proud_mom": Vector2(300, 340),       # NPC (feet)
 	"book_golem/idle": Vector2(300, 372),        # boss sets (tools/bake_boss.sh); anchor = tornado tip
 	"book_golem/cast": Vector2(300, 372),
 	"book_golem/teleport": Vector2(300, 372),

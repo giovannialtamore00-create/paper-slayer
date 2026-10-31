@@ -19,6 +19,9 @@ func _ready() -> void:
 	fighter.element_hit.connect(_on_element_hit)
 	fighter.health_changed.connect(_on_health_changed)
 	_on_health_changed(fighter.health, fighter.max_health)
+	var dungeon := get_node_or_null("Dungeon") as Dungeon
+	if dungeon:
+		dungeon.loot_smashed.connect(func(_room, rewards): hand_ui.show_loot(rewards))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):
 			_shot_path = arg.trim_prefix("--shot=")
@@ -36,6 +39,8 @@ func _ready() -> void:
 			spawn_debug_mob.call_deferred("frost_imp")
 		elif arg == "--showcase-bidello":            # screenshot (with --floor=2): the Bidello saying his line
 			_show_bidello.call_deferred()
+		elif arg == "--showcase-loot":               # screenshot (with --floor=1): smashing a pile (x3) + a reward offer
+			_show_loot.call_deferred()
 
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("restart"):
@@ -86,6 +91,15 @@ func _show_bidello() -> void:
 		if npc is Bidello:
 			fighter.teleport_to(npc.global_position + Vector2(-70, 0))
 			npc.talk()
+
+func _show_loot() -> void:
+	var dungeon := get_node_or_null("Dungeon") as Dungeon
+	var pile: DocumentPile = dungeon.view.piles.values()[0]
+	fighter.teleport_to(pile.global_position + Vector2(-50, 10))
+	for k in 3:
+		pile.hit(fighter)
+	pile.hits = 34
+	deck.add_rewards(2, CardLibrary.ids())
 
 func spawn_debug_mob(mob_id: String) -> Mob:
 	var dungeon := get_node_or_null("Dungeon") as Dungeon

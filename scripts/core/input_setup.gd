@@ -45,6 +45,8 @@ func _ready() -> void:
 	# Player B: cards
 	_button("cards_left", CARDS_PAD, JOY_BUTTON_DPAD_LEFT)
 	_button("cards_right", CARDS_PAD, JOY_BUTTON_DPAD_RIGHT)
+	_axis("cards_left", CARDS_PAD, JOY_AXIS_LEFT_X, -1.0)    # the stick too (one step per push)
+	_axis("cards_right", CARDS_PAD, JOY_AXIS_LEFT_X, 1.0)
 	_key("cards_left", KEY_LEFT)
 	_key("cards_right", KEY_RIGHT)
 	_button("cards_play", CARDS_PAD, JOY_BUTTON_A)          # Cross / A

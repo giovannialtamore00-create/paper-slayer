@@ -7,10 +7,12 @@ signal floor_changed(index: int, floor_name: String)
 signal room_locked(room_id: String)
 signal room_cleared(room_id: String)
 signal fighter_respawned
+signal loot_smashed(room_id: String, rewards: int)
 
 const PLACEHOLDER_CAMERA_ZOOM := 0.78   # 0.9 zoomed out 13%
 const PLACEHOLDER_STAIRS_COOLDOWN := 0.5   # seconds after arriving before stairs work again
 const PLACEHOLDER_RESPAWN_DELAY := 1.2     # s lying on the floor before coming back
+const PLACEHOLDER_MOBS_RETURN_DELAY := 2.0 # s after a loot pile bursts before the room's dead mobs come back
 @export var fighter_path: NodePath = ^"../Fighter"
 
 var fighter: Fighter
@@ -18,6 +20,8 @@ var camera: Camera2D
 var floor_index := -1
 var view: FloorView
 var cleared := {}                           # room id -> true, kept across floors and deaths
+var looted := {}                            # room id -> true once its loot pile burst, kept the same way
+var _mobs_return := {}                      # room id -> s left before its dead mobs come back (this floor only)
 var _stairs_cooldown := 0.0
 var _respawn_left := 0.0
 
@@ -51,14 +55,18 @@ func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 	floor_index = index
 	view = FloorView.new()
 	view.name = "Floor%d" % index
-	view.build(LevelData.FLOORS[index], cleared)
+	view.build(LevelData.FLOORS[index], cleared, looted)
 	view.stairs_entered.connect(_on_stairs)
 	add_child(view)
+	_mobs_return.clear()
 	for room_id in view.mobs_by_room:
 		for mob in view.mobs_by_room[room_id]:
 			mob.defeated.connect(_on_mob_defeated)
 	for npc in view.npcs:
 		npc.fighter = fighter
+	for room_id in view.piles:
+		view.piles[room_id].fighter = fighter
+		view.piles[room_id].smashed.connect(_on_pile_smashed.bind(room_id))
 	for r in LevelData.FLOORS[index].rooms:
 		if r.has("unlock_when_cleared") and not r.unlock_when_cleared.all(is_floor_cleared):
 			view.lock_room(r.id)
@@ -87,6 +95,13 @@ func _physics_process(delta: float) -> void:
 		if _respawn_left <= 0.0:
 			respawn()
 		return
+	for room_id in _mobs_return.keys():
+		_mobs_return[room_id] -= delta
+		if _mobs_return[room_id] <= 0.0:
+			_mobs_return.erase(room_id)
+			for mob in view.respawn_dead_mobs(room_id):
+				mob.defeated.connect(_on_mob_defeated)
+				mob.activate(fighter)
 	_guard_rooms()
 
 ## Walking into a room with mobs (fully past its doorway) locks it and wakes the mobs.
@@ -94,7 +109,7 @@ func _guard_rooms() -> void:
 	if view == null or fighter.dead:
 		return
 	var room_id := view.room_at(fighter.global_position)
-	if room_id == "" or view.is_locked(room_id) or view.living_mobs(room_id).is_empty():
+	if room_id == "" or view.is_locked(room_id) or view.no_lock.has(room_id) or view.living_mobs(room_id).is_empty():
 		return
 	for t in view.doorway_tiles(room_id):
 		var r := FloorView.px(Rect2i(t, Vector2i.ONE)).grow(Fighter.RADIUS + 2.0)
@@ -107,11 +122,16 @@ func _guard_rooms() -> void:
 
 func _on_mob_defeated(mob: Mob) -> void:
 	var left := view.living_mobs(mob.room_id).filter(func(m): return m != mob)
-	if not left.is_empty():
+	if not left.is_empty() or cleared.has(mob.room_id):
 		return
 	cleared[mob.room_id] = true
 	view.unlock_room(mob.room_id)
 	room_cleared.emit(mob.room_id)
+
+func _on_pile_smashed(rewards: int, room_id: String) -> void:
+	looted[room_id] = true
+	_mobs_return[room_id] = PLACEHOLDER_MOBS_RETURN_DELAY
+	loot_smashed.emit(room_id, rewards)
 
 ## True when every mob room of that floor has been cleared.
 func is_floor_cleared(index: int) -> bool:

@@ -135,5 +135,19 @@
   una persona molto curiosa.", again -> closes (each line 5 s if untouched; stands still while talking;
   `SpeechBubble.say()` gained an optional time and multi-line text). `--floor=2 --showcase-bidello` for a screenshot. 530 tests pass.
   Not committed; waiting for the author's playtest.
+- NPCs + card drawing rule above committed as `N1` on `m8-hammer` (2026-10-31), still waiting for the playtest.
+- M12 Pile of Documents (branch `loot-piles`, folder `Papers Slayers-loot`): one glowing pile per Law/History room
+  (`"loot"` tile in `level_data.gd`, `scripts/level/document_pile.gd`, solid). Square next to it = pile hit (no mana,
+  cooldown or combo; `Fighter.pile_in_reach()`, `hit_pile()`). Hittable any time; 3 hits within 1 s start a 7.5 s smash,
+  hero `rooted` (no walk/dash/roll). Bobbing Square prompt + live "x N" (10 hits = 1 card). Burst -> pop-up "N new
+  cards!", `Dungeon.loot_smashed`; 2 s later the room's dead mobs come back and attack, doors don't lock
+  (`FloorView.respawn_dead_mobs()`, `no_lock`). Piles never return (`Dungeon.looted`). B: offers at the bottom left,
+  pick 1 of 2 random cards from `CardLibrary.ids()` per reward (click), deck shuffled after the last
+  (`Deck.add_rewards()`, `choose_reward()`); hand play keeps working. `--floor=1 --showcase-loot` for a screenshot.
+  Pad: B's stick (as well as D-pad) moves left / right between cards; the row is reward offer then hand
+  (`CardHandUI.reward_focus`), A takes a focused reward.
+  Fighter API only gained: `rooted`, `pile_in_reach()`, `hit_pile()`; Mob gained `spawn_index`. 573 tests pass.
+  Web: launch.json `loot-web`, port 5328. Committed as `M12` on `loot-piles` (2026-10-31, not merged
+  into main); waiting for the author's playtest.
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: boss, bubble language, empty deck.

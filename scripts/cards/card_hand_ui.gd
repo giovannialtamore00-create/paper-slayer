@@ -1,7 +1,7 @@
 extends Node2D
 class_name CardHandUI
 ## Player B's hand on screen: draw cards, pick and play them.
-## Controller (pad 1): D-pad picks, A plays. Map cards: A starts aiming, stick moves the cursor,
+## Controller (pad 1): D-pad or stick left / right picks (loot reward cards too), A plays / takes the reward. Map cards: A starts aiming, stick moves the cursor,
 ## A confirms, B cancels. Mouse: click a card to play it, drag a map card onto the map.
 ## Draw a card (costs mana): Y / Up arrow, or click the deck pile.
 ## Mana is only checked when the card activates (deck.play), so it can fail after aiming.
@@ -31,7 +31,13 @@ var _dragging := false
 var _mouse_pos := Vector2.ZERO
 var _messages: Array = []    # {text, pos, t}
 var _shake := {}             # card index -> seconds left
+var reward_focus := -1       # pad: 0 / 1 = that reward card is selected, -1 = a hand card is
+var _loot_popup := 0.0       # s left showing "N new cards!"
+var _loot_count := 0
 var _font: Font = ThemeDB.fallback_font
+
+const REWARD_SCALE := 0.7
+const PLACEHOLDER_LOOT_POPUP_TIME := 1.6
 var _art_cache := {}         # card id -> texture
 
 func setup(d: Deck, f: Fighter) -> void:
@@ -87,6 +93,25 @@ func _refuse(i: int, text: String) -> void:
 	_messages.append({"text": text, "pos": card_rect(i).position + Vector2(0, -10), "t": 1.4})
 	_shake[i] = 0.35
 
+## A loot pile burst: pop-up with the count, then the picks wait at the bottom left.
+func show_loot(rewards: int) -> void:
+	_loot_count = rewards
+	_loot_popup = PLACEHOLDER_LOOT_POPUP_TIME
+	deck.add_rewards(rewards, CardLibrary.ids())
+	queue_redraw()
+
+## Reward offer card k (0 or 1), bottom left next to the mana line.
+func reward_rect(k: int) -> Rect2:
+	var sz := CARD_SIZE * REWARD_SCALE
+	var y := mana_bar_rect().position.y - sz.y - 12.0
+	return Rect2(Vector2(20 + k * (sz.x + 10), y), sz)
+
+func reward_at(p: Vector2) -> int:
+	for k in deck.offer.size():
+		if reward_rect(k).has_point(p):
+			return k
+	return -1
+
 ## Buys one card with mana; shows why when refused.
 func buy_draw() -> Deck.DrawResult:
 	var res := deck.buy_draw()
@@ -135,6 +160,7 @@ func _process(delta: float) -> void:
 		m.t -= delta
 		m.pos.y -= 30 * delta
 	_messages = _messages.filter(func(m): return m.t > 0)
+	_loot_popup = maxf(_loot_popup - delta, 0.0)
 	for k in _shake.keys():
 		_shake[k] -= delta
 		if _shake[k] <= 0:
@@ -160,13 +186,26 @@ func _process(delta: float) -> void:
 	else:
 		if Input.is_action_just_pressed("cards_draw"):
 			buy_draw()
-		if not deck.hand.is_empty():
+		# Left / right walk one row: the reward offer (if any) on the left, then the hand.
+		var r := deck.offer.size()
+		if r == 0:
+			reward_focus = -1
+		var n := r + deck.hand.size()
+		if n > 0:
+			var f := reward_focus if reward_focus >= 0 else r + selected
 			if Input.is_action_just_pressed("cards_left"):
-				selected = posmod(selected - 1, deck.hand.size())
+				f = posmod(f - 1, n)
 			if Input.is_action_just_pressed("cards_right"):
-				selected = posmod(selected + 1, deck.hand.size())
+				f = posmod(f + 1, n)
+			reward_focus = f if f < r else -1
+			if f >= r:
+				selected = f - r
 			if Input.is_action_just_pressed("cards_play"):
-				activate(selected)
+				if reward_focus >= 0:
+					deck.choose_reward(reward_focus)
+					reward_focus = mini(reward_focus, deck.offer.size() - 1)
+				else:
+					activate(selected)
 	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -182,6 +221,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_mouse_pos = event.position
 		if event.pressed and picking:
 			confirm_pick(pick_at(event.position))   # a click outside the played cards cancels
+			return
+		if event.pressed and not aiming and reward_at(event.position) >= 0:
+			deck.choose_reward(reward_at(event.position))
 			return
 		if event.pressed and not aiming and deck_rect().has_point(event.position):
 			buy_draw()
@@ -227,7 +269,7 @@ func card_rect(i: int) -> Rect2:
 	var total := n * CARD_SIZE.x + maxi(n - 1, 0) * gap
 	var x := (sw - total) / 2.0 + i * (CARD_SIZE.x + gap)
 	var y := screen_size().y - CARD_SIZE.y - BOTTOM_MARGIN
-	if i == selected:
+	if i == selected and reward_focus < 0:
 		y -= SELECT_RAISE
 	return Rect2(Vector2(x, y), CARD_SIZE)
 
@@ -300,8 +342,31 @@ func _draw() -> void:
 				_draw_card(pick_rect(k), options[k], false)
 		if pick_index < options.size():
 			_draw_card(pick_rect(pick_index), options[pick_index], true)
+	_draw_rewards()
 	for m in _messages:
 		draw_string(_font, m.pos, m.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(RED, clampf(m.t, 0, 1)))
+
+## Loot: "N new cards!" pop-up, then the current 1-of-2 offer at the bottom left.
+func _draw_rewards() -> void:
+	var sw := screen_size()
+	if _loot_popup > 0.0:
+		var a := clampf(_loot_popup / 0.4, 0.0, 1.0)
+		var pop := 1.0 + 0.25 * clampf((_loot_popup - PLACEHOLDER_LOOT_POPUP_TIME + 0.25) / 0.25, 0.0, 1.0)
+		var text := "%d new card%s!" % [_loot_count, "" if _loot_count == 1 else "s"] if _loot_count > 0 else "No cards..."
+		var box := Rect2(Vector2(sw.x * 0.5 - 170, sw.y * 0.22), Vector2(340, 70))
+		draw_rect(box, Color(0.99, 0.98, 0.94, 0.92 * a))
+		draw_rect(box, Color(1.0, 0.78, 0.2, a), false, 4.0)
+		_draw_bold(text, box.position + Vector2(0, 47), box.size.x, int(34 * pop), Color(INK, a))
+	if deck.offer.is_empty():
+		return
+	var top := reward_rect(0).position.y
+	_draw_bold("Reward: pick 1 (%d left)" % deck.pending_rewards, Vector2(20, top - 10), 200, 16, INK)
+	for k in deck.offer.size():
+		var r := reward_rect(k)
+		if r.has_point(_mouse_pos) or k == reward_focus:
+			r.position.y -= 8
+		draw_rect(r.grow(5), Color(1.0, 0.78, 0.2, 0.35))
+		_draw_card(r, deck.offer[k], k == reward_focus, true)
 
 func draw_dashes(a: Vector2, b: Vector2) -> void:
 	var d := a.distance_to(b)
@@ -344,7 +409,7 @@ func _draw_card_at(i: int) -> void:
 		rect.position.x += sin(_shake[i] * 70.0) * 7.0
 	if _dragging and i == _press_index:
 		rect.position = _mouse_pos - CARD_SIZE * 0.5
-	_draw_card(rect, deck.hand[i], i == selected)
+	_draw_card(rect, deck.hand[i], i == selected and reward_focus < 0)
 	if deck.is_frozen(i):
 		_draw_frozen(rect, deck.frozen_left(i))
 	if deck.burn_left(i) > 0.0:
@@ -382,11 +447,12 @@ func _draw_frozen(rect: Rect2, left: float) -> void:
 	draw_arc(c, 22, 0, TAU, 24, ice, 2.5)
 	_draw_bold("%d" % ceili(left), c + Vector2(-25, 11), 50, 30, ice)
 
-func _draw_card(rect: Rect2, id: String, is_selected: bool) -> void:
+## `reward`: a loot offer, not a hand card (true cost, never greyed).
+func _draw_card(rect: Rect2, id: String, is_selected: bool, reward := false) -> void:
 	var data := CardLibrary.card(id)
-	var free := deck.free_cards > 0                    # Cavillo: next card costs 0
+	var free := deck.free_cards > 0 and not reward     # Cavillo: next card costs 0
 	var shown_cost: int = 0 if free else data.cost
-	var affordable := free or Game.can_pay(data.cost)
+	var affordable := reward or free or Game.can_pay(data.cost)
 	draw_texture_rect(_art(id), Rect2(rect.position + Vector2(4, 5), rect.size), false, Color(0, 0, 0, 0.18))
 	# the card art (frame A + icon, no text) is 240x340 units; everything on top is placed in those units
 	var s := rect.size.x / ART_SIZE.x

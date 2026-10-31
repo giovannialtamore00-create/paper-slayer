@@ -56,6 +56,8 @@ func _run() -> void:
 	await _test_burning_cards()
 	await _test_frozen_cards()
 	await _test_element_mobs()
+	await _test_loot_piles()
+	await _test_loot_rewards()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -1628,3 +1630,171 @@ func _test_element_mobs() -> void:
 	# F7 debug spawn works in the dungeon level.
 	var spawned: Mob = _main.spawn_debug_mob("ember_imp")
 	_check(spawned.active and spawned.target == f, "debug spawn: active at once, targets the fighter")
+
+# ---------- M12: Pile of Documents (loot) ----------
+
+## Waits until the pile has burst (capped).
+func _until_burst(pile) -> void:
+	for i in 12:
+		if not is_instance_valid(pile) or pile.state == DocumentPile.State.DONE:
+			return
+		await _frames(60)
+
+func _test_loot_piles() -> void:
+	print("M12: loot piles - start, smash, mobs come back")
+	var game = root.get_node("Game")
+	var d := await _load_level()
+	d.go_to_floor(1, LevelData.FLOORS[0].stairs[0].arrive)
+	await _frames(2)
+	_check(d.view.piles.size() == 4, "one pile in each Law room")
+	var court: Dictionary = LevelData.FLOORS[1].rooms[0]
+	var pile: DocumentPile = d.view.piles[court.id]
+	_check(FloorView.tile_at(pile.global_position) == court.loot, "courtroom pile on its back tile")
+	# hittable with the room's mobs alive; slow hits do nothing, 3 within 1 s start the smash
+	d.fighter.teleport_to(pile.global_position + Vector2(-50, 0))
+	await _frames(2)
+	_check(not d.view.living_mobs(court.id).is_empty(), "courtroom mobs are alive")
+	var mana_before: int = game.mana
+	await _press("fighter_attack_1")
+	await _frames(70)
+	await _press("fighter_attack_1")
+	await _frames(70)
+	_check(pile.state == DocumentPile.State.IDLE, "hits more than 1 s apart don't start the smash")
+	await _press("fighter_attack_1")
+	await _press("fighter_attack_1")
+	_check(pile.state == DocumentPile.State.IDLE, "2 quick hits don't start it")
+	await _press("fighter_attack_1")
+	_check(pile.state == DocumentPile.State.SMASHING and pile.hits == 3, "3rd hit within 1 s starts it, the 3 count (%d)" % pile.hits)
+	_check(d.fighter.rooted, "hero stands still while smashing")
+
+	# a cleared room: smash 39 times -> 3 rewards, no mana, can't move, mobs back after 2 s, doors open
+	_clear_all_rooms(d)
+	await _frames(2)
+	_check(not d.fighter.rooted, "leaving the floor mid-smash frees the hero")
+	pile = d.view.piles[court.id]
+	_check(d.view.living_mobs(court.id).is_empty(), "cleared courtroom has no mobs")
+	d.fighter.teleport_to(pile.global_position + Vector2(-50, 0))
+	await _frames(2)
+	game.mana = 0
+	var got := []
+	d.loot_smashed.connect(func(room, n): got.append([room, n]))
+	for i in 39:
+		await _press("fighter_attack_1")
+	_check(pile.hits == 39, "39 hits counted (%d)" % pile.hits)
+	_check(pile.rewards() == 3, "39 hits = 3 rewards")
+	_check(game.mana <= 2, "pile hits spend no mana (mana %d)" % game.mana)
+	var at: Vector2 = d.fighter.global_position
+	Input.action_press("fighter_right")
+	await _frames(20)
+	Input.action_release("fighter_right")
+	_check(d.fighter.global_position.distance_to(at) < 1.0, "can't walk while smashing")
+	_check(not d.fighter.dash(Vector2.RIGHT) and not d.fighter.roll(Vector2.RIGHT), "can't dash or roll while smashing")
+	await _until_burst(pile)
+	_check(got == [[court.id, 3]], "pile bursts after 7.5 s with 3 rewards (%s)" % [got])
+	_check(not d.fighter.rooted, "hero can move again")
+	_check(_main.deck.offer.size() == 2 and _main.deck.pending_rewards == 3, "B gets 3 rewards, first offer shown")
+	_check(d.looted.has(court.id), "room marked looted")
+	await _frames(60)
+	_check(d.view.living_mobs(court.id).is_empty(), "mobs not back after 1 s")
+	await _frames(70)
+	_check(d.view.living_mobs(court.id).size() == court.mobs.size(), "after 2 s the room's mobs are back")
+	_check(d.view.living_mobs(court.id).all(func(m): return m.active), "they attack")
+	await _frames(10)
+	_check(not d.view.is_locked(court.id), "doors stay open (fight or flee)")
+	_check(not is_instance_valid(pile), "pile is gone")
+	Input.action_press("fighter_left")
+	await _frames(10)
+	Input.action_release("fighter_left")
+	_check(d.fighter.global_position.x < at.x - 20, "hero walks again")
+
+	# 9 hits -> 0 cards, pile still gone
+	var archive: Dictionary = LevelData.FLOORS[1].rooms[2]
+	var p2: DocumentPile = d.view.piles[archive.id]
+	d.fighter.teleport_to(p2.global_position + Vector2(50, 0))
+	await _frames(2)
+	for i in 9:
+		await _press("fighter_attack_1")
+	await _until_burst(p2)
+	_check(got.size() == 2 and got[1] == [archive.id, 0], "9 hits = 0 cards, pile still bursts (%s)" % [got])
+
+	# piles never come back: other floor and back, and after dying
+	d.go_to_floor(2, LevelData.FLOORS[1].stairs[1].arrive)
+	await _frames(2)
+	d.go_to_floor(1, LevelData.FLOORS[0].stairs[0].arrive)
+	await _frames(2)
+	_check(not d.view.piles.has(court.id) and not d.view.piles.has(archive.id) and d.view.piles.size() == 2,
+		"smashed piles stay gone after changing floor")
+	_check(d.view.living_mobs(court.id).is_empty(), "cleared room's comeback mobs are gone after leaving")
+	d.respawn()
+	await _frames(2)
+	_check(d.view.piles.size() == 2, "and after dying")
+
+func _test_loot_rewards() -> void:
+	print("M12: loot rewards - pick 1 of 2, shuffle, hand still works")
+	var game = root.get_node("Game")
+	await _load_level()
+	var deck = _main.deck
+	var ui = _main.get_node("Cards/CardHand")
+	ui.show_loot(3)
+	_check(deck.offer.size() == 2 and deck.offer[0] != deck.offer[1], "offer = 2 different cards (%s)" % [deck.offer])
+	# the hand still plays while a reward waits
+	deck.hand.assign(["rage"])
+	deck.hand_state.clear()
+	game.mana = game.MAX_MANA
+	var res = ui.try_play(0, {})
+	# 0 = Deck.PlayResult.PLAYED (no Deck reference in tests: see CLAUDE.md)
+	_check(res == 0 and deck.offer.size() == 2, "a hand card plays with a reward open")
+	# pick by clicking the left offer card
+	var chosen: String = deck.offer[0]
+	var other: String = deck.offer[1]
+	var n_chosen: int = deck.draw_pile.count(chosen)
+	var n_other: int = deck.draw_pile.count(other)
+	var size_before: int = deck.draw_pile.size()
+	await _mouse("button", ui.reward_rect(0).get_center(), true)
+	await _mouse("button", ui.reward_rect(0).get_center(), false)
+	_check(deck.draw_pile.size() == size_before + 1 and deck.draw_pile.count(chosen) == n_chosen + 1
+		and deck.draw_pile.count(other) == n_other, "click adds the chosen card only")
+	_check(deck.pending_rewards == 2 and deck.offer.size() == 2, "next reward shows")
+	deck.choose_reward(1)
+	var before_last: Array = deck.draw_pile.duplicate()
+	var last: String = deck.offer[0]
+	deck.choose_reward(0)
+	var without_last: Array = deck.draw_pile.duplicate()
+	without_last.erase(last)
+	_check(deck.offer.is_empty() and deck.pending_rewards == 0, "all rewards taken")
+	_check(deck.draw_pile.size() == size_before + 3, "3 cards added in total")
+	_check(without_last != before_last, "deck shuffled after the last pick")
+	ui.show_loot(0)
+	_check(deck.offer.is_empty(), "0 rewards: no offer")
+	# pad: the stick is bound to left / right; left from the first hand card reaches the rewards, A takes one
+	var stick := InputMap.action_get_events("cards_left").any(func(e): return e is InputEventJoypadMotion and e.axis == JOY_AXIS_LEFT_X and e.axis_value < 0)
+	_check(stick, "stick left moves between cards")
+	deck.hand.assign(["rage", "shield"])
+	deck.hand_state.clear()
+	ui.selected = 0
+	ui.show_loot(2)
+	var size2: int = deck.draw_pile.size()
+	await _press("cards_left")
+	_check(ui.reward_focus == 1, "left from the first hand card selects the right reward card")
+	await _press("cards_left")
+	_check(ui.reward_focus == 0, "left again: the left reward card")
+	var pad_pick: String = deck.offer[0]
+	await _press("cards_play")
+	_check(deck.pending_rewards == 1 and deck.draw_pile.size() == size2 + 1 and deck.draw_pile.has(pad_pick)
+		and deck.hand.size() == 2, "A takes the selected reward, no hand card played")
+	await _press("cards_right")
+	await _press("cards_right")
+	_check(ui.reward_focus == -1 and ui.selected == 0, "right walks back into the hand")
+	await _press("cards_left")
+	await _press("cards_play")
+	_check(deck.offer.is_empty() and ui.reward_focus == -1, "last reward taken, focus back on the hand")
+	# a real stick push on B's pad (device 1): one step per push
+	ui.selected = 0
+	for v in [1.0, 0.0]:
+		var ev := InputEventJoypadMotion.new()
+		ev.device = 1
+		ev.axis = JOY_AXIS_LEFT_X
+		ev.axis_value = v
+		Input.parse_input_event(ev)
+		await _frames(3)
+	_check(ui.selected == 1, "stick push right selects the next card (%d)" % ui.selected)

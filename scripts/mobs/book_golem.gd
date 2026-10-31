@@ -3,7 +3,8 @@ class_name BookGolem
 ## Boss of the Great Auditorium (sketch 11, `bash tools/bake_boss.sh`): a giant of loose pages over a paper tornado.
 ## Hovers at a distance, strafing around the fighter, and casts one spell every few seconds, in turn:
 ##   Fireball  - a fan of fireballs; fire hits burn Player B's hand. Snip one (or hit it) to send it back: fire damage.
-##   Page Storm - a ring of sharp pages spreads out from him; dash or roll through it.
+##   Page Storm - his body comes apart into a ring of sharp pages that flies out and back like a boomerang, then
+##                he rebuilds (can't be hit meanwhile); dash or roll through it.
 ##   Lightning Runes - ink circles on the floor (one under the fighter), lightning strikes them after a moment.
 ##   Clones     - paper copies of himself appear around him (`golem_clone.gd`, one hit pops them).
 ##   Teleport   - collapses into pages and comes back in a clone's place (the clone takes his). Also when the
@@ -54,6 +55,7 @@ var max_clones := PLACEHOLDER_CLONES
 var clones: Array = []                        # living GolemClones
 var teleports := 0
 var _close_t := 0.0
+var storm: PageStorm                          # his body, flying out and back, while state is "storm"
 var state_t := 0.0
 var spell := ""
 var spell_index := 0
@@ -125,9 +127,9 @@ func take_damage(amount: int) -> void:
 func take_fire_damage(amount: int) -> void:
 	_hurt(amount * PLACEHOLDER_FIRE_TAKEN)
 
-## Can't be hit while vanished into pages (teleporting).
+## Can't be hit while his body is pages (teleporting, Page Storm).
 func can_be_hit() -> bool:
-	return state != "tp_out" and state != "tp_in"
+	return not state in ["tp_out", "tp_in", "storm_out", "storm", "storm_in"]
 
 func _hurt(amount: float) -> void:
 	if health <= 0 or state == "dying" or not can_be_hit():
@@ -160,6 +162,16 @@ func _on_zero_health() -> void:
 		c.take_damage(1)
 	defeated.emit(self)
 
+## The Page Storm came back: he rebuilds (teleport frames backwards).
+func _on_storm_back() -> void:
+	storm = null
+	state = "storm_in"
+	state_t = 0.0
+
+func _exit_tree() -> void:
+	if is_instance_valid(storm):
+		storm.queue_free()
+
 func living_clones() -> Array:
 	clones = clones.filter(func(c): return is_instance_valid(c) and not c.popped)
 	return clones
@@ -188,6 +200,10 @@ func _physics_process(delta: float) -> void:
 				if next == "teleport":
 					spells_cast.append(next)
 					_start_teleport()
+				elif next == "page_storm":
+					spells_cast.append(next)
+					state = "storm_out"
+					state_t = 0.0
 				else:
 					_start_cast(next)
 		"cast":
@@ -204,11 +220,23 @@ func _physics_process(delta: float) -> void:
 				_swap_with_clone()
 				state = "tp_in"
 				state_t = 0.0
-		"tp_in":
+		"tp_in", "storm_in":
 			velocity = Vector2.ZERO
 			if state_t >= PLACEHOLDER_TELEPORT_TIME:
 				state = "hover"
 				state_t = 0.0
+		"storm_out":                          # comes apart, then his pages fly out as the storm
+			velocity = Vector2.ZERO
+			if state_t >= PLACEHOLDER_TELEPORT_TIME:
+				state = "storm"
+				state_t = 0.0
+				storm = PageStorm.new()
+				storm.target = target
+				storm.position = global_position
+				storm.finished.connect(_on_storm_back)
+				_floor().add_child(storm)
+		"storm":
+			velocity = Vector2.ZERO
 	move_and_slide()
 	var dx := target.global_position.x - global_position.x
 	if absf(dx) > 4.0:
@@ -276,11 +304,6 @@ func _cast(which: String) -> void:
 			cast_fireballs(fireball_count)
 		"clones":
 			summon_clones()
-		"page_storm":
-			var storm := PageStorm.new()
-			storm.target = target
-			storm.position = global_position
-			_floor().add_child(storm)
 		"runes":
 			for i in rune_count:
 				var rune := LightningRune.new()
@@ -341,12 +364,13 @@ func _show_frame() -> void:
 		set_name = "teleport"
 		frames = _sets.teleport.frames
 		i = mini(int(state_t / DEATH_TIME * frames.size()), frames.size() - 1)
-	elif state == "tp_out" or state == "tp_in":         # collapsing into pages; coming back = played backwards
+	elif state in ["tp_out", "tp_in", "storm_out", "storm_in"]:   # collapsing into pages; coming back = backwards
 		set_name = "teleport"
 		frames = _sets.teleport.frames
 		i = mini(int(state_t / PLACEHOLDER_TELEPORT_TIME * frames.size()), frames.size() - 1)
-		if state == "tp_in":
+		if state == "tp_in" or state == "storm_in":
 			i = frames.size() - 1 - i
+	sprite.visible = state != "storm"                   # his body is out flying as the Page Storm
 	sprite.texture = frames[i]
 	sprite.offset = -_sets[set_name].anchor
 	sprite.modulate = Color(1, 0.55, 0.55) if _flash > 0.0 else Color.WHITE

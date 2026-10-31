@@ -1533,24 +1533,31 @@ func _test_boss_spells() -> void:
 	await _frames(90)
 	_check(is_equal_approx(g.hp, hp0 - GolemFireball.PLACEHOLDER_RETURN_DAMAGE * BookGolem.PLACEHOLDER_FIRE_TAKEN), "it hits him as fire damage, doubled (%.1f -> %.1f)" % [hp0, g.hp])
 	_check(f.health == f.max_health, "the sent-back fireball doesn't hurt the fighter")
-	# Page Storm: hurts once when the ring passes; a dash through it is safe.
+	# Page Storm: the ring hurts once going out and once coming back (boomerang); a dash through it is safe.
 	f.heal_full()
 	var storm := PageStorm.new()
 	storm.target = f
 	storm.position = f.global_position + Vector2(150, 0)
+	var back := []
+	storm.finished.connect(func(): back.append(true))
 	_main.add_child(storm)
-	await _frames(100)
-	_check(f.max_health - f.health == PageStorm.PLACEHOLDER_DAMAGE, "Page Storm ring hurts once (%d)" % (f.max_health - f.health))
+	await _frames(60)
+	_check(f.max_health - f.health == PageStorm.PLACEHOLDER_DAMAGE and not storm.returning, "Page Storm hurts once on the way out (%d)" % (f.max_health - f.health))
+	await _frames(60)
+	_check(storm.returning, "the ring turns around at its widest")
+	await _frames(70)
+	_check(f.max_health - f.health == PageStorm.PLACEHOLDER_DAMAGE * 2, "and once more on the way back (%d)" % (f.max_health - f.health))
+	_check(back == [true] and not is_instance_valid(storm), "it comes all the way back and is gone")
 	f.heal_full()
-	await _frames(40)
 	storm = PageStorm.new()
 	storm.target = f
 	storm.position = f.global_position + Vector2(150, 0)
 	_main.add_child(storm)
 	await _frames(21)
 	f.dash(Vector2.RIGHT)
-	await _frames(80)
-	_check(f.health == f.max_health and not storm.hit if is_instance_valid(storm) else f.health == f.max_health, "dashing through the Page Storm is safe")
+	await _frames(40)
+	_check(f.health == f.max_health and storm.hits == 0, "dashing through the Page Storm is safe")
+	await _frames(140)
 	# Lightning Runes: strike after the warning, only inside the circle.
 	var on := LightningRune.new()
 	on.target = f
@@ -1564,6 +1571,21 @@ func _test_boss_spells() -> void:
 	_check(f.health == f.max_health, "no damage while the rune is only a warning")
 	await _frames(14)
 	_check(on.hit and not off.hit and f.max_health - f.health == LightningRune.PLACEHOLDER_DAMAGE, "lightning strikes the rune under the fighter only")
+	# Page Storm cast by the golem: his body comes apart, flies out and back as the ring, then he rebuilds.
+	f.damage_reduction = 99
+	g.active = true
+	g.state = "hover"
+	g.spell_index = BookGolem.SPELLS.find("page_storm")
+	g.state_t = g.spell_gap
+	await _frames(2)
+	_check(g.state == "storm_out" and not g.can_be_hit(), "Page Storm: he comes apart, can't be hit")
+	await _frames(int(BookGolem.PLACEHOLDER_TELEPORT_TIME * 60) + 2)
+	_check(g.state == "storm" and not g.sprite.visible and is_instance_valid(g.storm) and g.storm.global_position == g.global_position, "his body is gone: it is the ring of pages around him")
+	frames = 0
+	while g.state != "hover" and frames < 400:
+		await physics_frame
+		frames += 1
+	_check(g.state == "hover" and g.sprite.visible and g.can_be_hit() and g.storm == null, "the pages come back and he rebuilds (%d frames)" % frames)
 	g.queue_free()
 
 func _test_boss_room() -> void:
@@ -1604,7 +1626,6 @@ func _test_boss_clones() -> void:
 	_check(k0.popped and not k0.is_in_group("enemies") and g.living_clones().size() == 1, "one hit pops a clone")
 	await _frames(int(GolemClone.POP_TIME * 60) + 4)
 	_check(not is_instance_valid(k0), "the popped clone is gone")
-	ball.take_damage(1)                   # this fireball sent back flies at the popped clone's spot: nothing to hit
 	var k1: GolemClone = g.living_clones()[0]
 	var back := k1.fire()
 	back.take_damage(1)

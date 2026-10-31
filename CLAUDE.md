@@ -142,6 +142,11 @@
   S1 done (branch `sfx`, from `m8-hammer`): autoload `Sfx` (`scripts/core/sfx.gd`) builds 14 sounds in code at start
   (snip, swish, whoosh, thud, hit, pop, blip, flip, crumple, tear, scribble, ding, chime, buzz), `Sfx.play(name)`,
   all on the Master bus (only bus; still muted at 30% at start). Keys: M on/off, - / = volume (0.1% .. 100%), F9 sound
-  board. Dial drawn top right. Nothing in the game calls `Sfx.play` yet (S2/S3). 561 tests pass. Waiting for the author's playtest.
+  board. Dial drawn top right. 561 tests pass. Waiting for the author's playtest.
+  S2 done: fighter + card sounds. `Sfx._hook` gives sounds to objects as they appear (node_added, by class name,
+  through their own signals): Fighter snip / spin / hit-tear / dash / roll / damage / block / fire / ice / death,
+  Hammer slam / throw / catch (new signal `caught`), ThrownHammer landing (new signal `landed`), PaperBallGun shot,
+  QuakeRing, ShadowBall, VerdictStamp. Cards (`card_hand_ui.gd`): played = flip + `Sfx.CARD_SOUNDS[id]` (every card
+  has one), refused = buzz, bought = flip, burned away = crumple. Mana regen is silent. 583 tests pass. Waiting for the author's playtest.
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: boss, bubble language, empty deck.

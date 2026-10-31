@@ -4,6 +4,8 @@ class_name ThrownHammer
 ## Then: with Richiamo (passive) it flies back to the fighter, hurting enemies again on the way;
 ## without it, it lies there until she walks over it.
 
+signal landed
+
 const PICKUP_RADIUS := 34.0
 const HIT_RADIUS := 30.0
 
@@ -61,6 +63,7 @@ func _hit_enemies() -> void:
 			fighter.next_hit_multiplier = 1
 
 func _land() -> void:
+	landed.emit()
 	if hammer.quake:
 		QuakeRing.spawn(get_parent(), global_position)
 	if "richiamo" in fighter.passives:

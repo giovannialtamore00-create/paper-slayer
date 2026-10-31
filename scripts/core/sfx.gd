@@ -33,6 +33,72 @@ func _ready() -> void:
 		add_child(p)
 		_pool.append(p)
 	_build_dial()
+	get_tree().node_added.connect(_hook)
+
+# --- which game event makes which sound ---
+
+## Extra sound for a card, on top of the "flip" every played card makes: id -> [sound, pitch].
+const CARD_SOUNDS := {
+	"heal": ["chime", 1.0], "panino": ["chime", 0.9], "rage": ["thud", 1.3], "shield": ["ding", 0.7],
+	"greed": ["flip", 1.3], "gummy_sword": ["pop", 0.8], "fast_boost": ["whoosh", 1.4],
+	"palla_ombra": ["chime", 0.6], "anatrasportele": ["pop", 1.2], "mudino": ["blip", 1.0],
+	"devastazione": ["tear", 0.7], "rilassamento": ["chime", 0.7], "pioggia_graffette": ["snip", 1.6],
+	"rotolata": ["whoosh", 0.8], "risarcimento": ["chime", 1.2], "cavillo": ["scribble", 1.3],
+	"obiezione": ["ding", 0.8], "appello": ["scribble", 1.0], "ordine": ["ding", 1.6],
+	"sentenza": ["thud", 0.8], "prova_schiacciante": ["thud", 1.1], "condono": ["chime", 1.1],
+	"campanella": ["ding", 1.25], "sciopero": ["buzz", 0.7], "martellone": ["thud", 0.9],
+	"lancio_martello": ["thud", 0.9], "richiamo": ["chime", 1.3], "terremoto": ["thud", 0.5],
+	"palline_carta": ["crumple", 1.3],
+}
+
+## Gives sounds to game objects as they appear, through their own signals.
+func _hook(node: Node) -> void:
+	var script := node.get_script() as Script
+	if script == null:
+		return
+	match script.get_global_name():
+		"Fighter":
+			node.snipped.connect(_on_snipped)
+			node.dashed.connect(func(_d): play("whoosh"))
+			node.rolled.connect(func(_d): play("whoosh", 0.7))
+			node.damaged.connect(func(_a): play("hit"))
+			node.hit_blocked.connect(func(): play("ding", 0.7))
+			node.element_hit.connect(_on_element_hit)
+			node.died.connect(func(): play("tear", 0.6))
+		"Hammer":
+			node.slammed.connect(func(_h): play("thud"))
+			node.thrown.connect(func(): play("swish", 0.6))
+			node.caught.connect(func(): play("pop", 0.7))
+		"ThrownHammer":
+			node.landed.connect(func(): play("thud", 1.2))
+		"PaperBallGun":
+			node.shot.connect(func(_b): play("pop"))
+		"QuakeRing":
+			play("thud", 0.5)
+		"ShadowBall":
+			play("whoosh", 1.3)
+		"VerdictStamp":
+			play("thud", 0.8)
+
+func _on_snipped(step: int, hits: int) -> void:
+	if step >= 3:
+		play("swish", 0.85)   # spin cut
+	else:
+		play("snip", 1.0 + 0.1 * step)
+	if hits > 0:
+		play("tear", 1.2)
+
+func _on_element_hit(element: String) -> void:
+	if element == "fire":
+		play("crumple", 0.7)   # cards catch fire
+	else:
+		play("ding", 1.8)      # a card freezes
+
+## A card was played: the paper flick plus its own sound.
+func play_card(id: String) -> void:
+	play("flip")
+	if CARD_SOUNDS.has(id):
+		play(CARD_SOUNDS[id][0], CARD_SOUNDS[id][1])
 
 # --- public API ---
 

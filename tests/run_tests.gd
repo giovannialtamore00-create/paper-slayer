@@ -55,6 +55,7 @@ func _run() -> void:
 	await _test_terremoto()
 	await _test_paper_balls()
 	await _test_hammer_wall()
+	await _test_fighter_card_sounds()
 	await _test_burning_cards()
 	await _test_frozen_cards()
 	await _test_element_mobs()
@@ -1631,6 +1632,88 @@ func _test_card_art() -> void:
 	for id in CardLibrary.ids():
 		var tex = load("res://assets/cards/%s.png" % id)
 		_check(tex is Texture2D, "card art loads: " + id)
+
+## S2: every fighter and card action makes its sound (checked through Sfx.played; sound stays muted).
+func _test_fighter_card_sounds() -> void:
+	print("fighter + card sounds")
+	var sfx = root.get_node("Sfx")
+	var c := await _cards(["heal", "rage", "shield"])
+	var f: Fighter = c.f
+	var ui = c.ui
+	var deck = c.deck
+	var heard := func(sound: String, what: String) -> void:
+		_check(sound in sfx.played, "%s -> %s" % [what, sound])
+		sfx.played.clear()
+	sfx.played.clear()
+	f.facing = Vector2.RIGHT
+	f.attack()
+	heard.call("snip", "snip")
+	_enemy_at(f.global_position + Vector2(40, 0))
+	await _frames(80)   # combo window + cooldown run out
+	sfx.played.clear()
+	for i in 3:
+		f.attack()
+		await _frames(14)
+	_check("tear" in sfx.played, "snip that hits -> tear")
+	heard.call("swish", "spin cut")
+	await _frames(60)
+	f.dash(Vector2.UP)
+	heard.call("whoosh", "dash")
+	await _frames(30)
+	f.take_damage(1)
+	heard.call("hit", "fighter hit")
+	f.block_hits = 1
+	f.take_damage(1)
+	heard.call("ding", "Obiezione blocks a hit")
+	ui.try_play(deck.hand.find("heal"), {})
+	_check("flip" in sfx.played, "card played -> flip")
+	heard.call("chime", "Heal played")
+	f.take_element_hit(1, "ice")
+	heard.call("ding", "ice hit freezes a card")
+	c.game.mana = 0
+	ui.try_play(0, {})
+	heard.call("buzz", "card refused (no mana)")
+	c.game.reset()
+	ui.buy_draw()
+	heard.call("flip", "card bought")
+	f.take_element_hit(1, "fire")
+	heard.call("crumple", "fire hit")
+	deck.tick(6.0)
+	heard.call("crumple", "card burned away")
+	CardLibrary.apply("rotolata", {"fighter": f})
+	await _frames(2)
+	f.roll(Vector2.RIGHT)
+	heard.call("whoosh", "roll")
+	await _frames(60)
+	# Hammer: slam, throw, landing, catch
+	CardLibrary.apply("martellone", {"fighter": f})
+	CardLibrary.apply("lancio_martello", {"fighter": f})
+	var h: Hammer = f.get_node("Hammer")
+	h.swing()
+	await _frames(40)
+	heard.call("thud", "hammer slam")
+	await _frames(20)
+	h.throw()
+	heard.call("swish", "hammer thrown")
+	await _frames(90)
+	heard.call("thud", "thrown hammer lands")
+	h.catch()
+	heard.call("pop", "hammer back in hand")
+	# Paper balls
+	CardLibrary.apply("palline_carta", {"fighter": f})
+	var gun: PaperBallGun = f.get_node("PaperBallGun")
+	gun.charging = true
+	gun.release()
+	heard.call("pop", "paper ball shot")
+	f.take_damage(1000)
+	heard.call("tear", "fighter dies")
+	_check(sfx.is_muted(), "still muted after all of it")
+	var missing := []
+	for lib in [CardLibrary.CARDS, CardLibrary.NEW_CARDS, CardLibrary.LAW_CARDS, CardLibrary.HAMMER_CARDS]:
+		for id in lib:
+			if not sfx.CARD_SOUNDS.has(id) or not sfx.sounds.has(sfx.CARD_SOUNDS[id][0]):
+				missing.append(id)
+	_check(missing.is_empty(), "every card has its own sound %s" % [missing])
 
 func _test_burning_cards() -> void:
 	print("fire hit: the hand burns")

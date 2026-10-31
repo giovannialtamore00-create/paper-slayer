@@ -57,6 +57,7 @@ func _run() -> void:
 	await _test_boss_core()
 	await _test_boss_spells()
 	await _test_boss_room()
+	await _test_boss_clones()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -1496,13 +1497,15 @@ func _test_boss_core() -> void:
 	_check(d1 < d0 - 100.0, "hovers toward the fighter (%d -> %d px)" % [d0, d1])
 	_check(absf(g.global_position.y - y0) > 20.0, "drifts sideways around the fighter (%d px)" % absf(g.global_position.y - y0))
 	var frames := 0
-	while g.spells_cast.size() < 3 and frames < 1200:
+	while g.spells_cast.size() < 5 and frames < 1500:
 		await physics_frame
 		frames += 1
-	_check(g.spells_cast == ["fireball", "page_storm", "runes"], "casts Fireball, Page Storm, Lightning Runes in turn (%s)" % [g.spells_cast])
+	_check(g.spells_cast == ["fireball", "clones", "page_storm", "teleport", "runes"], "casts Fireball, Clones, Page Storm, Teleport, Lightning Runes in turn (%s)" % [g.spells_cast])
 	var gone := []
 	g.defeated.connect(func(m): gone.append(m))
+	var his_clones := g.living_clones()
 	g.take_fire_damage(99)
+	_check(not his_clones.is_empty() and his_clones.all(func(c): return c.popped), "his clones pop when he dies")
 	_check(gone == [g] and not g.is_in_group("enemies"), "dies: defeated at once, no longer a target")
 	await _frames(int(BookGolem.DEATH_TIME * 60) + 4)
 	_check(not is_instance_valid(g), "collapses into pages and is gone")
@@ -1582,3 +1585,66 @@ func _test_boss_room() -> void:
 	golem[0].take_fire_damage(99)
 	await _frames(int(BookGolem.DEATH_TIME * 60) + 4)
 	_check(not d.view.is_locked("auditorium") and d.cleared.has("auditorium"), "beating him opens the auditorium")
+
+func _test_boss_clones() -> void:
+	print("Book Golem: clones, teleport between them, phase 2")
+	var c := await _cards(["heal", "rage", "shield"])
+	var f: Fighter = c.f
+	f.damage_reduction = 99
+	var g: BookGolem = await _mob_in_arena("book_golem", f.global_position + Vector2(300, 0), f)
+	g.active = false                      # holds him still: the test drives his moves
+	var made := g.summon_clones()
+	_check(made.size() == BookGolem.PLACEHOLDER_CLONES and made.all(func(k): return k is GolemClone and k.is_in_group("enemies") and k.active), "Clones: 2 paper copies appear and wake")
+	_check(made.all(func(k): return k.global_position.distance_to(g.global_position) > 100.0), "they appear around him, not on him")
+	_check(g.summon_clones().is_empty(), "no more than 2 at once")
+	var k0: GolemClone = made[0]
+	var ball := k0.fire()
+	_check(ball is GolemFireball and ball.caster == k0 and ball.element == "fire", "a clone casts a (slower) fireball")
+	k0.take_damage(1)
+	_check(k0.popped and not k0.is_in_group("enemies") and g.living_clones().size() == 1, "one hit pops a clone")
+	await _frames(int(GolemClone.POP_TIME * 60) + 4)
+	_check(not is_instance_valid(k0), "the popped clone is gone")
+	ball.take_damage(1)                   # this fireball sent back flies at the popped clone's spot: nothing to hit
+	var k1: GolemClone = g.living_clones()[0]
+	var back := k1.fire()
+	back.take_damage(1)
+	await _frames(40)
+	_check(not is_instance_valid(k1) or k1.popped, "a fireball sent back at a clone pops it")
+	# Teleport: he vanishes, comes back in a clone's place, the clone takes his.
+	g.summon_clones()
+	await _frames(2)
+	var k2: GolemClone = g.living_clones()[0]
+	var p_golem := g.global_position
+	var p_clone := k2.global_position
+	g.active = true
+	g._start_teleport()
+	await _frames(2)
+	var hp0 := g.hp
+	g.take_damage(10)
+	_check(not g.can_be_hit() and g.hp == hp0, "can't be hit while vanished into pages")
+	await _frames(int(BookGolem.PLACEHOLDER_TELEPORT_TIME * 60) + 2)
+	_check(g.teleports == 1 and g.global_position.distance_to(p_clone) < 30.0 and k2.home.distance_to(p_golem) < 1.0, "comes back where the clone was, the clone takes his place")
+	await _frames(int(BookGolem.PLACEHOLDER_TELEPORT_TIME * 60) + 2)
+	_check(g.state == "hover" and g.can_be_hit(), "back in the fight")
+	# Escape: the fighter stays right next to him while a clone is up -> he teleports away.
+	f.teleport_to(g.global_position + Vector2(-60, 0))
+	g.state_t = 0.0
+	var frames := 0
+	while g.teleports < 2 and frames < 120:
+		f.teleport_to(g.global_position + Vector2(-60, 0))
+		await physics_frame
+		frames += 1
+	_check(g.teleports == 2, "standing too close makes him teleport away (%d frames)" % frames)
+	# Phase 2 at half health.
+	await _frames(int(BookGolem.PLACEHOLDER_TELEPORT_TIME * 120) + 4)
+	g.active = false
+	g.hp = g.max_health * BookGolem.PLACEHOLDER_PHASE2_AT + 0.5
+	g.health = ceili(g.hp)
+	g.active = true
+	g.take_damage(2)
+	_check(g.phase == 2 and g.living_clones().size() == BookGolem.PLACEHOLDER_PHASE2_CLONES, "phase 2 at half health: up to 3 clones at once")
+	_check(g.spell_gap < BookGolem.PLACEHOLDER_SPELL_GAP and g.cast_fireballs(g.fireball_count).size() == 5 and g.rune_count == 5, "phase 2: faster spells, 5 fireballs, 5 runes")
+	g.queue_free()
+	for k in g.clones:
+		if is_instance_valid(k):
+			k.queue_free()

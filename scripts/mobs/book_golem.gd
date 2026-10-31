@@ -5,6 +5,10 @@ class_name BookGolem
 ##   Fireball  - a fan of fireballs; fire hits burn Player B's hand. Snip one (or hit it) to send it back: fire damage.
 ##   Page Storm - a ring of sharp pages spreads out from him; dash or roll through it.
 ##   Lightning Runes - ink circles on the floor (one under the fighter), lightning strikes them after a moment.
+##   Clones     - paper copies of himself appear around him (`golem_clone.gd`, one hit pops them).
+##   Teleport   - collapses into pages and comes back in a clone's place (the clone takes his). Also when the
+##                fighter stays too close to him while a clone is up.
+## Phase 2 (health at half): more clones at once, faster spells, bigger fireball fans and more runes.
 ## Passives: physical damage x0.5, fire damage x2; card stuns (Ordine, Campanella, Sciopero) and Sentenza don't work.
 ## Health bar across the top of the screen while the fight is on.
 
@@ -23,14 +27,33 @@ const PLACEHOLDER_FIREBALL_SPEED := 250.0
 const PLACEHOLDER_FIREBALL_DAMAGE := 1
 const PLACEHOLDER_RUNES := 3
 const PLACEHOLDER_RUNE_SCATTER := 150.0       # px around the fighter for the runes after the first
+const PLACEHOLDER_CLONES := 2                 # clones up at once (phase 1)
+const PLACEHOLDER_CLONE_DISTANCE := 230.0     # px from him where clones appear
+const PLACEHOLDER_ESCAPE_RANGE := 120.0       # px: fighter this close ...
+const PLACEHOLDER_ESCAPE_TIME := 0.8          # ... for this long, with a clone up -> he teleports away
+const PLACEHOLDER_TELEPORT_TIME := 0.5        # s to vanish, and again to come back
+const PLACEHOLDER_PHASE2_AT := 0.5            # health fraction where phase 2 starts
+const PLACEHOLDER_PHASE2_CLONES := 3
+const PLACEHOLDER_PHASE2_SPELL_GAP := 1.2
+const PLACEHOLDER_PHASE2_FIREBALLS := 5
+const PLACEHOLDER_PHASE2_RUNES := 5
 const PLACEHOLDER_ART_SCALE := 1.15
 const PLACEHOLDER_BUBBLE := "SHHH! SILENCE!"
+const PLACEHOLDER_PHASE2_BUBBLE := "LATE FEES!"
 const CAST_AT := 0.5                          # s into the cast animation: the spell goes off
 const DEATH_TIME := 1.0                       # s: collapses into pages (teleport frames), then gone
-const SPELLS := ["fireball", "page_storm", "runes"]
+const SPELLS := ["fireball", "clones", "page_storm", "teleport", "runes"]
 
 var hp := 0.0                                 # exact health (halved hits leave fractions); `health` = ceil(hp)
-var state := "hover"                          # hover / cast / dying
+var state := "hover"                          # hover / cast / tp_out / tp_in / dying
+var phase := 1
+var spell_gap := PLACEHOLDER_SPELL_GAP
+var fireball_count := PLACEHOLDER_FIREBALLS
+var rune_count := PLACEHOLDER_RUNES
+var max_clones := PLACEHOLDER_CLONES
+var clones: Array = []                        # living GolemClones
+var teleports := 0
+var _close_t := 0.0
 var state_t := 0.0
 var spell := ""
 var spell_index := 0
@@ -102,21 +125,44 @@ func take_damage(amount: int) -> void:
 func take_fire_damage(amount: int) -> void:
 	_hurt(amount * PLACEHOLDER_FIRE_TAKEN)
 
+## Can't be hit while vanished into pages (teleporting).
+func can_be_hit() -> bool:
+	return state != "tp_out" and state != "tp_in"
+
 func _hurt(amount: float) -> void:
-	if health <= 0 or state == "dying":
+	if health <= 0 or state == "dying" or not can_be_hit():
 		return
 	hp = maxf(hp - amount, 0.0)
 	health = ceili(hp)
 	_flash = PLACEHOLDER_HIT_FLASH
 	if health == 0:
 		_on_zero_health()
+	elif phase == 1 and hp <= max_health * PLACEHOLDER_PHASE2_AT:
+		_enter_phase_two()
+
+## Phase 2: more clones at once (topped up now), faster spells, bigger fans, more runes.
+func _enter_phase_two() -> void:
+	phase = 2
+	spell_gap = PLACEHOLDER_PHASE2_SPELL_GAP
+	fireball_count = PLACEHOLDER_PHASE2_FIREBALLS
+	rune_count = PLACEHOLDER_PHASE2_RUNES
+	max_clones = PLACEHOLDER_PHASE2_CLONES
+	bubble.say(PLACEHOLDER_PHASE2_BUBBLE)
+	if active:
+		summon_clones()
 
 func _on_zero_health() -> void:
 	state = "dying"
 	state_t = 0.0
 	velocity = Vector2.ZERO
 	remove_from_group("enemies")
+	for c in living_clones():
+		c.take_damage(1)
 	defeated.emit(self)
+
+func living_clones() -> Array:
+	clones = clones.filter(func(c): return is_instance_valid(c) and not c.popped)
+	return clones
 
 func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
@@ -133,9 +179,17 @@ func _physics_process(delta: float) -> void:
 	match state:
 		"hover":
 			velocity = _hover_velocity(delta)
-			if state_t >= PLACEHOLDER_SPELL_GAP:
-				_start_cast(SPELLS[spell_index % SPELLS.size()])
-				spell_index += 1
+			_close_t = _close_t + delta if global_position.distance_to(target.global_position) <= PLACEHOLDER_ESCAPE_RANGE else 0.0
+			if _close_t >= PLACEHOLDER_ESCAPE_TIME and not living_clones().is_empty():
+				_close_t = 0.0
+				_start_teleport()
+			elif state_t >= spell_gap:
+				var next := _next_spell()
+				if next == "teleport":
+					spells_cast.append(next)
+					_start_teleport()
+				else:
+					_start_cast(next)
 		"cast":
 			velocity = Vector2.ZERO
 			if not _cast_done and state_t >= CAST_AT:
@@ -144,11 +198,34 @@ func _physics_process(delta: float) -> void:
 			if state_t >= _sets.cast.frames.size() / _fps:
 				state = "hover"
 				state_t = 0.0
+		"tp_out":
+			velocity = Vector2.ZERO
+			if state_t >= PLACEHOLDER_TELEPORT_TIME:
+				_swap_with_clone()
+				state = "tp_in"
+				state_t = 0.0
+		"tp_in":
+			velocity = Vector2.ZERO
+			if state_t >= PLACEHOLDER_TELEPORT_TIME:
+				state = "hover"
+				state_t = 0.0
 	move_and_slide()
 	var dx := target.global_position.x - global_position.x
 	if absf(dx) > 4.0:
 		body.scale.x = absf(body.scale.x) * signf(dx)
 	_show_frame()
+
+## Next spell in turn; Clones is skipped while he has as many as he can, Teleport while he has none.
+func _next_spell() -> String:
+	for i in SPELLS.size():
+		var s: String = SPELLS[spell_index % SPELLS.size()]
+		spell_index += 1
+		if s == "clones" and living_clones().size() >= max_clones:
+			continue
+		if s == "teleport" and living_clones().is_empty():
+			continue
+		return s
+	return "fireball"
 
 ## Hovers beside the fighter (left or right, `keep_distance` away, so he stays on the wide screen), drifting
 ## up and down. Pushed against a wall for a while: moves over to the fighter's other side.
@@ -175,23 +252,64 @@ func _start_cast(which: String) -> void:
 	spell = which
 	_cast_done = false
 
+func _start_teleport() -> void:
+	state = "tp_out"
+	state_t = 0.0
+
+## Comes back where a clone stood; the clone takes his old place (so the fighter loses track of him).
+func _swap_with_clone() -> void:
+	var left := living_clones()
+	if left.is_empty():
+		return
+	var c: GolemClone = left[_rng.randi() % left.size()]
+	var was := global_position
+	global_position = c.global_position
+	c.global_position = was
+	c.home = was
+	_side = signf(global_position.x - target.global_position.x) if global_position.x != target.global_position.x else 1.0
+	teleports += 1
+
 func _cast(which: String) -> void:
 	spells_cast.append(which)
 	match which:
 		"fireball":
-			cast_fireballs(PLACEHOLDER_FIREBALLS)
+			cast_fireballs(fireball_count)
+		"clones":
+			summon_clones()
 		"page_storm":
 			var storm := PageStorm.new()
 			storm.target = target
 			storm.position = global_position
 			_floor().add_child(storm)
 		"runes":
-			for i in PLACEHOLDER_RUNES:
+			for i in rune_count:
 				var rune := LightningRune.new()
 				rune.target = target
 				var off := Vector2.ZERO if i == 0 else Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(60.0, PLACEHOLDER_RUNE_SCATTER)
 				rune.position = target.global_position + off
 				_floor().add_child(rune)
+
+## Paper copies appear around him until he has `max_clones`, on free floor where possible. Returns the new ones.
+func summon_clones() -> Array:
+	var out := []
+	var need := max_clones - living_clones().size()
+	var view := _floor() as FloorView
+	for k in need:
+		var spot := global_position
+		for tries in 8:
+			var p := global_position + Vector2.from_angle(_rng.randf() * TAU) * PLACEHOLDER_CLONE_DISTANCE
+			if view == null or (view.walkable.has(FloorView.tile_at(p)) and view.room_at(p) == view.room_at(global_position)):
+				spot = p
+				break
+		var c := GolemClone.new()
+		c.golem = self
+		c.position = spot
+		_floor().add_child(c)
+		if target:
+			c.activate(target)
+		clones.append(c)
+		out.append(c)
+	return out
 
 ## A fan of `n` fireballs aimed at the fighter. Returns them.
 func cast_fireballs(n: int, from := Vector2.INF) -> Array:
@@ -223,6 +341,12 @@ func _show_frame() -> void:
 		set_name = "teleport"
 		frames = _sets.teleport.frames
 		i = mini(int(state_t / DEATH_TIME * frames.size()), frames.size() - 1)
+	elif state == "tp_out" or state == "tp_in":         # collapsing into pages; coming back = played backwards
+		set_name = "teleport"
+		frames = _sets.teleport.frames
+		i = mini(int(state_t / PLACEHOLDER_TELEPORT_TIME * frames.size()), frames.size() - 1)
+		if state == "tp_in":
+			i = frames.size() - 1 - i
 	sprite.texture = frames[i]
 	sprite.offset = -_sets[set_name].anchor
 	sprite.modulate = Color(1, 0.55, 0.55) if _flash > 0.0 else Color.WHITE

@@ -124,5 +124,13 @@
   Runes (`lightning_rune.gd`, 1 s warning). Physical x0.5, fire x2 (`take_fire_damage`), immune to Ordine /
   Campanella / Sciopero / Sentenza (`Mob.is_boss`). Top health bar `boss_bar.gd`. Dies: collapses into pages,
   auditorium opens. Debug F9 / `--boss`: jump into the fight. 506 test checks pass.
+- B3 done: spell turn is Fireball, Clones, Page Storm, Teleport, Runes (Clones skipped at max, Teleport with
+  none). `golem_clone.gd`: pale copy, one hit pops it (a sent-back fireball too), one slower fireball every 3 s,
+  all pop when he dies. Teleport: vanishes 0.5 s (can't be hit), swaps places with a clone, comes back 0.5 s;
+  also when the fighter stays within 120 px for 0.8 s. Phase 2 at half health: "LATE FEES!", up to 3 clones
+  (topped up at once), spells every 1.2 s, 5 fireballs, 5 runes. 520 test checks pass. Web: launch.json
+  `boss-web`, port 5327 (F9 = jump to the boss). Waiting for the author's playtest.
+  Known: Pioggia graffette (100 per clip, halved = 50) kills him in one card; a reflect needs a snip at the
+  right moment.
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: boss, bubble language, hand size limit, empty deck.

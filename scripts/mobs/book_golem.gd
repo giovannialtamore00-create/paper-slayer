@@ -13,7 +13,7 @@ class_name BookGolem
 ## Passives: physical damage x0.5, fire damage x2; card stuns (Ordine, Campanella, Sciopero) and Sentenza don't work.
 ## Health bar across the top of the screen while the fight is on.
 
-const PLACEHOLDER_HEALTH := 30
+const PLACEHOLDER_HEALTH := 60
 const PLACEHOLDER_SPEED := 95.0
 const PLACEHOLDER_KEEP_DISTANCE := 260.0      # px he tries to keep from the fighter
 const PLACEHOLDER_STRAFE_TIME := 2.5          # s before he drifts the other way (up / down)

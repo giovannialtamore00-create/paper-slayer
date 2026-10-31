@@ -133,7 +133,7 @@
 - Page Storm reworked (author's ask): his body comes apart (teleport frames), the pages fly out as the ring and
   come back like a boomerang, then he rebuilds; hurts once out + once back, dash/roll safe, he can't be hit
   meanwhile (states storm_out / storm / storm_in). Sheet `sketches/11-book-golem-storm.png`. 526 test checks pass.
-  Known: Pioggia graffette (100 per clip, halved = 50) kills him in one card; a reflect needs a snip at the
-  right moment.
+  Author balance: boss health 60, Pioggia graffette 50 per clip (25 on him, halved). A reflect needs a snip at
+  the right moment.
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: boss, bubble language, hand size limit, empty deck.

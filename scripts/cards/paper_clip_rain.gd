@@ -3,7 +3,7 @@ class_name PaperClipRain
 ## Pioggia graffette: a paper clip falls from the sky onto every enemy on screen and impales it
 ## (one hit of PLACEHOLDER_DAMAGE each). One-shot. Enemies off screen are not hit.
 
-const PLACEHOLDER_DAMAGE := 100
+const PLACEHOLDER_DAMAGE := 50
 const FALL_TIME := 0.35                   # s from the sky to the enemy
 const FALL_HEIGHT := 420.0                # px
 const STAY_TIME := 0.5                    # s the clip stays stuck before vanishing

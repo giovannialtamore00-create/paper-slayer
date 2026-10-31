@@ -8,7 +8,7 @@ The 8 test cards already in code (`scripts/cards/card_library.gd`) are not liste
 - **Mudino**: summons a pet follower that follows the fighter. By default it only makes its sound in a speech bubble ("muu, muu"), but eventually it will get boosts. Its lines: "mu", "muu", "mu mu", "muuuu", "muu mu", at random intervals.
 - **Devastazione**: for 15 s, the fighter's basic hits deal piercing damage in the area they hit, and cost no mana.
 - **Rilassamento**: if the fighter does not move, regenerates 1 mana per second.
-- **Pioggia graffette**: paper clips fall from the sky and impale all enemies, 100 damage each. Single effect (one-shot).
+- **Pioggia graffette**: paper clips fall from the sky and impale all enemies, 50 damage each. Single effect (one-shot).
 - **Rotolata**: the fighter can roll. Works like a dash, lets the fighter pass under some obstacles or enemies, and damages the enemies hit along the way.
 - **Martellone**: equippable weapon. Slower attack with a wind-up, more damage.
 - **Lancio del martello**: ability 1. Lets the fighter throw the hammer.

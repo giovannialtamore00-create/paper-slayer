@@ -1022,7 +1022,7 @@ func _test_author_cards() -> void:
 	f.get_node("Effect_rilassamento").time_left = 0.02
 	await _frames(3)
 	_check(not f.has_node("Effect_rilassamento"), "Rilassamento ends after its time")
-	# Pioggia graffette: a clip falls on every enemy on screen, 100 damage each; off-screen ones are spared.
+	# Pioggia graffette: a clip falls on every enemy on screen, 50 damage each; off-screen ones are spared.
 	c = await _cards(["pioggia_graffette"])
 	f = c.f
 	var a := _fake_enemy(f.global_position + Vector2(-150, 40))
@@ -1032,7 +1032,7 @@ func _test_author_cards() -> void:
 	_check(_main.get_children().filter(func(n): return n is PaperClipRain).size() == 2, "2 paper clips fall (2 enemies on screen)")
 	_check(a.hits == 0, "no damage before the clip lands")
 	await _frames(30)
-	_check(a.damage_taken == 100 and b.damage_taken == 100, "each clip impales for 100")
+	_check(a.damage_taken == PaperClipRain.PLACEHOLDER_DAMAGE and b.damage_taken == PaperClipRain.PLACEHOLDER_DAMAGE, "each clip impales for %d" % PaperClipRain.PLACEHOLDER_DAMAGE)
 	_check(off.hits == 0, "enemies off screen are not hit")
 	await _frames(40)
 	_check(not _main.get_children().any(func(n): return n is PaperClipRain), "the clips vanish")
@@ -1644,7 +1644,7 @@ func _test_boss_clones() -> void:
 	g.take_damage(10)
 	_check(not g.can_be_hit() and g.hp == hp0, "can't be hit while vanished into pages")
 	await _frames(int(BookGolem.PLACEHOLDER_TELEPORT_TIME * 60) + 2)
-	_check(g.teleports == 1 and g.global_position.distance_to(p_clone) < 30.0 and k2.home.distance_to(p_golem) < 1.0, "comes back where the clone was, the clone takes his place")
+	_check(g.teleports == 1 and g.global_position.distance_to(p_clone) < GolemClone.PLACEHOLDER_DRIFT * 2.5 and k2.home.distance_to(p_golem) < 1.0, "comes back where the clone was, the clone takes his place")
 	await _frames(int(BookGolem.PLACEHOLDER_TELEPORT_TIME * 60) + 2)
 	_check(g.state == "hover" and g.can_be_hit(), "back in the fight")
 	# Escape: the fighter stays right next to him while a clone is up -> he teleports away.

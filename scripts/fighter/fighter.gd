@@ -67,6 +67,7 @@ var reach_multiplier := 1.0  # attack reach (Devastazione: hits pierce farther)
 var block_hits := 0          # Obiezione: the next hits taken are cancelled
 var next_hit_multiplier := 1 # Prova schiacciante: the next attack that lands deals this many times the damage
 var free_combos := false     # Devastazione: the spin cut costs no mana
+var rooted := false          # smashing a loot pile: can't walk, dash or roll
 
 var _swing_left := 0.0
 var _combo_left := 0.0
@@ -145,13 +146,19 @@ func _physics_process(delta: float) -> void:
 		return
 	_tick(delta)
 	var dir := FighterInput.vector()      # online: the fighter player's input for this tick
+	if rooted:
+		dir = Vector2.ZERO
 	if dir != Vector2.ZERO and not is_dashing():
 		facing = dir.normalized()
 	if FighterInput.pressed("fighter_dash"):
 		dash(dir)
 	var scissors := weapon_action("scissors")
 	if scissors != "" and FighterInput.pressed(scissors):
-		attack()
+		var pile := pile_in_reach()
+		if pile:
+			hit_pile(pile)
+		else:
+			attack()
 	if is_rolling():
 		_roll_step(delta)
 	elif is_dashing():
@@ -214,7 +221,7 @@ func is_rolling() -> bool:
 ## it passes once. Walls, columns and tombs still stop it. If it ends on top of a table it keeps
 ## rolling until clear. False while dashing, rolling or dead.
 func roll(direction := Vector2.ZERO) -> bool:
-	if dead or is_dashing() or is_rolling():
+	if dead or rooted or is_dashing() or is_rolling():
 		return false
 	_swing_left = 0.0
 	_combo_left = 0.0
@@ -279,6 +286,26 @@ func attack() -> void:
 	_spawn_trail(CutTrail.Kind.SPIN if spin else CutTrail.Kind.SNIP, global_position, global_position + facing, combo_step)
 	snipped.emit(combo_step, hits)
 
+## A loot pile close enough for Square to hit (DocumentPile, group "loot_piles"), or null.
+func pile_in_reach() -> Node2D:
+	for p in get_tree().get_nodes_in_group("loot_piles"):
+		if p.can_hit_from(global_position):
+			return p
+	return null
+
+## Square on a loot pile: a snip that counts as one hit on the pile. No mana, no cooldown, no combo.
+func hit_pile(pile: Node2D) -> void:
+	if dead or is_dashing() or is_rolling():
+		return
+	facing = (pile.global_position - global_position).normalized() if pile.global_position != global_position else facing
+	combo_step = 0                   # not part of a combo: the next normal Square starts at snip 1
+	_combo_left = 0.0
+	_attack_buffered = false
+	_swing_left = PLACEHOLDER_SNIP_TIME
+	_anim_t = 0.0
+	pile.hit(self)
+	_spawn_trail(CutTrail.Kind.SNIP, global_position, global_position + facing, 1)
+
 func _in_reach(to: Vector2, spin: bool) -> bool:
 	if spin:
 		return to.length() <= PLACEHOLDER_SPIN_RADIUS * reach_multiplier
@@ -293,7 +320,7 @@ func _in_reach(to: Vector2, spin: bool) -> bool:
 
 ## Quick burst in `direction` (facing if zero). Cancels any attack. Stops at walls. False if on cooldown.
 func dash(direction := Vector2.ZERO) -> bool:
-	if dead or is_dashing() or is_rolling() or _dash_cooldown > 0.0:
+	if dead or rooted or is_dashing() or is_rolling() or _dash_cooldown > 0.0:
 		return false
 	_swing_left = 0.0
 	_combo_left = 0.0
@@ -366,6 +393,7 @@ func push(offset: Vector2) -> void:
 ## Back on its feet with full health (after dying).
 func revive() -> void:
 	dead = false
+	rooted = false
 	_knockback = Vector2.ZERO
 	_swing_left = 0.0
 	_combo_left = 0.0

@@ -24,6 +24,9 @@ func _ready() -> void:
 		Net.resume_progress = null
 	fighter.health_changed.connect(_on_health_changed)
 	_on_health_changed(fighter.health, fighter.max_health)
+	var dungeon := get_node_or_null("Dungeon") as Dungeon
+	if dungeon:
+		dungeon.loot_smashed.connect(func(_room, rewards): hand_ui.show_loot(rewards))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):
 			_shot_path = arg.trim_prefix("--shot=")
@@ -46,6 +49,8 @@ func _ready() -> void:
 			_show_bidello.call_deferred()
 		elif arg == "--showcase-mom":                # screenshot (with --floor=2): the Proud Mom by her window
 			_show_proud_mom.call_deferred()
+		elif arg == "--showcase-loot":               # screenshot (with --floor=1): smashing a pile (x3) + a reward offer
+			_show_loot.call_deferred()
 
 func _exit_tree() -> void:
 	Net.detach(self)
@@ -102,6 +107,9 @@ func execute_command(cmd: Dictionary) -> void:
 	if cmd.has("draw"):
 		hand_ui.run_draw()
 		return
+	if cmd.has("reward"):
+		deck.choose_reward(cmd.reward)
+		return
 	match cmd.get("debug", ""):
 		"add_card": deck.add_card(cmd.id)
 		"mana": Game.add_mana(-3)
@@ -144,6 +152,15 @@ func _show_proud_mom() -> void:
 		if npc is ProudMom:
 			fighter.teleport_to(npc.global_position + Vector2(-80, -10))
 			npc.talk()
+
+func _show_loot() -> void:
+	var dungeon := get_node_or_null("Dungeon") as Dungeon
+	var pile: DocumentPile = dungeon.view.piles.values()[0]
+	fighter.teleport_to(pile.global_position + Vector2(-50, 10))
+	for k in 3:
+		pile.hit(fighter)
+	pile.hits = 34
+	deck.add_rewards(2, CardLibrary.ids())
 
 func spawn_debug_mob(mob_id: String) -> Mob:
 	var dungeon := get_node_or_null("Dungeon") as Dungeon
@@ -219,7 +236,7 @@ func progress() -> Dictionary:
 		"abilities": Array(f.abilities), "block": f.block_hits, "next_hit": f.next_hit_multiplier,
 		"pets": get_children().filter(func(n): return n is Mudino).size(), "mana": Game.mana,
 		"draw": Array(deck.draw_pile), "hand": Array(deck.hand), "played": Array(deck.played),
-		"free": deck.free_cards}
+		"free": deck.free_cards, "rewards": deck.pending_rewards}
 
 func apply_progress(p: Dictionary) -> void:
 	if p.is_empty():
@@ -260,6 +277,8 @@ func apply_progress(p: Dictionary) -> void:
 	deck.hand_state.clear()                          # burning / frozen marks end on a rejoin
 	deck.played.assign(p.played)
 	deck.free_cards = p.free
+	if p.get("rewards", 0) > 0:                       # loot picks not made yet (new offers)
+		deck.add_rewards(p.rewards, CardLibrary.ids())
 	deck.changed.emit()
 
 ## Browser test hooks (Net): state summary and playing a card at a map point.

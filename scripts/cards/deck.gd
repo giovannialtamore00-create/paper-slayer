@@ -26,6 +26,9 @@ var hand_state: Array = []                # per hand card: {"burn": s left (0 = 
 var burned: Array[String] = []            # cards lost to fire, gone for good
 var played: Array[String] = []           # played cards, oldest first
 var free_cards := 0                       # Cavillo: the next card(s) cost 0 mana
+var pending_rewards := 0                  # loot picks still to make (the shown offer included)
+var offer: Array[String] = []             # the 2 cards of the current reward (empty = none)
+var reward_pool: Array = []
 var rng := RandomNumberGenerator.new()
 
 func setup(card_ids: Array, copies: int = PLACEHOLDER_COPIES_PER_CARD, rng_seed: int = -1) -> void:
@@ -63,6 +66,35 @@ func draw(n: int) -> int:
 func add_card(id: String) -> void:
 	draw_pile.insert(rng.randi_range(0, draw_pile.size()), id)
 	changed.emit()
+
+## Loot pile rewards: n more picks of "1 of 2 cards". Pool = card ids the offers come from.
+func add_rewards(n: int, pool: Array) -> void:
+	if n <= 0:
+		return
+	reward_pool = pool
+	pending_rewards += n
+	if offer.is_empty():
+		_next_offer()
+	changed.emit()
+
+## Takes offer[k] into the deck, drops the other. After the last reward the draw pile is shuffled.
+func choose_reward(k: int) -> bool:
+	if k < 0 or k >= offer.size():
+		return false
+	add_card(offer[k])
+	pending_rewards -= 1
+	offer.clear()
+	if pending_rewards > 0:
+		_next_offer()
+	else:
+		_shuffle(draw_pile)
+	changed.emit()
+	return true
+
+func _next_offer() -> void:
+	var ids := reward_pool.duplicate()
+	_shuffle(ids)
+	offer.assign(ids.slice(0, 2))
 
 ## Appello: one copy of a played card goes back to the hand (the most recent one).
 func return_played(id: String) -> void:

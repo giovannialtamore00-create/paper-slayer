@@ -25,6 +25,7 @@ var events := {}                         # event name -> s into the loop; calls 
 var faces_target := true                 # sketch faces right; mirrored when the fighter is left
 var active := false
 var room_id := ""
+var spawn_index := -1                    # its entry in the room's "mobs" list (-1 = not from the list)
 var target: Fighter
 var loop_t := 0.0
 var frozen_left := 0.0                   # s (Ordine, Campanella)

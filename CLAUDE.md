@@ -185,10 +185,24 @@
   Rejoiner gets the role the other player doesn't have. Tests swap `Net.link_factory` for fake links. Real test:
   headless Edge, host page killed mid-game, fresh page joined by code, same state hash after. 455 tests pass.
   Waiting for the author's playtest.
-- main (2026-10-31) holds everything: m8-hammer (M8, M10, M11, NPCs incl. Proud Mom, card drawing), boss-golem and
-  online merged.
+- NPCs + card drawing rule above committed as `N1` on `m8-hammer` (2026-10-31), still waiting for the playtest.
+- M12 Pile of Documents (branch `loot-piles`, folder `Papers Slayers-loot`): one glowing pile per Law/History room
+  (`"loot"` tile in `level_data.gd`, `scripts/level/document_pile.gd`, solid). Square next to it = pile hit (no mana,
+  cooldown or combo; `Fighter.pile_in_reach()`, `hit_pile()`). Hittable any time; 3 hits within 1 s start a 7.5 s smash,
+  hero `rooted` (no walk/dash/roll). Bobbing Square prompt + live "x N" (10 hits = 1 card). Burst -> pop-up "N new
+  cards!", `Dungeon.loot_smashed`; 2 s later the room's dead mobs come back and attack, doors don't lock
+  (`FloorView.respawn_dead_mobs()`, `no_lock`). Piles never return (`Dungeon.looted`). B: offers at the bottom left,
+  pick 1 of 2 random cards from `CardLibrary.ids()` per reward (click), deck shuffled after the last
+  (`Deck.add_rewards()`, `choose_reward()`); hand play keeps working. `--floor=1 --showcase-loot` for a screenshot.
+  Pad: B's stick (as well as D-pad) moves left / right between cards; the row is reward offer then hand
+  (`CardHandUI.reward_focus`), A takes a focused reward.
+  Fighter API only gained: `rooted`, `pile_in_reach()`, `hit_pile()`; Mob gained `spawn_index`. 573 tests pass.
+  Web: launch.json `loot-web`, port 5328. Committed as `M12` on `loot-piles` (2026-10-31); waiting for the
+  author's playtest.
+- main (2026-10-31) holds everything: m8-hammer (M8, M10, M11, NPCs incl. Proud Mom, card drawing), boss-golem,
+  online and loot-piles (M12) merged.
   Online now syncs M8's controls: `Net.BUTTONS` = 3 attack slots, dash, 4 ability buttons, interact (bits 16+ = held,
-  `FighterInput.held()` for charging); buying a card and debug F6-F9 are commands; rejoin keeps weapons, passive and
-  quake. 636 tests pass. Not merged: loot piles (uncommitted, `Papers Slayers-loot`).
+  `FighterInput.held()` for charging); buying a card, taking a loot reward and debug F6-F9 are commands; rejoin keeps
+  weapons, passive, quake and loot picks left. 679 tests pass (boss "comes back where the clone was" check is flaky: failed 1 of 3 runs).
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: bubble language, empty deck.

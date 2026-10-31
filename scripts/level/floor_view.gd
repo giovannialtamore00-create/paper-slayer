@@ -27,6 +27,8 @@ var barriers := {}                # room id -> DoorBarrier while its doorways ar
 var obstacle_bodies := {}         # obstacle Rect2i -> its StaticBody2D
 var erased := {}                  # obstacle Rect2i -> true once the Revisionist rubbed it off
 var npcs: Array = []              # HeadsetChick etc. ("npcs" in level_data)
+var piles := {}                   # room id -> its DocumentPile ("loot" in level_data)
+var no_lock := {}                 # room id -> true: mobs came back after its pile burst, doors stay open
 var _font: Font = ThemeDB.fallback_font
 
 static func make_mob(mob_id: String) -> Mob:
@@ -48,7 +50,8 @@ static func make_mob(mob_id: String) -> Mob:
 	return null
 
 ## `cleared`: room id -> true for rooms already beaten (their mobs are not spawned again).
-func build(floor_data: Dictionary, cleared := {}) -> void:
+## `looted`: room id -> true for rooms whose loot pile is already smashed.
+func build(floor_data: Dictionary, cleared := {}, looted := {}) -> void:
 	data = floor_data
 	size = floor_data.size
 	for c in floor_data.corridors:
@@ -90,16 +93,47 @@ func build(floor_data: Dictionary, cleared := {}) -> void:
 		add_child(npc)
 		npcs.append(npc)
 	for r in floor_data.rooms:
+		if r.has("loot") and not looted.has(r.id):
+			var pile := DocumentPile.new()
+			pile.room_id = r.id
+			pile.position = tile_center(r.loot)
+			piles[r.id] = pile
+			add_child(pile)
+	for r in floor_data.rooms:
 		if r.has("mobs") and not cleared.has(r.id):
 			mobs_by_room[r.id] = []
-			for m in r.mobs:
-				var mob := make_mob(m[0])
-				mob.room_id = r.id
-				mob.position = tile_center(m[1])
-				mob.tree_exiting.connect(func(): mobs_by_room[r.id].erase(mob))
-				mobs_by_room[r.id].append(mob)
-				add_child(mob)
+			for i in r.mobs.size():
+				_spawn_mob(r, i)
 	queue_redraw()
+
+func _spawn_mob(r: Dictionary, i: int) -> Mob:
+	var mob := make_mob(r.mobs[i][0])
+	mob.room_id = r.id
+	mob.spawn_index = i
+	mob.position = tile_center(r.mobs[i][1])
+	mob.tree_exiting.connect(func(): mobs_by_room[r.id].erase(mob))
+	mobs_by_room[r.id].append(mob)
+	add_child(mob)
+	return mob
+
+## After a loot pile bursts: the room's dead mobs come back (living ones stay). Returns the new mobs.
+## The doors don't lock for them (fight or flee).
+func respawn_dead_mobs(room_id: String) -> Array:
+	var r := {}
+	for room in data.rooms:
+		if room.id == room_id:
+			r = room
+	if not r.has("mobs"):
+		return []
+	if not mobs_by_room.has(room_id):
+		mobs_by_room[room_id] = []
+	var alive := living_mobs(room_id).map(func(m): return m.spawn_index)
+	var out := []
+	for i in r.mobs.size():
+		if not i in alive:
+			out.append(_spawn_mob(r, i))
+	no_lock[room_id] = true
+	return out
 
 func living_mobs(room_id: String) -> Array:
 	return mobs_by_room.get(room_id, []).filter(func(m): return is_instance_valid(m) and m.health > 0)

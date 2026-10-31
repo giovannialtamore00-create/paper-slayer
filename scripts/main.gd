@@ -28,6 +28,9 @@ func _ready() -> void:
 			_show_law_cards()
 		elif arg == "--showcase-hammer":
 			_show_hammer_cards()
+		elif arg == "--boss":                        # screenshot: the boss fight, after his first spell
+			go_to_boss.call_deferred()
+			_shot_frames = 200
 		elif arg == "--showcase-elements":           # screenshot: a burning hand with one frozen card
 			deck.freeze_random_card()
 			deck.ignite_hand()
@@ -69,6 +72,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			spawn_debug_mob("ember_imp")
 		KEY_F8:
 			spawn_debug_mob("frost_imp")
+		KEY_F9:
+			go_to_boss()
+
+## Debug (F9 / `--boss`): Law and History count as cleared and the fighter stands in the Great Auditorium,
+## so the Book Golem wakes at once.
+func go_to_boss() -> void:
+	var d := get_node_or_null("Dungeon") as Dungeon
+	if d == null:
+		return
+	for fi in [1, 2]:
+		for r in LevelData.FLOORS[fi].rooms:
+			d.cleared[r.id] = true
+	d.go_to_floor(0, Vector2i(28, 16))
 
 ## Fire hit: the whole hand starts burning. Ice hit: one more card freezes.
 func _on_element_hit(element: String) -> void:

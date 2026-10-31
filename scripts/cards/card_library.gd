@@ -187,7 +187,7 @@ static func enemy_at(f: Fighter, pos: Vector2, id: String) -> Node2D:
 			continue
 		if id == "ordine" and not e.has_method("freeze"):
 			continue
-		if id == "sentenza" and not (e is Mob and e.can_be_hit() and e.health <= e.max_health * PLACEHOLDER_SENTENZA_HEALTH):
+		if id == "sentenza" and not (e is Mob and not e.is_boss and e.can_be_hit() and e.health <= e.max_health * PLACEHOLDER_SENTENZA_HEALTH):
 			continue
 		var d: float = e.global_position.distance_to(pos)
 		if d <= best_d:

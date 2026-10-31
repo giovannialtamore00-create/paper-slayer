@@ -117,6 +117,12 @@
   answer): snipping his fireball sends it back as fire damage. B1 art (PAUSE), B2 boss core, B3 clones + phase 2.
 - B1 done: sketch `sketches/11-book-golem.svg`, `bash tools/bake_boss.sh` + crop -> `assets/mobs/book_golem/`
   idle (18, loops) / cast (13) / teleport (12, play backwards to reappear). Review sheet
-  `sketches/11-book-golem-frames.png`. Waiting for the author's OK on the art.
+  `sketches/11-book-golem-frames.png`. Art OK'd by the author.
+- B2 done: `scripts/mobs/book_golem.gd` (auditorium "mobs", tile 28,12; is_boss). Hovers beside the fighter
+  (left/right, drifts up/down), a spell every 1.8 s in turn: Fireball fan (`golem_fireball.gd`: in group
+  "enemies", any hit sends it back = fire damage), Page Storm (`page_storm.gd`, dash/roll = safe), Lightning
+  Runes (`lightning_rune.gd`, 1 s warning). Physical x0.5, fire x2 (`take_fire_damage`), immune to Ordine /
+  Campanella / Sciopero / Sentenza (`Mob.is_boss`). Top health bar `boss_bar.gd`. Dies: collapses into pages,
+  auditorium opens. Debug F9 / `--boss`: jump into the fight. 506 test checks pass.
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: boss, bubble language, hand size limit, empty deck.

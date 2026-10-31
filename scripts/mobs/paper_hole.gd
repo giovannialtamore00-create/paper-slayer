@@ -29,7 +29,8 @@ func _init() -> void:
 	idle_range = Vector2(0.3, 1.3)
 	art_scale = 0.9
 	faces_target = false
-	z_index = 0                             # in the paper, under the other mobs
+	events = {"tear_open": SUCK_FROM}         # only for its sound (the pull runs in _physics_process)
+	z_index = 0                            # in the paper, under the other mobs
 
 func can_be_hit() -> bool:
 	return not active or (loop_t >= SHOWN_FROM and loop_t < SHOWN_UNTIL)

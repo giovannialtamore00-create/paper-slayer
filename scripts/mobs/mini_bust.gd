@@ -3,6 +3,8 @@ class_name MiniBust
 ## A mini-bust summoned by the Emperor Bust: runs at the fighter, hurts on touch and vanishes.
 ## One hit kills it. Not part of the room's mob list (the room unlocks without beating them).
 
+signal smashed
+
 const PLACEHOLDER_SPEED := 170.0
 const PLACEHOLDER_DAMAGE := 1
 const PLACEHOLDER_PUSH := 260.0
@@ -40,6 +42,8 @@ func _ready() -> void:
 	add_child(sprite)
 
 func take_damage(_amount: int) -> void:
+	if not is_queued_for_deletion():
+		smashed.emit()
 	queue_free()
 
 ## Ordine / Campanella: stands still. Sciopero: runs around but does not hurt.

@@ -148,5 +148,10 @@
   Hammer slam / throw / catch (new signal `caught`), ThrownHammer landing (new signal `landed`), PaperBallGun shot,
   QuakeRing, ShadowBall, VerdictStamp. Cards (`card_hand_ui.gd`): played = flip + `Sfx.CARD_SOUNDS[id]` (every card
   has one), refused = buzz, bought = flip, burned away = crumple. Mana regen is silent. 583 tests pass. Waiting for the author's playtest.
+  S3 done: mob, NPC and room sounds. `Mob` gained signals `hurt`, `acted(event)` (each loop attack event; Paper Hole
+  got event `tear_open` for its sound only); `Sfx.MOB_SOUNDS` maps "mob_id:event" -> sound, hurt = hit, death =
+  crumple. MiniBust `smashed` = pop. `SpeechBubble.spoke` = blip (mobs, NPCs, Mudino). Dungeon: room locks = thud,
+  room cleared = chime, respawn = chime; stairs (`FloorView.stairs_entered`) = page flip. NPCs have no idle sounds.
+  603 tests pass. Waiting for the author's playtest.
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: boss, bubble language, empty deck.

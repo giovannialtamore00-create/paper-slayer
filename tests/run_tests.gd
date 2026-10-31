@@ -56,6 +56,7 @@ func _run() -> void:
 	await _test_paper_balls()
 	await _test_hammer_wall()
 	await _test_fighter_card_sounds()
+	await _test_mob_room_sounds()
 	await _test_burning_cards()
 	await _test_frozen_cards()
 	await _test_element_mobs()
@@ -1714,6 +1715,51 @@ func _test_fighter_card_sounds() -> void:
 			if not sfx.CARD_SOUNDS.has(id) or not sfx.sounds.has(sfx.CARD_SOUNDS[id][0]):
 				missing.append(id)
 	_check(missing.is_empty(), "every card has its own sound %s" % [missing])
+
+## S3: every mob attack, mob hit / death, bubbles, doors and stairs make their sound.
+func _test_mob_room_sounds() -> void:
+	print("mob + room sounds")
+	var sfx = root.get_node("Sfx")
+	for key in sfx.MOB_SOUNDS:
+		var id: String = key.split(":")[0]
+		var duel := await _mob_duel(id, 3)
+		duel[0].fighter.damage_reduction = 99
+		sfx.played.clear()
+		await _frames(250)   # one 4 s loop
+		var want: String = sfx.MOB_SOUNDS[key][0]
+		_check(want in sfx.played, "%s -> %s" % [key, want])
+	var duel := await _mob_duel("goblin_judges", 5)
+	var d: Dungeon = duel[0]
+	var mob: Mob = duel[1]
+	sfx.played.clear()
+	await _frames(84)
+	_check("blip" in sfx.played, "speech bubble -> blip")
+	sfx.played.clear()
+	mob.take_damage(1)
+	_check("hit" in sfx.played, "mob hurt -> hit")
+	mob.take_damage(1000)
+	_check("crumple" in sfx.played, "mob dies -> crumple")
+	var bust := await _mob_duel("emperor_bust", 3)
+	await _frames(120)
+	var minis: Array = bust[1].alive_minis()
+	sfx.played.clear()
+	if minis.size() > 0:
+		minis[0].take_damage(1)
+	_check(minis.size() > 0 and "pop" in sfx.played, "mini-bust smashed -> pop")
+	d = bust[0]
+	sfx.played.clear()
+	d.room_locked.emit("x")
+	_check("thud" in sfx.played, "room locks -> thud")
+	sfx.played.clear()
+	d.room_cleared.emit("x")
+	_check("chime" in sfx.played, "room cleared -> chime")
+	sfx.played.clear()
+	d.go_to_floor(0, LevelData.FLOORS[0].start)
+	await _frames(2)
+	var stair: Dictionary = LevelData.FLOORS[0].stairs[0]
+	d.view.stairs_entered.emit(stair)
+	_check("flip" in sfx.played, "stairs -> flip (page turn)")
+	_check(sfx.is_muted(), "still muted")
 
 func _test_burning_cards() -> void:
 	print("fire hit: the hand burns")

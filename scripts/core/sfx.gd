@@ -51,12 +51,38 @@ const CARD_SOUNDS := {
 	"palline_carta": ["crumple", 1.3],
 }
 
+## Mob attack moments ("mob_id:event" from the sketch loop) -> [sound, pitch]. Unlisted events pop.
+const MOB_SOUNDS := {
+	"goblin_judges:shoot": ["pop", 0.8], "floating_gavel:slam": ["thud", 1.0],
+	"paper_hole:tear_open": ["tear", 0.6], "appeal_ghost:throw": ["swish", 1.2],
+	"pencil_knight:charge": ["scribble", 0.8], "foot_monster:stomp": ["thud", 0.6],
+	"spinning_globe:fling": ["swish", 0.9], "tombstone:slam": ["thud", 0.7],
+	"revisionist:erase": ["scribble", 1.4], "emperor_bust:summon": ["pop", 0.6],
+	"ember_imp:shoot": ["whoosh", 1.5], "frost_imp:shoot": ["ding", 2.0],
+}
+const MOB_SILENT_EVENTS := ["stop"]   # pencil knight's charge end: the charge sound is enough
+
 ## Gives sounds to game objects as they appear, through their own signals.
 func _hook(node: Node) -> void:
 	var script := node.get_script() as Script
 	if script == null:
 		return
+	if node.has_signal("acted"):   # every Mob
+		node.acted.connect(_on_mob_acted.bind(node))
+		node.hurt.connect(func(_a): play("hit", 1.6))
+		node.defeated.connect(func(_m): play("crumple"))
+		return
 	match script.get_global_name():
+		"MiniBust":
+			node.smashed.connect(func(): play("pop", 1.4))
+		"SpeechBubble":   # mobs, NPCs and Mudino talking
+			node.spoke.connect(func(_l): play("blip"))
+		"Dungeon":
+			node.room_locked.connect(func(_r): play("thud", 0.7))
+			node.room_cleared.connect(func(_r): play("chime"))
+			node.fighter_respawned.connect(func(): play("chime", 0.6))
+		"FloorView":
+			node.stairs_entered.connect(func(_s): play("flip", 0.7))
 		"Fighter":
 			node.snipped.connect(_on_snipped)
 			node.dashed.connect(func(_d): play("whoosh"))
@@ -79,6 +105,12 @@ func _hook(node: Node) -> void:
 			play("whoosh", 1.3)
 		"VerdictStamp":
 			play("thud", 0.8)
+
+func _on_mob_acted(event_name: String, mob: Node) -> void:
+	if event_name in MOB_SILENT_EVENTS:
+		return
+	var s: Array = MOB_SOUNDS.get("%s:%s" % [mob.mob_id, event_name], ["pop", 1.0])
+	play(s[0], s[1])
 
 func _on_snipped(step: int, hits: int) -> void:
 	if step >= 3:

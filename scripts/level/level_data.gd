@@ -6,6 +6,7 @@ class_name LevelData
 ## Obstacle kinds (drawn by FloorView): desk, bench, shelf, cabinet, column, pit, table, pedestal, tomb.
 ## Room "mobs": [mob id, tile]. Walking into a room with mobs locks its doorways until they are all beaten.
 ## Room "unlock_when_cleared": [floor indexes]: doorways stay locked until every mob room on them is cleared.
+## Floor "windows": wall segments in tile lines (Rect2i with width 0 = on a vertical wall, height 0 = horizontal), drawing only.
 
 const TILE := 48
 
@@ -126,6 +127,8 @@ const FLOORS := [
 		"corridors": [Rect2i(4, 16, 50, 4), Rect2i(8, 15, 4, 1), Rect2i(39, 15, 4, 1),
 			Rect2i(20, 20, 4, 1), Rect2i(31, 20, 4, 1)],
 		"stairs": [{"rect": Rect2i(52, 16, 2, 4), "dir": "down", "to": 1, "arrive": Vector2i(50, 18)}],
-		"npcs": [["bidello", Vector2i(28, 18), 6, 48]],   # sweeps the corridor back and forth (tiles x 6..48)
+		"npcs": [["bidello", Vector2i(28, 18), 6, 48],   # sweeps the corridor back and forth (tiles x 6..48)
+			["proud_mom", Vector2i(50, 33)]],              # Statue Gallery, bottom-right corner, facing the window
+		"windows": [Rect2i(52, 30, 0, 3)],                 # east wall of the Statue Gallery, tiles y 30..32
 	},
 ]

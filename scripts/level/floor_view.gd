@@ -81,6 +81,8 @@ func build(floor_data: Dictionary, cleared := {}) -> void:
 			b.min_x = tile_center(Vector2i(n[2], n[1].y)).x
 			b.max_x = tile_center(Vector2i(n[3], n[1].y)).x
 			npc = b
+		elif n[0] == "proud_mom":
+			npc = ProudMom.new()
 		else:
 			npc = HeadsetChick.new()
 		npc.position = tile_center(n[1])
@@ -290,6 +292,8 @@ func _draw() -> void:
 		y += 32.0
 	_draw_void_hatching()
 	_draw_walls()
+	for w in data.get("windows", []):
+		_draw_window(w)
 	for s in data.stairs:
 		_draw_stairs(s)
 	for r in data.rooms:
@@ -327,6 +331,30 @@ func _draw_walls() -> void:
 				var out: Vector2 = Vector2(e[0]) * 4.0
 				_ink_line(e[1], e[2], INK, 3.0)
 				_ink_line(e[1] + out, e[2] + out, INK_SOFT, 1.5)
+
+## A window set in a wall line: pale glass with a cross frame and a sill on the room side.
+func _draw_window(w: Rect2i) -> void:
+	var vertical := w.size.x == 0
+	var a := Vector2(w.position) * T
+	var b := Vector2(w.end) * T
+	var r := Rect2(a - Vector2(7, 0), Vector2(14, b.y - a.y)) if vertical else Rect2(a - Vector2(0, 7), Vector2(b.x - a.x, 14))
+	draw_rect(r, Color(0.86, 0.93, 0.98))
+	_ink_rect(r, INK, 2.5)
+	var mid := r.get_center()
+	if vertical:
+		_ink_line(Vector2(mid.x, r.position.y), Vector2(mid.x, r.end.y), INK, 1.5)
+		for k in range(1, w.size.y):
+			_ink_line(Vector2(r.position.x, a.y + k * T), Vector2(r.end.x, a.y + k * T), INK, 1.5)
+		var room_left := floor_tiles.has(w.position - Vector2i(1, 0))
+		var sill_x := r.position.x - 4.0 if room_left else r.end.x + 4.0
+		_ink_line(Vector2(sill_x, r.position.y - 4), Vector2(sill_x, r.end.y + 4), INK, 2.0)
+	else:
+		_ink_line(Vector2(r.position.x, mid.y), Vector2(r.end.x, mid.y), INK, 1.5)
+		for k in range(1, w.size.x):
+			_ink_line(Vector2(a.x + k * T, r.position.y), Vector2(a.x + k * T, r.end.y), INK, 1.5)
+		_ink_line(Vector2(r.position.x - 4, r.end.y + 4), Vector2(r.end.x + 4, r.end.y + 4), INK, 2.0)
+	# light streaks on the glass
+	_ink_line(r.position + Vector2(3, 10), r.position + Vector2(10, 3), Color(1, 1, 1, 0.9), 2.0)
 
 func _draw_stairs(s: Dictionary) -> void:
 	var r := px(s.rect)

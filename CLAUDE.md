@@ -125,10 +125,13 @@
   (bottom right) for 10% of `Game.MAX_MANA` (`Deck.draw_cost()`, `PLACEHOLDER_DRAW_COST_FRACTION`, now 2). Hand max 5
   (`Deck.MAX_HAND`; Greed and Appello stop there too). Start hand still 4. 512 tests pass. Not committed; waiting for
   the author's playtest.
-- NPC Proud Mom ("proud" is only a name, not her behaviour): sketch only (`sketches/16-proud-mom.svg`). Seen from
-  behind and a little to the side, looking out of a window (up-right), face never visible; idle loop: slow breath,
-  small sigh, head leans, hair strand and handbag sway. Will stand in a corner at the back of a classroom; the author
-  will give her dialogue. Not baked, not in the game yet.
+- NPC Proud Mom ("proud" is only a name, not her behaviour; `scripts/npc/proud_mom.gd`, sketch 19, npc bake):
+  seen from behind and a little to the side, face never visible; idle loop: slow breath, sigh, head lean, hair strand
+  and handbag sway. History floor, Statue Gallery, bottom-right corner (tile 50,33), facing a window drawn on the east
+  wall (floor `"windows"` in `level_data.gd`, `FloorView._draw_window()`). Solid. Interact -> "Mia figlia non c'è più.",
+  again -> "A me non è mai importato dei voti.", again -> "Volevo solo che fosse felice.", again -> closes (same
+  rules as the Bidello). `--floor=2 --showcase-mom` for a screenshot. 544 tests pass. Committed as `N2` on `m8-hammer`
+  (2026-10-31, not merged into main); waiting for the author's playtest.
 - NPC Bidello (`scripts/npc/bidello.gd`, sketch 16 A, baked with the npc bake): History floor corridor, walks
   tiles x 6..48 and back sweeping (solid like the chick: all NPCs solid for now; waits if the fighter is in his way;
   mirrored going left). Interact -> "ho lasciato la scuola in seconda media,", interact again -> "ma sono sempre stato

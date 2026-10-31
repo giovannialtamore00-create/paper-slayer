@@ -13,6 +13,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _test_setup()
+	_test_sound_system()
 	await _test_fighter_moves()
 	await _test_hero_art()
 	await _test_fighter_api()
@@ -86,6 +87,53 @@ func _test_setup() -> void:
 	var master := AudioServer.get_bus_index("Master")
 	_check(AudioServer.is_bus_mute(master), "sound muted by default")
 	_check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(master)), 0.3), "volume 30%")
+
+func _test_sound_system() -> void:
+	print("sound system")
+	var sfx = root.get_node_or_null("Sfx")
+	_check(sfx != null, "Sfx autoload present")
+	if sfx == null:
+		return
+	for a in ["sound_mute", "sound_down", "sound_up", "sound_board"]:
+		_check(InputMap.has_action(a), "action " + a)
+	# Nothing can bypass the mute: one bus only, every player on it.
+	_check(AudioServer.bus_count == 1, "only the Master bus exists")
+	var all_master := true
+	var players := 0
+	for p in sfx.find_children("*", "AudioStreamPlayer", true, false):
+		players += 1
+		all_master = all_master and p.bus == "Master"
+	_check(players > 0 and all_master, "every sound player uses the Master bus (%d)" % players)
+	_check(sfx.is_muted() and is_equal_approx(sfx.volume(), 0.3), "still muted at 30% after Sfx starts")
+	# Sounds made in code
+	_check(sfx.sounds.size() >= 14, "%d sounds made in code" % sfx.sounds.size())
+	var all_ok := true
+	for n in sfx.sounds:
+		var w: AudioStreamWAV = sfx.sounds[n]
+		var secs: float = w.get_length()
+		if w.data.size() == 0 or secs <= 0.0 or secs > 1.0:
+			all_ok = false
+			print("    bad sound ", n, " ", secs)
+	_check(all_ok, "every sound has data and lasts under 1 s")
+	sfx.played.clear()
+	sfx.play("snip")
+	sfx.play("no_such_sound")
+	_check(sfx.played == ["snip"], "play records known sounds, ignores unknown ones")
+	# Mute key and volume dial
+	sfx.toggle_mute()
+	_check(not sfx.is_muted(), "M unmutes")
+	sfx.toggle_mute()
+	_check(sfx.is_muted(), "M mutes again")
+	for i in 20:
+		sfx.volume_down()
+	_check(is_equal_approx(sfx.volume(), 0.001), "volume goes down to 0.1%, not lower")
+	for i in 20:
+		sfx.volume_up()
+	_check(is_equal_approx(sfx.volume(), 1.0), "volume goes up to 100%")
+	sfx.set_volume(0.3)
+	_check(sfx.is_muted() and is_equal_approx(sfx.volume(), 0.3), "test leaves sound muted at 30%")
+	sfx.play_next_on_board()
+	_check(sfx.board_name == "snip", "F9 sound board starts at the first sound")
 
 func _test_fighter_moves() -> void:
 	print("fighter movement")

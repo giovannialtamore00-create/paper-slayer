@@ -138,5 +138,10 @@
   una persona molto curiosa.", again -> closes (each line 5 s if untouched; stands still while talking;
   `SpeechBubble.say()` gained an optional time and multi-line text). `--floor=2 --showcase-bidello` for a screenshot. 530 tests pass.
   Not committed; waiting for the author's playtest.
+- Sound plan (author OK, sounds made in code, no files): S1 sound system, S2 fighter + cards, S3 mobs + NPCs + rooms.
+  S1 done (branch `sfx`, from `m8-hammer`): autoload `Sfx` (`scripts/core/sfx.gd`) builds 14 sounds in code at start
+  (snip, swish, whoosh, thud, hit, pop, blip, flip, crumple, tear, scribble, ding, chime, buzz), `Sfx.play(name)`,
+  all on the Master bus (only bus; still muted at 30% at start). Keys: M on/off, - / = volume (0.1% .. 100%), F9 sound
+  board. Dial drawn top right. Nothing in the game calls `Sfx.play` yet (S2/S3). 561 tests pass. Waiting for the author's playtest.
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: boss, bubble language, empty deck.

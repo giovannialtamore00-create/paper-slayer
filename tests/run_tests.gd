@@ -46,6 +46,7 @@ func _run() -> void:
 	await _test_author_cards()
 	await _test_stagista()
 	await _test_ruggito()
+	await _test_incoraggiamento()
 	await _test_rotolata_roll()
 	await _test_law_cards()
 	await _test_law_enemy_cards()
@@ -458,7 +459,7 @@ func _test_deck_basics() -> void:
 	var deck = _main.deck
 	_check(deck.hand.size() == 4, "4 cards drawn at start")
 	var total: int = CardLibrary.ids().size() * deck.PLACEHOLDER_COPIES_PER_CARD
-	_check(CardLibrary.ids().size() == 30 and deck.draw_pile.size() == total - 4, "%d left in deck (%d total, 30 cards x2)" % [total - 4, total])
+	_check(CardLibrary.ids().size() == 31 and deck.draw_pile.size() == total - 4, "%d left in deck (%d total, 31 cards x2)" % [total - 4, total])
 	var c := await _cards(["greed", "fast_boost", "rage", "rage"])
 	var r = c.deck.play(2, {"fighter": c.f})
 	_check(r == 0 and c.game.mana == c.game.MAX_MANA - 3, "play Rage: pays 3 mana")
@@ -1262,6 +1263,57 @@ func _test_ruggito() -> void:
 	c.deck.hand.assign(["ruggito"])
 	c.deck.hand_state.clear()
 	_check(c.deck.play(0, {"fighter": f}) == 2, "the follower died: power gone, Ruggito needs a new follower")
+
+## F3: Incoraggiamento, a power for literate followers: cheers each fighter kill, +1 confidence.
+func _test_incoraggiamento() -> void:
+	print("Incoraggiamento (literate follower power) + confidence")
+	_check(ResourceLoader.exists("res://assets/cards/incoraggiamento.png"), "Incoraggiamento card art exists")
+	var c := await _cards(["incoraggiamento", "mudino", "incoraggiamento"])
+	var f: Fighter = c.f
+	var game = c.game
+	_check(game.confidence == 0, "confidence starts at 0")
+	_check(c.deck.play(0, {"fighter": f}) == 2, "no follower: refused")
+	c.deck.play(1, {"fighter": f})
+	_check(c.deck.play(0, {"fighter": f}) == 2 and c.deck.hand.size() == 2, "Mudino is not literate: refused, stays in hand")
+	Follower.of(f).take_damage(Follower.PLACEHOLDER_HEALTH)
+	await _frames(1)
+	CardLibrary.apply("stagista", {"fighter": f})
+	var s = Follower.of(f)
+	_check(c.deck.play(0, {"fighter": f}) == 0 and "incoraggiamento" in s.powers, "plays on the Stagista")
+	_check(Follower.ENCOURAGEMENT_WORDS.all(func(w): return w in s.lines), "her lines now include %s" % [Follower.ENCOURAGEMENT_WORDS])
+	_check(Follower.GIFT_WORDS.all(func(w): return w not in s.lines), "gift mode words stay off")
+	_check(c.deck.play(0, {"fighter": f}) == 2, "a second Incoraggiamento is refused")
+	# A snip kill: she cheers, +1 confidence.
+	f.facing = Vector2.RIGHT
+	var mob: Mob = FloorView.make_mob("goblin_judges")
+	mob.position = f.global_position + Vector2(40, 0)
+	_main.add_child(mob)
+	await _frames(1)
+	mob.activate(f)
+	mob.health = 1
+	f.attack()
+	await _frames(2)
+	_check(not is_instance_valid(mob) or mob.is_queued_for_deletion(), "the fighter's snip kills the enemy")
+	_check(game.confidence == 1, "a fighter kill gives +1 confidence (%d)" % game.confidence)
+	_check(s.bubble.is_showing() and s.bubble.text in Follower.ENCOURAGEMENT_WORDS, "she cheers \"%s\"" % s.bubble.text)
+	# Card kills don't count (DESIGN "Killer"): Sentenza and Pioggia graffette.
+	var m2: Mob = FloorView.make_mob("goblin_judges")
+	m2.position = f.global_position + Vector2(200, 0)
+	_main.add_child(m2)
+	await _frames(1)
+	m2.activate(f)
+	m2.execute()
+	await _frames(1)
+	var m3: Mob = FloorView.make_mob("goblin_judges")
+	m3.position = f.global_position + Vector2(200, 60)
+	_main.add_child(m3)
+	await _frames(1)
+	m3.activate(f)
+	m3.health = 1
+	_check(PaperClipRain.drop_on_screen(f) >= 1, "paper clips fall")
+	await _frames(40)
+	_check(not is_instance_valid(m3), "the clip kills the enemy")
+	_check(game.confidence == 1, "Sentenza and Pioggia graffette kills give no confidence (%d)" % game.confidence)
 
 func _test_author_cards() -> void:
 	print("author's cards: Mudino, Devastazione, Rilassamento, Pioggia graffette")

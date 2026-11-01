@@ -219,5 +219,13 @@
   `Follower.PLACEHOLDER_ROAR_RADIUS` 220 px is scared 2 s (`Mob.scare()` / `MiniBust.scare()`: walks away, no attack
   events, no bubbles, Paper Hole doesn't pull; yellow tint; bosses ignore it). Lost when the follower dies. Deck 30 x2.
   707 tests pass (+ the flaky boss check). Waiting for the author's playtest.
-- Next: F3 Incoraggiamento. Stress still needs design. Principio / Ingiustizia still ⚠.
+  F3 done: Incoraggiamento (cost 2, `CardLibrary.LITERATE_POWER_IDS`: refused on Mudino "Not literate"): adds
+  "grande" / "forte" / "sublime" / "potente" to her lines (`Follower.ENCOURAGEMENT_WORDS`; gift words "peso",
+  "gusoso" stored in `GIFT_WORDS`, unused until gift mode exists); on each fighter kill she says one and
+  `Game.add_confidence(1)`. Shared APIs gained (on purpose): `Game.confidence`, `confidence_changed`,
+  `add_confidence()` (reset() zeroes it); `Fighter.killed(enemy)`, emitted by `Mob._on_zero_health` unless a card
+  did it alone (Sentenza `executed`, Pioggia graffette sets `Mob.card_kill`). Mini-busts don't count as kills.
+  Confidence drawn as "Confidence N" over the mana line. Deck 31 x2. 723 tests pass. Waiting for the author's playtest.
+- Next: author playtest of F1-F3. Stress still needs design. Principio / Ingiustizia still ⚠.
+  Open: nothing hits followers yet; `sfx` branch not merged (its F9 sound board clashes with main's F9 boss key).
   Open questions: bubble language, empty deck.

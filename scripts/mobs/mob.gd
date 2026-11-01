@@ -31,6 +31,7 @@ var loop_t := 0.0
 var frozen_left := 0.0                   # s (Ordine, Campanella)
 var strike_left := 0.0                   # s (Sciopero)
 var scare_left := 0.0                    # s (Ruggito)
+var card_kill := false                   # set while a card's own effect hits it (Pioggia graffette)
 var executed := false                    # killed by Sentenza
 var is_boss := false                     # bosses: Sentenza can't target them
 
@@ -184,6 +185,8 @@ func take_damage(amount: int) -> void:
 
 func _on_zero_health() -> void:
 	defeated.emit(self)
+	if target and is_instance_valid(target) and not executed and not card_kill:
+		target.killed.emit(self)                 # DESIGN "Killer": the fighter, unless a card did it alone
 	queue_free()
 
 ## Point of the mob's art relative to its anchor (sketch px at bake scale), mirrored like the art.

@@ -38,7 +38,11 @@ func _physics_process(delta: float) -> void:
 	if not landed and t >= FALL_TIME:
 		landed = true
 		if is_instance_valid(target):
+			if "card_kill" in target:
+				target.card_kill = true          # a card's own effect: not the fighter's kill (DESIGN "Killer")
 			target.take_damage(PLACEHOLDER_DAMAGE)
+			if is_instance_valid(target) and "card_kill" in target:
+				target.card_kill = false
 	if t >= FALL_TIME + STAY_TIME:
 		queue_free()
 	queue_redraw()

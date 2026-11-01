@@ -40,6 +40,7 @@ func _ready() -> void:
 			_show_follower_cards()
 			CardLibrary.apply.call_deferred("stagista", {"fighter": fighter})
 			CardLibrary.apply.call_deferred("ruggito", {"fighter": fighter})
+			CardLibrary.apply.call_deferred("incoraggiamento", {"fighter": fighter})
 		elif arg == "--boss":                        # screenshot: the boss fight, after his first spell
 			go_to_boss.call_deferred()
 			_shot_frames = 200

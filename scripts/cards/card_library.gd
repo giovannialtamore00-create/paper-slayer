@@ -98,13 +98,16 @@ const HAMMER_CARDS := {
 ## Powers are played on the follower and last as long as it lives.
 const PLACEHOLDER_COST_STAGISTA := 4
 const PLACEHOLDER_COST_RUGGITO := 3
+const PLACEHOLDER_COST_INCORAGGIAMENTO := 2
 
 const FOLLOWER_CARDS := {
 	"stagista": {"name": "Stagista", "cost": PLACEHOLDER_COST_STAGISTA, "text": "Follower: an intern who follows the fighter", "text_color": INK, "target": "none"},
 	"ruggito": {"name": "Ruggito", "cost": PLACEHOLDER_COST_RUGGITO, "text": "Follower power: roars every 10 s, scares enemies", "text_color": INK, "target": "none"},
+	"incoraggiamento": {"name": "Incoraggiamento", "cost": PLACEHOLDER_COST_INCORAGGIAMENTO, "text": "Literate follower cheers kills: +1 confidence", "text_color": INK, "target": "none"},
 }
 const FOLLOWER_CARD_IDS := ["mudino", "stagista"]                            # cards that bring a follower
-const POWER_CARD_IDS := ["ruggito"]                                          # cards played on the follower
+const POWER_CARD_IDS := ["ruggito", "incoraggiamento"]                       # cards played on the follower
+const LITERATE_POWER_IDS := ["incoraggiamento"]                             # only for literate followers (Stagista)
 
 static func _new_follower(id: String) -> Follower:
 	return Mudino.new() if id == "mudino" else Stagista.new()
@@ -177,6 +180,8 @@ static func _slot_refusal(id: String, f: Fighter) -> String:
 			return "Needs a follower"
 		if id in follower.powers:
 			return "Already has it"
+		if id in LITERATE_POWER_IDS and not follower.literate:
+			return "Not literate"
 	if WEAPON_OF.has(id):
 		if WEAPON_OF[id] in f.weapons:
 			return "Already equipped"
@@ -253,7 +258,7 @@ static func apply(id: String, ctx: Dictionary) -> void:
 				f.add_child(p)
 		"anatrasportele":
 			f.teleport_to(ctx.target)
-		"ruggito":
+		"ruggito", "incoraggiamento":
 			Follower.of(f).add_power(id)
 		"mudino", "stagista":
 			var pet := _new_follower(id)

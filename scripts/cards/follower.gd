@@ -13,6 +13,11 @@ const PLACEHOLDER_ROAR_EVERY := 10.0
 const PLACEHOLDER_ROAR_RADIUS := 220.0    # px around the follower
 const PLACEHOLDER_SCARE_TIME := 2.0       # s enemies walk away and don't attack
 const PLACEHOLDER_ROAR_LINE := "ROAR!"
+## Incoraggiamento (power, literate followers only): these join its lines; on each fighter kill it says one
+## and the team gains confidence.
+const ENCOURAGEMENT_WORDS := ["grande", "forte", "sublime", "potente"]
+const GIFT_WORDS := ["peso", "gusoso"]    # gift mode only (DESIGN); gift mode does not exist yet, so unused
+const PLACEHOLDER_CONFIDENCE_PER_KILL := 1
 const PLACEHOLDER_FOLLOW_GAP := 46.0      # px it stays behind the fighter
 const PLACEHOLDER_SPEED := 300.0
 const PLACEHOLDER_TALK_MIN := 15.0        # s between lines (random in this range), DESIGN: 15-60 s
@@ -80,6 +85,14 @@ func add_power(id: String) -> void:
 	powers.append(id)
 	if id == "ruggito":
 		roar()
+	elif id == "incoraggiamento":
+		lines.append_array(ENCOURAGEMENT_WORDS)
+		fighter.killed.connect(_on_fighter_kill)
+
+## Incoraggiamento: cheers the kill with one of its words, +1 confidence.
+func _on_fighter_kill(_enemy: Node) -> void:
+	bubble.say(ENCOURAGEMENT_WORDS[rng.randi() % ENCOURAGEMENT_WORDS.size()])
+	get_node("/root/Game").add_confidence(PLACEHOLDER_CONFIDENCE_PER_KILL)   # by node: tests compile this before Game exists
 
 ## Ruggito: bubble, ring, and every enemy within the radius is scared. Returns how many.
 func roar() -> int:

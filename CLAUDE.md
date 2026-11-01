@@ -13,7 +13,7 @@
 - Godot: `C:/Users/giova/Downloads/Godot_v4.6.3-stable_win64.exe/Godot_v4.6.3-stable_win64_console.exe` (= `$G`)
 - Tests (headless, fast, no sound): `$G --headless --path . --fixed-fps 60 -s res://tests/run_tests.gd`
 - First run in a new folder/worktree: `$G --headless --path . --editor --quit` (builds the class cache)
-- Screenshot: `$G --path . --windowed --resolution 1280x720 -- --shot=<abs path>.png` (level debug: `--floor=N --zoom=0.45`)
+- Screenshot: `$G --path . --windowed --resolution 1280x720 res://scenes/level_1.tscn -- --shot=<abs path>.png` (level debug: `--floor=N --zoom=0.45`; without the scene path it opens the menu and never quits)
 - Web build: `$G --headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` (card branch: port 5321, level-1 branch: 5323, online branch: 5325)
 
 ## Rules
@@ -204,5 +204,15 @@
   Online now syncs M8's controls: `Net.BUTTONS` = 3 attack slots, dash, 4 ability buttons, interact (bits 16+ = held,
   `FighterInput.held()` for charging); buying a card, taking a loot reward and debug F6-F9 are commands; rejoin keeps
   weapons, passive, quake and loot picks left. 679 tests pass (boss "comes back where the clone was" check is flaky: failed 1 of 3 runs).
-- Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
+- Follower plan (author OK, branch `followers`, folder `Papers Slayers-followers`, web: launch.json `followers-web`
+  port 5331): F1 follower system + Stagista (PAUSE), F2 Ruggito, F3 Incoraggiamento + confidence.
+  F1 done: `Follower` base (`scripts/cards/follower.gd`): one follower at a time (Mudino counts; a second follower card
+  is refused, stays in hand), follows the fighter, random line every 15-60 s, `PLACEHOLDER_HEALTH` 5 + `take_damage()`
+  (nothing hits followers yet), `powers`, `literate`, `Follower.of(fighter)`. Mudino now extends it (keeps its 3-7 s
+  talk; max 3 pets is gone). Stagista (`stagista.gd`, literate, lines "ok" / "posso andare in bagno" / "non ho
+  capito"): sketch `sketches/20-stagista.svg`, `bash tools/bake_stagista.sh` then crop -> `assets/mobs/stagista/idle|walk`.
+  Card `CardLibrary.FOLLOWER_CARDS` (cost 4), art from the existing icon in `sketches/cards.html`, exported with
+  launch.json `card-export` (`tools/card_export_server.mjs`, port 5330: `exportCards('/save', ['id'])`).
+  F10 / `--showcase-followers` = follower cards in hand. Deck 29 x2. 695 tests pass (+ the flaky boss check). Waiting for the author's playtest.
+- Next: F2 Ruggito, F3 Incoraggiamento. Stress still needs design. Principio / Ingiustizia still ⚠.
   Open questions: bubble language, empty deck.

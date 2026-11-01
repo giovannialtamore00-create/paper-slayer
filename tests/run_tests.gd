@@ -44,6 +44,7 @@ func _run() -> void:
 	await _test_death_respawn()
 	_test_card_art()
 	await _test_author_cards()
+	await _test_stagista()
 	await _test_rotolata_roll()
 	await _test_law_cards()
 	await _test_law_enemy_cards()
@@ -456,7 +457,7 @@ func _test_deck_basics() -> void:
 	var deck = _main.deck
 	_check(deck.hand.size() == 4, "4 cards drawn at start")
 	var total: int = CardLibrary.ids().size() * deck.PLACEHOLDER_COPIES_PER_CARD
-	_check(CardLibrary.ids().size() == 28 and deck.draw_pile.size() == total - 4, "%d left in deck (%d total, 28 cards x2)" % [total - 4, total])
+	_check(CardLibrary.ids().size() == 29 and deck.draw_pile.size() == total - 4, "%d left in deck (%d total, 29 cards x2)" % [total - 4, total])
 	var c := await _cards(["greed", "fast_boost", "rage", "rage"])
 	var r = c.deck.play(2, {"fighter": c.f})
 	_check(r == 0 and c.game.mana == c.game.MAX_MANA - 3, "play Rage: pays 3 mana")
@@ -1178,10 +1179,47 @@ func _fake_enemy(at: Vector2) -> Node2D:
 	_main.add_child(e)
 	return e
 
+## F1: the Stagista follower card (one follower at a time, Mudino counts).
+func _test_stagista() -> void:
+	print("Stagista (follower)")
+	_check("stagista" in CardLibrary.ids(), "Stagista is in the deck list")
+	_check(ResourceLoader.exists("res://assets/cards/stagista.png"), "Stagista card art exists")
+	var c := await _cards(["stagista", "mudino", "stagista"])
+	var f: Fighter = c.f
+	var game = c.game
+	var before: int = game.mana
+	_check(c.deck.play(0, {"fighter": f}) == 0, "Stagista card plays")
+	_check(game.mana == before - CardLibrary.PLACEHOLDER_COST_STAGISTA, "costs %d mana" % CardLibrary.PLACEHOLDER_COST_STAGISTA)
+	var s = Follower.of(f)
+	_check(s is Stagista and s.literate, "a literate Stagista joins the fighter")
+	await _frames(2)
+	_check(s.sprite.texture != null and s.sprite.texture.get_width() > 20, "she is drawn with her baked frames")
+	_check(s.health == Follower.PLACEHOLDER_HEALTH, "she has %d health" % s.health)
+	f.teleport_to(f.global_position + Vector2(250, 0))
+	await _frames(10)
+	_check(s.moving and s.sprite.texture in s._sets.walk.frames, "walking: walk frames")
+	await _frames(90)
+	_check(s.global_position.distance_to(f.global_position) < 80.0, "she follows the fighter (%.0f px)" % s.global_position.distance_to(f.global_position))
+	_check(not s.moving and s.sprite.texture in s._sets.idle.frames, "standing: idle frames")
+	_check(s.talk_min == 15.0 and s.talk_max == 60.0, "talks every 15-60 s")
+	var said := {}
+	for i in 30:
+		s.talk_left = 0.01
+		await _frames(1)
+		said[s.bubble.text] = true
+	_check(said.keys().all(func(t): return t in Stagista.LINES) and said.size() == 3, "she says only her 3 lines %s" % [said.keys()])
+	var mana: int = game.mana
+	_check(c.deck.play(0, {"fighter": f}) == 2 and c.deck.hand.size() == 2 and game.mana == mana, "Mudino refused while she follows, no mana spent")
+	_check(c.deck.play(1, {"fighter": f}) == 2, "a second Stagista is refused")
+	s.take_damage(Follower.PLACEHOLDER_HEALTH)
+	await _frames(1)
+	_check(Follower.of(f) == null, "at 0 health she dies")
+	_check(c.deck.play(0, {"fighter": f}) == 0 and Follower.of(f) is Mudino, "with no follower, Mudino can come")
+
 func _test_author_cards() -> void:
 	print("author's cards: Mudino, Devastazione, Rilassamento, Pioggia graffette")
 	_check(CardLibrary.new_ids().all(func(id): return id in CardLibrary.ids()), "the 5 author's cards are in the deck list")
-	# Mudino: a pet follows the fighter and says its lines; at most 3 pets.
+	# Mudino: a pet follows the fighter and says its lines; it is a follower (one at a time).
 	var c := await _cards(["mudino"])
 	var f: Fighter = c.f
 	c.deck.play(0, {"fighter": f})
@@ -1193,9 +1231,9 @@ func _test_author_cards() -> void:
 	pets[0].talk_left = 0.01
 	await _frames(2)
 	_check(pets[0].bubble.is_showing() and pets[0].bubble.text in Mudino.LINES, "the pet says \"%s\"" % pets[0].bubble.text)
-	for i in 4:
-		CardLibrary.apply("mudino", {"fighter": f})
-	_check(_main.get_children().filter(func(n): return n is Mudino).size() == CardLibrary.PLACEHOLDER_MAX_PETS, "at most %d pets" % CardLibrary.PLACEHOLDER_MAX_PETS)
+	c.deck.hand.assign(["mudino"])
+	c.deck.hand_state.clear()
+	_check(c.deck.play(0, {"fighter": f}) == 2 and c.deck.hand == ["mudino"], "a second Mudino is refused (one follower), stays in hand")
 	# Devastazione: for 15 s hits reach twice as far (pierce through to enemies behind).
 	c = await _cards(["devastazione"])
 	f = c.f

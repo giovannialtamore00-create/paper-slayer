@@ -33,7 +33,7 @@ func shoot() -> bool:
 
 func _draw() -> void:
 	# Cooldown ring above the fighter: full = ready.
-	var c := Vector2(0, -Fighter.RADIUS - 14)
+	var c := Vector2(0, -Fighter.HERO_PIVOT * 2.0 - 14.0)   # above her cap (the hero art is ~60 px tall)
 	var ready := cooldown_left == 0.0
 	draw_circle(c, 7, Color(0.3, 0.12, 0.42) if ready else Color(0.3, 0.12, 0.42, 0.25))
 	if not ready:

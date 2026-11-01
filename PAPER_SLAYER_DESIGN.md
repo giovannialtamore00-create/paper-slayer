@@ -1,4 +1,4 @@
-# PAPER SLAYER: DESIGN
+# PAPER SLASHERS: DESIGN
 
 Status: v0.1. Only author-stated facts below. Anything inferred lives in PAPER_SLAYER_OPEN_QUESTIONS.md (⚠).
 

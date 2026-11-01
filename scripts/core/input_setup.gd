@@ -81,8 +81,9 @@ func build() -> void:
 	_axis("cards_cursor_down", CARDS_PAD, JOY_AXIS_LEFT_Y, 1.0)
 
 	# Shared
-	_button("restart", -1, JOY_BUTTON_START)
-	_key("restart", KEY_R)
+	_key("restart", KEY_R)                                  # pad: Restart is in the pause menu
+	_button("pause", -1, JOY_BUTTON_START)                  # Start / Options: pause menu
+	_key("pause", KEY_ESCAPE)
 
 func _ensure(action: String) -> void:
 	if not InputMap.has_action(action):

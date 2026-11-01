@@ -5,6 +5,7 @@ class_name TrainingDummy
 
 const INK := Color(0.13, 0.23, 0.55)
 const WOBBLE_TIME := 0.25
+const PLACEHOLDER_HEIGHT := 60.0   # px on the map
 
 var hits := 0
 var damage_taken := 0
@@ -27,18 +28,12 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2(0, 14), sin(_wobble * 60.0) * _wobble * 1.2)
-	draw_line(Vector2(0, 0), Vector2(0, -12), INK, 2.0)                       # post
-	draw_line(Vector2(-10, 0), Vector2(10, 0), INK, 2.0)                      # foot
-	draw_rect(Rect2(-9, -34, 18, 22), Color(1, 1, 1))                          # body
-	draw_rect(Rect2(-9, -34, 18, 22), INK, false, 2.0)
-	draw_line(Vector2(-9, -30), Vector2(-17, -22), INK, 2.0)                  # arms
-	draw_line(Vector2(9, -30), Vector2(17, -22), INK, 2.0)
-	draw_circle(Vector2(0, -42), 8, Color(1, 1, 1))                            # head
-	draw_arc(Vector2(0, -42), 8, 0, TAU, 20, INK, 2.0)
-	draw_line(Vector2(-4, -45), Vector2(-1, -42), INK, 1.5)                    # X eyes
-	draw_line(Vector2(-1, -45), Vector2(-4, -42), INK, 1.5)
-	draw_line(Vector2(1, -45), Vector2(4, -42), INK, 1.5)
-	draw_line(Vector2(4, -45), Vector2(1, -42), INK, 1.5)
+	# paper-sack dummy on a post (sketch 22), wobbling from the post's foot when hit
+	var art := BakedSprite.load_set("dummy")
+	var tex: Texture2D = art.frames[0]
+	var s := PLACEHOLDER_HEIGHT / float(tex.get_height())
+	draw_set_transform(Vector2(0, 14), sin(_wobble * 60.0) * _wobble * 1.2, Vector2(s, s))
+	draw_texture(tex, -art.anchor)
 	draw_set_transform(Vector2.ZERO)
 	if damage_taken > 0:
-		draw_string(_font, Vector2(-20, -40), str(damage_taken), HORIZONTAL_ALIGNMENT_CENTER, 40, 14, INK)
+		draw_string(_font, Vector2(-20, -PLACEHOLDER_HEIGHT + 4), str(damage_taken), HORIZONTAL_ALIGNMENT_CENTER, 40, 16, INK)

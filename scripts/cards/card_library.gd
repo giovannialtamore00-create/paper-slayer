@@ -148,7 +148,59 @@ static func refusal(id: String, ctx: Dictionary) -> String:
 		"played":
 			if not ctx.has("pick") or ctx.pick not in ctx.deck.played:
 				return "Pick a played card"
+		"map":
+			var spot := teleport_spot(ctx.fighter, ctx.target)
+			if spot == Vector2.INF:
+				return "Can't teleport there"
+			if teleport_through_lock(ctx.fighter, spot):
+				return "That room is locked"
+			ctx["target"] = spot
 	return _slot_refusal(id, ctx.fighter)
+
+const TELEPORT_SNAP := 56.0   # px: aiming at a wall edge or furniture lands on the nearest free floor this close
+
+## True if the jump would cross a locked doorway: out of a room being fought, or into a locked room
+## (the Great Auditorium before Law and History are cleared).
+static func teleport_through_lock(f: Fighter, spot: Vector2) -> bool:
+	var dungeon := f.get_parent().get_node_or_null("Dungeon")
+	if dungeon == null or dungeon.view == null:
+		return false
+	var view: FloorView = dungeon.view
+	var from := view.room_at(view.to_local(f.global_position))
+	var to := view.room_at(view.to_local(spot))
+	return from != to and (view.is_locked(from) or view.is_locked(to))
+
+## Anatrasportele: where the fighter would land for an aim point, or Vector2.INF if nowhere (outside the map,
+## inside a wall). Free floor = a floor tile of the current map where the fighter's body touches no wall,
+## furniture or NPC. Without a dungeon (card test arena) the point is used as it is.
+static func teleport_spot(f: Fighter, p: Vector2) -> Vector2:
+	var dungeon := f.get_parent().get_node_or_null("Dungeon")
+	if dungeon == null or dungeon.view == null:
+		return p
+	var view: FloorView = dungeon.view
+	var best := Vector2.INF
+	var step := 8.0
+	var r := 0.0
+	while r <= TELEPORT_SNAP and best == Vector2.INF:
+		var n := maxi(1, int(TAU * r / step))
+		for k in n:
+			var q := p + Vector2(r, 0).rotated(TAU * k / n)
+			if _free_floor(f, view, q) and (best == Vector2.INF or q.distance_to(p) < best.distance_to(p)):
+				best = q
+		r += step
+	return best
+
+static func _free_floor(f: Fighter, view: FloorView, p: Vector2) -> bool:
+	var local := view.to_local(p)
+	if not view.floor_tiles.has(FloorView.tile_at(local)):
+		return false
+	var q := PhysicsShapeQueryParameters2D.new()
+	var c := CircleShape2D.new()
+	c.radius = Fighter.RADIUS
+	q.shape = c
+	q.transform = Transform2D(0.0, p)
+	q.collision_mask = Fighter.LAYER_WALLS | Fighter.LAYER_LOW
+	return f.get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 ## Weapon, ability and passive cards need a free slot (and some need the hammer).
 static func _slot_refusal(id: String, f: Fighter) -> String:

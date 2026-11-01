@@ -1148,12 +1148,29 @@ func _test_level_card_teleport() -> void:
 	deck.draw_pile.clear()
 	deck.hand.assign(["anatrasportele"])
 	var f := d.fighter
-	var aim_screen := Vector2(500, 300)
-	var target_world: Vector2 = ui.to_world(aim_screen)
+	var target_world := f.global_position + Vector2(200, -20)      # open corridor floor
+	var aim_screen: Vector2 = ui.to_screen(target_world)
 	_check(target_world.distance_to(aim_screen) > 100.0, "camera has moved the map (screen != world)")
 	ui.activate(0)
 	ui.confirm_aim(aim_screen)
 	_check(f.global_position.distance_to(target_world) < 1.0, "teleport lands where B aimed on screen (%s vs %s)" % [f.global_position, target_world])
+	# no teleporting out of the map, into walls, onto furniture or through a locked door
+	var game = root.get_node("Game")
+	for bad in [Vector2(-400, -400), FloorView.tile_center(Vector2i(3, 3)), FloorView.tile_center(Vector2i(28, 10))]:
+		deck.hand.assign(["anatrasportele"])
+		game.reset()
+		var before := f.global_position
+		ui.activate(0)
+		ui.confirm_aim(ui.to_screen(bad))
+		_check(f.global_position == before and deck.hand == ["anatrasportele"] and game.mana == game.MAX_MANA,
+			"teleport to %s refused (outside the map / void / locked auditorium): card stays, no mana spent" % bad)
+	var wall_edge := Vector2(f.global_position.x, 24 * 48 + 4)           # 4 px inside the corridor's top wall line
+	deck.hand.assign(["anatrasportele"])
+	ui.activate(0)
+	ui.confirm_aim(ui.to_screen(wall_edge))
+	var tile_ok: bool = d.view.walkable.has(FloorView.tile_at(f.global_position))
+	_check(f.global_position.distance_to(wall_edge) < 60.0 and f.global_position.y >= 24 * 48 + Fighter.RADIUS and tile_ok,
+		"aiming at a wall edge lands on free floor next to it (%s)" % f.global_position)
 
 func _test_level_camera_above_cards() -> void:
 	print("level 1: fighter centred above the card hand")
@@ -2138,7 +2155,7 @@ func _test_menu_scene() -> void:
 	_check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/menu.tscn", "game starts on the menu")
 	var m: Node = load("res://scenes/menu.tscn").instantiate()
 	root.add_child(m)
-	_check(m._buttons.size() == 5, "local, host x2, join, cancel buttons")
+	_check(m._buttons.size() == 7, "local, host x2, join, options, quit, cancel buttons")
 	m.queue_free()
 	_check(NetLink.clean_code(" k7q-f ") == "K7QF" and NetLink.random_code().length() == 4, "room codes")
 

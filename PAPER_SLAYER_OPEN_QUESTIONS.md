@@ -1,4 +1,4 @@
-# PAPER SLAYER: OPEN QUESTIONS
+# PAPER SLASHERS: OPEN QUESTIONS
 
 Ranked: structural first. ⚠ = not decided by author, nothing built on it yet.
 

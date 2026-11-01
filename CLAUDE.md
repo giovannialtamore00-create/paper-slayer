@@ -204,5 +204,21 @@
   Online now syncs M8's controls: `Net.BUTTONS` = 3 attack slots, dash, 4 ability buttons, interact (bits 16+ = held,
   `FighterInput.held()` for charging); buying a card, taking a loot reward and debug F6-F9 are commands; rejoin keeps
   weapons, passive, quake and loot picks left. 679 tests pass (boss "comes back where the clone was" check is flaky: failed 1 of 3 runs).
+- Sound plan (author OK, sounds made in code, no files): S1 sound system, S2 fighter + cards, S3 mobs + NPCs + rooms.
+  S1 done (branch `sfx`, from `m8-hammer`): autoload `Sfx` (`scripts/core/sfx.gd`) builds 14 sounds in code at start
+  (snip, swish, whoosh, thud, hit, pop, blip, flip, crumple, tear, scribble, ding, chime, buzz), `Sfx.play(name)`,
+  all on the Master bus (only bus; still muted at 30% at start). Keys: M on/off, - / = volume (0.1% .. 100%), 0 sound
+  board. Dial drawn top right. 561 tests pass. Waiting for the author's playtest.
+  S2 done: fighter + card sounds. `Sfx._hook` gives sounds to objects as they appear (node_added, by class name,
+  through their own signals): Fighter snip / spin / hit-tear / dash / roll / damage / block / fire / ice / death,
+  Hammer slam / throw / catch (new signal `caught`), ThrownHammer landing (new signal `landed`), PaperBallGun shot,
+  QuakeRing, ShadowBall, VerdictStamp. Cards (`card_hand_ui.gd`): played = flip + `Sfx.CARD_SOUNDS[id]` (every card
+  has one), refused = buzz, bought = flip, burned away = crumple. Mana regen is silent. 583 tests pass. Waiting for the author's playtest.
+  S3 done: mob, NPC and room sounds. `Mob` gained signals `hurt`, `acted(event)` (each loop attack event; Paper Hole
+  got event `tear_open` for its sound only); `Sfx.MOB_SOUNDS` maps "mob_id:event" -> sound, hurt = hit, death =
+  crumple. MiniBust `smashed` = pop. `SpeechBubble.spoke` = blip (mobs, NPCs, Mudino). Dungeon: room locks = thud,
+  room cleared = chime, respawn = chime; stairs (`FloorView.stairs_entered`) = page flip. NPCs have no idle sounds.
+  603 tests pass. Waiting for the author's playtest.
+- `sfx` merged into main (2026-11-01). The sound board moved from F9 (now the boss jump) to the 0 key (F11 is browser fullscreen).
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: bubble language, empty deck.

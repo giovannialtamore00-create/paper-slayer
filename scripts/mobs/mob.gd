@@ -6,6 +6,8 @@ class_name Mob
 ## In group "enemies" with take_damage(amount). Solid to walls, not to the fighter.
 
 signal defeated(mob: Mob)
+signal hurt(amount: int)
+signal acted(event_name: String)         # an attack event of the loop fired (sounds hook here)
 
 const LOOP := 4.0                        # s, one sketch loop = one attack cycle
 const INK := Color(0.13, 0.23, 0.55)
@@ -122,6 +124,7 @@ func _physics_process(delta: float) -> void:
 		before = -0.001
 	for e in events:
 		if before < events[e] and loop_t >= events[e] and not is_on_strike():
+			acted.emit(e)
 			_on_event(e)
 	if not is_on_strike() and bubble_at >= 0.0 and before < bubble_at and loop_t >= bubble_at and bubble_text != "":
 		bubble.say(bubble_text)
@@ -160,6 +163,7 @@ func take_damage(amount: int) -> void:
 	if health <= 0 or not can_be_hit():
 		return
 	health = maxi(health - amount, 0)
+	hurt.emit(amount)
 	_flash = PLACEHOLDER_HIT_FLASH
 	_show_frame()
 	if health == 0:

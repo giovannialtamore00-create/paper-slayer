@@ -13,6 +13,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _test_setup()
+	_test_sound_system()
 	await _test_fighter_moves()
 	await _test_hero_art()
 	await _test_fighter_api()
@@ -54,6 +55,8 @@ func _run() -> void:
 	await _test_terremoto()
 	await _test_paper_balls()
 	await _test_hammer_wall()
+	await _test_fighter_card_sounds()
+	await _test_mob_room_sounds()
 	await _test_burning_cards()
 	await _test_frozen_cards()
 	await _test_element_mobs()
@@ -102,6 +105,53 @@ func _test_setup() -> void:
 	var master := AudioServer.get_bus_index("Master")
 	_check(AudioServer.is_bus_mute(master), "sound muted by default")
 	_check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(master)), 0.3), "volume 30%")
+
+func _test_sound_system() -> void:
+	print("sound system")
+	var sfx = root.get_node_or_null("Sfx")
+	_check(sfx != null, "Sfx autoload present")
+	if sfx == null:
+		return
+	for a in ["sound_mute", "sound_down", "sound_up", "sound_board"]:
+		_check(InputMap.has_action(a), "action " + a)
+	# Nothing can bypass the mute: one bus only, every player on it.
+	_check(AudioServer.bus_count == 1, "only the Master bus exists")
+	var all_master := true
+	var players := 0
+	for p in sfx.find_children("*", "AudioStreamPlayer", true, false):
+		players += 1
+		all_master = all_master and p.bus == "Master"
+	_check(players > 0 and all_master, "every sound player uses the Master bus (%d)" % players)
+	_check(sfx.is_muted() and is_equal_approx(sfx.volume(), 0.3), "still muted at 30% after Sfx starts")
+	# Sounds made in code
+	_check(sfx.sounds.size() >= 14, "%d sounds made in code" % sfx.sounds.size())
+	var all_ok := true
+	for n in sfx.sounds:
+		var w: AudioStreamWAV = sfx.sounds[n]
+		var secs: float = w.get_length()
+		if w.data.size() == 0 or secs <= 0.0 or secs > 1.0:
+			all_ok = false
+			print("    bad sound ", n, " ", secs)
+	_check(all_ok, "every sound has data and lasts under 1 s")
+	sfx.played.clear()
+	sfx.play("snip")
+	sfx.play("no_such_sound")
+	_check(sfx.played == ["snip"], "play records known sounds, ignores unknown ones")
+	# Mute key and volume dial
+	sfx.toggle_mute()
+	_check(not sfx.is_muted(), "M unmutes")
+	sfx.toggle_mute()
+	_check(sfx.is_muted(), "M mutes again")
+	for i in 20:
+		sfx.volume_down()
+	_check(is_equal_approx(sfx.volume(), 0.001), "volume goes down to 0.1%, not lower")
+	for i in 20:
+		sfx.volume_up()
+	_check(is_equal_approx(sfx.volume(), 1.0), "volume goes up to 100%")
+	sfx.set_volume(0.3)
+	_check(sfx.is_muted() and is_equal_approx(sfx.volume(), 0.3), "test leaves sound muted at 30%")
+	sfx.play_next_on_board()
+	_check(sfx.board_name == "snip", "F9 sound board starts at the first sound")
 
 func _test_fighter_moves() -> void:
 	print("fighter movement")
@@ -1599,6 +1649,133 @@ func _test_card_art() -> void:
 	for id in CardLibrary.ids():
 		var tex = load("res://assets/cards/%s.png" % id)
 		_check(tex is Texture2D, "card art loads: " + id)
+
+## S2: every fighter and card action makes its sound (checked through Sfx.played; sound stays muted).
+func _test_fighter_card_sounds() -> void:
+	print("fighter + card sounds")
+	var sfx = root.get_node("Sfx")
+	var c := await _cards(["heal", "rage", "shield"])
+	var f: Fighter = c.f
+	var ui = c.ui
+	var deck = c.deck
+	var heard := func(sound: String, what: String) -> void:
+		_check(sound in sfx.played, "%s -> %s" % [what, sound])
+		sfx.played.clear()
+	sfx.played.clear()
+	f.facing = Vector2.RIGHT
+	f.attack()
+	heard.call("snip", "snip")
+	_enemy_at(f.global_position + Vector2(40, 0))
+	await _frames(80)   # combo window + cooldown run out
+	sfx.played.clear()
+	for i in 3:
+		f.attack()
+		await _frames(14)
+	_check("tear" in sfx.played, "snip that hits -> tear")
+	heard.call("swish", "spin cut")
+	await _frames(60)
+	f.dash(Vector2.UP)
+	heard.call("whoosh", "dash")
+	await _frames(30)
+	f.take_damage(1)
+	heard.call("hit", "fighter hit")
+	f.block_hits = 1
+	f.take_damage(1)
+	heard.call("ding", "Obiezione blocks a hit")
+	ui.try_play(deck.hand.find("heal"), {})
+	_check("flip" in sfx.played, "card played -> flip")
+	heard.call("chime", "Heal played")
+	f.take_element_hit(1, "ice")
+	heard.call("ding", "ice hit freezes a card")
+	c.game.mana = 0
+	ui.try_play(0, {})
+	heard.call("buzz", "card refused (no mana)")
+	c.game.reset()
+	ui.buy_draw()
+	heard.call("flip", "card bought")
+	f.take_element_hit(1, "fire")
+	heard.call("crumple", "fire hit")
+	deck.tick(6.0)
+	heard.call("crumple", "card burned away")
+	CardLibrary.apply("rotolata", {"fighter": f})
+	await _frames(2)
+	f.roll(Vector2.RIGHT)
+	heard.call("whoosh", "roll")
+	await _frames(60)
+	# Hammer: slam, throw, landing, catch
+	CardLibrary.apply("martellone", {"fighter": f})
+	CardLibrary.apply("lancio_martello", {"fighter": f})
+	var h: Hammer = f.get_node("Hammer")
+	h.swing()
+	await _frames(40)
+	heard.call("thud", "hammer slam")
+	await _frames(20)
+	h.throw()
+	heard.call("swish", "hammer thrown")
+	await _frames(90)
+	heard.call("thud", "thrown hammer lands")
+	h.catch()
+	heard.call("pop", "hammer back in hand")
+	# Paper balls
+	CardLibrary.apply("palline_carta", {"fighter": f})
+	var gun: PaperBallGun = f.get_node("PaperBallGun")
+	gun.charging = true
+	gun.release()
+	heard.call("pop", "paper ball shot")
+	f.take_damage(1000)
+	heard.call("tear", "fighter dies")
+	_check(sfx.is_muted(), "still muted after all of it")
+	var missing := []
+	for lib in [CardLibrary.CARDS, CardLibrary.NEW_CARDS, CardLibrary.LAW_CARDS, CardLibrary.HAMMER_CARDS]:
+		for id in lib:
+			if not sfx.CARD_SOUNDS.has(id) or not sfx.sounds.has(sfx.CARD_SOUNDS[id][0]):
+				missing.append(id)
+	_check(missing.is_empty(), "every card has its own sound %s" % [missing])
+
+## S3: every mob attack, mob hit / death, bubbles, doors and stairs make their sound.
+func _test_mob_room_sounds() -> void:
+	print("mob + room sounds")
+	var sfx = root.get_node("Sfx")
+	for key in sfx.MOB_SOUNDS:
+		var id: String = key.split(":")[0]
+		var duel := await _mob_duel(id, 3)
+		duel[0].fighter.damage_reduction = 99
+		sfx.played.clear()
+		await _frames(250)   # one 4 s loop
+		var want: String = sfx.MOB_SOUNDS[key][0]
+		_check(want in sfx.played, "%s -> %s" % [key, want])
+	var duel := await _mob_duel("goblin_judges", 5)
+	var d: Dungeon = duel[0]
+	var mob: Mob = duel[1]
+	sfx.played.clear()
+	await _frames(84)
+	_check("blip" in sfx.played, "speech bubble -> blip")
+	sfx.played.clear()
+	mob.take_damage(1)
+	_check("hit" in sfx.played, "mob hurt -> hit")
+	mob.take_damage(1000)
+	_check("crumple" in sfx.played, "mob dies -> crumple")
+	var bust := await _mob_duel("emperor_bust", 3)
+	await _frames(120)
+	var minis: Array = bust[1].alive_minis()
+	sfx.played.clear()
+	if minis.size() > 0:
+		minis[0].take_damage(1)
+	_check(minis.size() > 0 and "pop" in sfx.played, "mini-bust smashed -> pop")
+	d = bust[0]
+	sfx.played.clear()
+	d.room_locked.emit("x")
+	_check("thud" in sfx.played, "room locks -> thud")
+	sfx.played.clear()
+	d.room_cleared.emit("x")
+	_check("chime" in sfx.played, "room cleared -> chime")
+	sfx.played.clear()
+	d.go_to_floor(0, LevelData.FLOORS[0].start)
+	await _frames(2)
+	var stair: Dictionary = LevelData.FLOORS[0].stairs[0]
+	d.view.stairs_entered.emit(stair)
+	_check("flip" in sfx.played, "stairs -> flip (page turn)")
+	_check(sfx.is_muted(), "still muted")
 
 func _test_burning_cards() -> void:
 	print("fire hit: the hand burns")

@@ -50,6 +50,7 @@ func setup(d: Deck, f: Fighter) -> void:
 func _on_card_burned(id: String) -> void:
 	var y := screen_size().y - CARD_SIZE.y - BOTTOM_MARGIN - 10
 	_messages.append({"text": "%s burned!" % CardLibrary.card(id).name, "pos": Vector2(screen_size().x * 0.5 - 70, y), "t": 1.6})
+	Sfx.play("crumple")
 	selected = clampi(selected, 0, maxi(deck.hand.size() - 1, 0))
 
 # ---------- playing ----------
@@ -92,6 +93,7 @@ func confirm_pick(k: int) -> Deck.PlayResult:
 func _refuse(i: int, text: String) -> void:
 	_messages.append({"text": text, "pos": card_rect(i).position + Vector2(0, -10), "t": 1.4})
 	_shake[i] = 0.35
+	Sfx.play("buzz")
 
 ## A loot pile burst: pop-up with the count, then the picks wait at the bottom left.
 func show_loot(rewards: int) -> void:
@@ -132,6 +134,9 @@ func run_draw() -> Deck.DrawResult:
 		Deck.DrawResult.NOT_ENOUGH_MANA: "Not enough mana"}.get(res, "")
 	if why != "":
 		_messages.append({"text": why, "pos": deck_rect().position + Vector2(-20, -10), "t": 1.4})
+		Sfx.play("buzz")
+	else:
+		Sfx.play("flip", 1.4)
 	queue_redraw()
 	return res
 
@@ -167,8 +172,11 @@ func run_play(cmd: Dictionary) -> void:
 
 func _play_now(i: int, ctx: Dictionary) -> Deck.PlayResult:
 	ctx["fighter"] = fighter
+	var id: String = deck.hand[i] if i >= 0 and i < deck.hand.size() else ""
 	var res := deck.play(i, ctx)
-	if res == Deck.PlayResult.NOT_ENOUGH_MANA:
+	if res == Deck.PlayResult.PLAYED:
+		Sfx.play_card(id)
+	elif res == Deck.PlayResult.NOT_ENOUGH_MANA:
 		_refuse(i, "Not enough mana")
 	elif res == Deck.PlayResult.FROZEN:
 		_refuse(i, "Frozen")

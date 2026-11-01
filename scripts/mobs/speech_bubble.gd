@@ -2,6 +2,8 @@ extends Node2D
 class_name SpeechBubble
 ## Small combat line over a mob: pops, stays 2 s, disappears. Bottom-centre sits at this node.
 
+signal spoke(line: String)
+
 const PLACEHOLDER_SHOW_TIME := 2.0
 const INK := Color(0.12, 0.11, 0.14)
 const RED := Color(0.75, 0.22, 0.17)
@@ -22,6 +24,7 @@ func say(line: String, show_time := PLACEHOLDER_SHOW_TIME) -> void:
 	time_left = show_time
 	_shown_for = show_time
 	queue_redraw()
+	spoke.emit(line)
 
 func is_showing() -> bool:
 	return time_left > 0.0

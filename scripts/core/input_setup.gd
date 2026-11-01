@@ -83,6 +83,11 @@ func build() -> void:
 	# Shared
 	_button("restart", -1, JOY_BUTTON_START)
 	_key("restart", KEY_R)
+	# Sound (keyboard only): M on/off, - / = volume, 0 sound board (F9 is the boss jump, F11 is browser fullscreen)
+	_key("sound_mute", KEY_M)
+	_key("sound_down", KEY_MINUS)
+	_key("sound_up", KEY_EQUAL)
+	_key("sound_board", KEY_0)
 
 func _ensure(action: String) -> void:
 	if not InputMap.has_action(action):

@@ -1,0 +1,418 @@
+extends Node
+## Sound effects, all made in code (no sound files). Autoload name: Sfx (after Game).
+## Everything plays on the Master bus, which Game mutes at start (game rule).
+## Keys: M = sound on/off, - / = = volume down / up (0.1% .. 100%), 0 = sound board (plays the next sound).
+## Use: Sfx.play("snip"). Unknown names are ignored with a warning.
+
+const RATE := 22050
+const POOL_SIZE := 12
+const VOLUME_STEPS: Array[float] = [0.001, 0.003, 0.01, 0.03, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0]
+const PLACEHOLDER_PITCH_JITTER := 0.08   # each play is up to +-8% pitch, so repeats don't sound identical
+const PEAK := 0.8
+const MAX_LOG := 200
+const DIAL_BRIGHT_TIME := 2.0
+const INK := Color(0.13, 0.23, 0.55)
+
+var sounds: Dictionary = {}          # name -> AudioStreamWAV
+var played: Array[String] = []       # recent plays, for tests
+var board_name := ""                 # last sound played by the sound board (key 0)
+var _pool: Array[AudioStreamPlayer] = []
+var _next := 0
+var _board_index := -1
+var _dial: Control
+var _dial_timer := 0.0
+var _rng := RandomNumberGenerator.new()
+
+func _ready() -> void:
+	_rng.seed = 7
+	_build_sounds()
+	_rng.randomize()
+	for i in POOL_SIZE:
+		var p := AudioStreamPlayer.new()
+		p.bus = "Master"
+		add_child(p)
+		_pool.append(p)
+	_build_dial()
+	get_tree().node_added.connect(_hook)
+
+# --- which game event makes which sound ---
+
+## Extra sound for a card, on top of the "flip" every played card makes: id -> [sound, pitch].
+const CARD_SOUNDS := {
+	"heal": ["chime", 1.0], "panino": ["chime", 0.9], "rage": ["thud", 1.3], "shield": ["ding", 0.7],
+	"greed": ["flip", 1.3], "gummy_sword": ["pop", 0.8], "fast_boost": ["whoosh", 1.4],
+	"palla_ombra": ["chime", 0.6], "anatrasportele": ["pop", 1.2], "mudino": ["blip", 1.0],
+	"devastazione": ["tear", 0.7], "rilassamento": ["chime", 0.7], "pioggia_graffette": ["snip", 1.6],
+	"rotolata": ["whoosh", 0.8], "risarcimento": ["chime", 1.2], "cavillo": ["scribble", 1.3],
+	"obiezione": ["ding", 0.8], "appello": ["scribble", 1.0], "ordine": ["ding", 1.6],
+	"sentenza": ["thud", 0.8], "prova_schiacciante": ["thud", 1.1], "condono": ["chime", 1.1],
+	"campanella": ["ding", 1.25], "sciopero": ["buzz", 0.7], "martellone": ["thud", 0.9],
+	"lancio_martello": ["thud", 0.9], "richiamo": ["chime", 1.3], "terremoto": ["thud", 0.5],
+	"palline_carta": ["crumple", 1.3],
+}
+
+## Mob attack moments ("mob_id:event" from the sketch loop) -> [sound, pitch]. Unlisted events pop.
+const MOB_SOUNDS := {
+	"goblin_judges:shoot": ["pop", 0.8], "floating_gavel:slam": ["thud", 1.0],
+	"paper_hole:tear_open": ["tear", 0.6], "appeal_ghost:throw": ["swish", 1.2],
+	"pencil_knight:charge": ["scribble", 0.8], "foot_monster:stomp": ["thud", 0.6],
+	"spinning_globe:fling": ["swish", 0.9], "tombstone:slam": ["thud", 0.7],
+	"revisionist:erase": ["scribble", 1.4], "emperor_bust:summon": ["pop", 0.6],
+	"ember_imp:shoot": ["whoosh", 1.5], "frost_imp:shoot": ["ding", 2.0],
+}
+const MOB_SILENT_EVENTS := ["stop"]   # pencil knight's charge end: the charge sound is enough
+
+## Gives sounds to game objects as they appear, through their own signals.
+func _hook(node: Node) -> void:
+	var script := node.get_script() as Script
+	if script == null:
+		return
+	if node.has_signal("acted"):   # every Mob
+		node.acted.connect(_on_mob_acted.bind(node))
+		node.hurt.connect(func(_a): play("hit", 1.6))
+		node.defeated.connect(func(_m): play("crumple"))
+		return
+	match script.get_global_name():
+		"MiniBust":
+			node.smashed.connect(func(): play("pop", 1.4))
+		"SpeechBubble":   # mobs, NPCs and Mudino talking
+			node.spoke.connect(func(_l): play("blip"))
+		"Dungeon":
+			node.room_locked.connect(func(_r): play("thud", 0.7))
+			node.room_cleared.connect(func(_r): play("chime"))
+			node.fighter_respawned.connect(func(): play("chime", 0.6))
+		"FloorView":
+			node.stairs_entered.connect(func(_s): play("flip", 0.7))
+		"Fighter":
+			node.snipped.connect(_on_snipped)
+			node.dashed.connect(func(_d): play("whoosh"))
+			node.rolled.connect(func(_d): play("whoosh", 0.7))
+			node.damaged.connect(func(_a): play("hit"))
+			node.hit_blocked.connect(func(): play("ding", 0.7))
+			node.element_hit.connect(_on_element_hit)
+			node.died.connect(func(): play("tear", 0.6))
+		"Hammer":
+			node.slammed.connect(func(_h): play("thud"))
+			node.thrown.connect(func(): play("swish", 0.6))
+			node.caught.connect(func(): play("pop", 0.7))
+		"ThrownHammer":
+			node.landed.connect(func(): play("thud", 1.2))
+		"PaperBallGun":
+			node.shot.connect(func(_b): play("pop"))
+		"QuakeRing":
+			play("thud", 0.5)
+		"ShadowBall":
+			play("whoosh", 1.3)
+		"VerdictStamp":
+			play("thud", 0.8)
+
+func _on_mob_acted(event_name: String, mob: Node) -> void:
+	if event_name in MOB_SILENT_EVENTS:
+		return
+	var s: Array = MOB_SOUNDS.get("%s:%s" % [mob.mob_id, event_name], ["pop", 1.0])
+	play(s[0], s[1])
+
+func _on_snipped(step: int, hits: int) -> void:
+	if step >= 3:
+		play("swish", 0.85)   # spin cut
+	else:
+		play("snip", 1.0 + 0.1 * step)
+	if hits > 0:
+		play("tear", 1.2)
+
+func _on_element_hit(element: String) -> void:
+	if element == "fire":
+		play("crumple", 0.7)   # cards catch fire
+	else:
+		play("ding", 1.8)      # a card freezes
+
+## A card was played: the paper flick plus its own sound.
+func play_card(id: String) -> void:
+	play("flip")
+	if CARD_SOUNDS.has(id):
+		play(CARD_SOUNDS[id][0], CARD_SOUNDS[id][1])
+
+# --- public API ---
+
+func play(sound: String, pitch := 1.0) -> void:
+	if not sounds.has(sound):
+		push_warning("Sfx: no sound named " + sound)
+		return
+	var p := _pool[_next]
+	_next = (_next + 1) % POOL_SIZE
+	p.stream = sounds[sound]
+	p.pitch_scale = pitch * (1.0 + _rng.randf_range(-PLACEHOLDER_PITCH_JITTER, PLACEHOLDER_PITCH_JITTER))
+	p.play()
+	played.append(sound)
+	if played.size() > MAX_LOG:
+		played.remove_at(0)
+
+func volume() -> float:
+	return db_to_linear(AudioServer.get_bus_volume_db(_master()))
+
+func is_muted() -> bool:
+	return AudioServer.is_bus_mute(_master())
+
+func set_volume(v: float) -> void:
+	AudioServer.set_bus_volume_db(_master(), linear_to_db(clampf(v, VOLUME_STEPS[0], 1.0)))
+	_poke_dial()
+
+func toggle_mute() -> void:
+	AudioServer.set_bus_mute(_master(), not is_muted())
+	_poke_dial()
+
+func volume_down() -> void:
+	var v := volume()
+	for i in range(VOLUME_STEPS.size() - 1, -1, -1):
+		if VOLUME_STEPS[i] < v - 0.0001:
+			set_volume(VOLUME_STEPS[i])
+			return
+	set_volume(VOLUME_STEPS[0])
+
+func volume_up() -> void:
+	var v := volume()
+	for s in VOLUME_STEPS:
+		if s > v + 0.0001:
+			set_volume(s)
+			return
+	set_volume(1.0)
+
+func play_next_on_board() -> void:
+	var names := sounds.keys()
+	_board_index = (_board_index + 1) % names.size()
+	board_name = names[_board_index]
+	play(board_name, 1.0)
+	_poke_dial()
+
+func _master() -> int:
+	return AudioServer.get_bus_index("Master")
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("sound_mute"):
+		toggle_mute()
+	elif event.is_action_pressed("sound_down", true):
+		volume_down()
+	elif event.is_action_pressed("sound_up", true):
+		volume_up()
+	elif event.is_action_pressed("sound_board"):
+		play_next_on_board()
+
+# --- volume dial (top right: speaker, 10 bars, "M") ---
+
+func _build_dial() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	_dial = Control.new()
+	_dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dial.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_dial.position = Vector2(-150, 36)   # below the debug hint line
+	_dial.size = Vector2(140, 40)
+	_dial.draw.connect(_draw_dial)
+	layer.add_child(_dial)
+
+func _poke_dial() -> void:
+	_dial_timer = DIAL_BRIGHT_TIME
+	if _dial:
+		_dial.queue_redraw()
+
+func _process(delta: float) -> void:
+	if _dial_timer > 0.0:
+		_dial_timer -= delta
+		if _dial_timer <= 0.0:
+			_dial.queue_redraw()
+
+func _draw_dial() -> void:
+	var c := INK
+	c.a = 1.0 if _dial_timer > 0.0 else 0.45
+	# Speaker
+	_dial.draw_rect(Rect2(4, 14, 7, 10), c, false, 2.0)
+	_dial.draw_colored_polygon(PackedVector2Array([Vector2(11, 14), Vector2(20, 7), Vector2(20, 31), Vector2(11, 24)]), c)
+	if is_muted():
+		_dial.draw_line(Vector2(24, 12), Vector2(34, 26), c, 2.5)
+		_dial.draw_line(Vector2(34, 12), Vector2(24, 26), c, 2.5)
+	# Bars: one per volume step, filled up to the current volume
+	var v := volume()
+	for i in VOLUME_STEPS.size():
+		var h := 6.0 + i * 2.2
+		var r := Rect2(40 + i * 8, 31 - h, 5, h)
+		if VOLUME_STEPS[i] <= v + 0.0001 and not is_muted():
+			_dial.draw_rect(r, c)
+		else:
+			_dial.draw_rect(r, c, false, 1.0)
+	var font := ThemeDB.fallback_font
+	_dial.draw_string(font, Vector2(124, 30), "M", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, c)
+	if _dial_timer > 0.0 and board_name != "":
+		_dial.draw_string(font, Vector2(0, 50), "0: " + board_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, c)
+
+# --- sound making ---
+
+func _build_sounds() -> void:
+	sounds["snip"] = _wav(_snip())
+	sounds["swish"] = _wav(_swish(0.2, 900.0, 4200.0))
+	sounds["whoosh"] = _wav(_swish(0.32, 400.0, 1800.0))
+	sounds["thud"] = _wav(_thud(0.3, 110.0))
+	sounds["hit"] = _wav(_hit())
+	sounds["pop"] = _wav(_sweep(0.07, 900.0, 250.0))
+	sounds["blip"] = _wav(_sweep(0.05, 1300.0, 1250.0))
+	sounds["flip"] = _wav(_flip())
+	sounds["crumple"] = _wav(_crackle(0.35, 0.006, 3.0, 2500.0))
+	sounds["tear"] = _wav(_crackle(0.3, 0.002, 2.0, 6000.0))
+	sounds["scribble"] = _wav(_scribble())
+	sounds["ding"] = _wav(_ding())
+	sounds["chime"] = _wav(_chime())
+	sounds["buzz"] = _wav(_buzz())
+
+func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:
+	var peak := 0.0001
+	for s in samples:
+		peak = maxf(peak, absf(s))
+	var gain := PEAK / peak
+	var fade := mini(64, samples.size() / 4)   # a few samples of fade at both ends: no clicks
+	var data := PackedByteArray()
+	data.resize(samples.size() * 2)
+	for i in samples.size():
+		var f := 1.0
+		if i < fade:
+			f = float(i) / fade
+		elif i >= samples.size() - fade:
+			f = float(samples.size() - 1 - i) / fade
+		data.encode_s16(i * 2, int(clampf(samples[i] * gain * f, -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.stereo = false
+	w.data = data
+	return w
+
+func _buf(seconds: float) -> PackedFloat32Array:
+	var b := PackedFloat32Array()
+	b.resize(int(seconds * RATE))
+	return b
+
+func _noise() -> float:
+	return _rng.randf_range(-1.0, 1.0)
+
+func _lp_coef(cutoff: float) -> float:
+	return 1.0 - exp(-TAU * cutoff / RATE)
+
+## Two short metal clicks: scissor blades closing.
+func _snip() -> PackedFloat32Array:
+	var b := _buf(0.1)
+	for i in b.size():
+		var t := float(i) / RATE
+		for start in [0.0, 0.045]:
+			var d: float = t - start
+			if d >= 0.0:
+				b[i] += (_noise() * 0.6 + sin(TAU * 3400.0 * d) * 0.8) * exp(-d * 260.0)
+	return b
+
+## Filtered noise that opens and closes: a swing through the air.
+func _swish(seconds: float, low: float, high: float) -> PackedFloat32Array:
+	var b := _buf(seconds)
+	var y := 0.0
+	for i in b.size():
+		var p := float(i) / b.size()
+		var env := sin(PI * p)
+		y += _lp_coef(lerpf(low, high, env)) * (_noise() - y)
+		b[i] = y * env
+	return b
+
+## Falling low tone plus a noise puff: something heavy landing.
+func _thud(seconds: float, freq: float) -> PackedFloat32Array:
+	var b := _buf(seconds)
+	var phase := 0.0
+	var y := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		phase += TAU * (freq * exp(-t * 8.0) + 40.0) / RATE
+		y += _lp_coef(600.0) * (_noise() - y)
+		b[i] = sin(phase) * exp(-t * 16.0) + y * exp(-t * 40.0) * 0.8
+	return b
+
+## Short punchy smack: taking damage.
+func _hit() -> PackedFloat32Array:
+	var b := _buf(0.16)
+	var phase := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		phase += TAU * lerpf(220.0, 80.0, t / 0.16) / RATE
+		b[i] = sin(phase) * exp(-t * 22.0) + _noise() * exp(-t * 90.0) * 0.9
+	return b
+
+## Sine sliding from one pitch to another: pops, blips.
+func _sweep(seconds: float, from: float, to: float) -> PackedFloat32Array:
+	var b := _buf(seconds)
+	var phase := 0.0
+	for i in b.size():
+		var p := float(i) / b.size()
+		phase += TAU * lerpf(from, to, p) / RATE
+		b[i] = sin(phase) * (1.0 - p)
+	return b
+
+## Two quick paper flicks: a card being played.
+func _flip() -> PackedFloat32Array:
+	var b := _buf(0.09)
+	var y := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var x := _noise() * (exp(-t * 120.0) + 0.7 * exp(-maxf(t - 0.04, 0.0) * 140.0) * (1.0 if t > 0.04 else 0.0))
+		y += _lp_coef(5000.0) * (x - y)
+		b[i] = x - y * 0.5
+	return b
+
+## Noise cut into random-loudness grains: paper crumpling or tearing.
+func _crackle(seconds: float, grain: float, sharpness: float, cutoff: float) -> PackedFloat32Array:
+	var b := _buf(seconds)
+	var y := 0.0
+	var level := 0.0
+	var grain_len := maxi(1, int(grain * RATE))
+	for i in b.size():
+		if i % grain_len == 0:
+			level = pow(_rng.randf(), sharpness)
+		y += _lp_coef(cutoff) * (_noise() - y)
+		var p := float(i) / b.size()
+		b[i] = y * level * minf(1.0, p * 8.0) * (1.0 - p * 0.5)
+	return b
+
+## Wobbling soft noise: a pen scratching on paper.
+func _scribble() -> PackedFloat32Array:
+	var b := _buf(0.35)
+	var y := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		y += _lp_coef(3000.0) * (_noise() - y)
+		var wob := 0.5 + 0.5 * sin(TAU * (13.0 + 5.0 * sin(TAU * 2.0 * t)) * t)
+		b[i] = y * wob
+	return b
+
+## Bell: a good thing happened.
+func _ding() -> PackedFloat32Array:
+	var b := _buf(0.6)
+	for i in b.size():
+		var t := float(i) / RATE
+		b[i] = (sin(TAU * 1046.0 * t) + 0.4 * sin(TAU * 1568.0 * t) + 0.2 * sin(TAU * 2093.0 * t)) * exp(-t * 6.0)
+	return b
+
+## Three rising notes: a reward or a power up.
+func _chime() -> PackedFloat32Array:
+	var b := _buf(0.5)
+	var notes := [784.0, 988.0, 1175.0]
+	for i in b.size():
+		var t := float(i) / RATE
+		for n in notes.size():
+			var d: float = t - n * 0.08
+			if d >= 0.0:
+				b[i] += sin(TAU * notes[n] * d) * exp(-d * 9.0)
+	return b
+
+## Low flat buzz: refused, not allowed.
+func _buzz() -> PackedFloat32Array:
+	var b := _buf(0.18)
+	var y := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var sq := 1.0 if fmod(t * 120.0, 1.0) < 0.5 else -1.0
+		y += _lp_coef(1500.0) * (sq - y)
+		b[i] = y
+	return b

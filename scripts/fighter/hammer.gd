@@ -8,6 +8,7 @@ class_name Hammer
 
 signal slammed(hits: int)
 signal thrown
+signal caught
 
 const PLACEHOLDER_WINDUP := 0.35          # s before the slam
 const PLACEHOLDER_RECOVER := 0.2          # s after the slam before the next swing
@@ -118,7 +119,10 @@ func catch() -> void:
 	if is_instance_valid(flying):
 		flying.queue_free()
 	flying = null
+	var was_away := state == State.AWAY
 	_set_state(State.READY)
+	if was_away:
+		caught.emit()
 
 func is_in_hand() -> bool:
 	return state != State.AWAY

@@ -95,12 +95,16 @@ const HAMMER_CARDS := {
 	"palline_carta": {"name": "Palline di carta", "cost": PLACEHOLDER_COST_PALLINE, "text": "Weapon: shoot paper balls. Hold for power", "text_color": INK, "target": "none"},
 }
 ## Followers (DESIGN "Followers"): one at a time; Mudino counts too.
+## Powers are played on the follower and last as long as it lives.
 const PLACEHOLDER_COST_STAGISTA := 4
+const PLACEHOLDER_COST_RUGGITO := 3
 
 const FOLLOWER_CARDS := {
 	"stagista": {"name": "Stagista", "cost": PLACEHOLDER_COST_STAGISTA, "text": "Follower: an intern who follows the fighter", "text_color": INK, "target": "none"},
+	"ruggito": {"name": "Ruggito", "cost": PLACEHOLDER_COST_RUGGITO, "text": "Follower power: roars every 10 s, scares enemies", "text_color": INK, "target": "none"},
 }
 const FOLLOWER_CARD_IDS := ["mudino", "stagista"]                            # cards that bring a follower
+const POWER_CARD_IDS := ["ruggito"]                                          # cards played on the follower
 
 static func _new_follower(id: String) -> Follower:
 	return Mudino.new() if id == "mudino" else Stagista.new()
@@ -167,6 +171,12 @@ static func _slot_refusal(id: String, f: Fighter) -> String:
 	var hammer: Hammer = f.get_node_or_null("Hammer")
 	if id in FOLLOWER_CARD_IDS and Follower.of(f) != null:
 		return "Already has a follower"
+	if id in POWER_CARD_IDS:
+		var follower := Follower.of(f)
+		if follower == null:
+			return "Needs a follower"
+		if id in follower.powers:
+			return "Already has it"
 	if WEAPON_OF.has(id):
 		if WEAPON_OF[id] in f.weapons:
 			return "Already equipped"
@@ -243,6 +253,8 @@ static func apply(id: String, ctx: Dictionary) -> void:
 				f.add_child(p)
 		"anatrasportele":
 			f.teleport_to(ctx.target)
+		"ruggito":
+			Follower.of(f).add_power(id)
 		"mudino", "stagista":
 			var pet := _new_follower(id)
 			pet.fighter = f

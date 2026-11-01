@@ -335,7 +335,7 @@ CARDS.push(
   { id: 'prova', name: 'Prova schiacciante', cost: 2, text: 'Next hit on an enemy deals x2', acc: '#e8731f' },
   { id: 'condono', name: 'Condono', cost: 1, text: 'Remove bad effects, +2 mana', acc: '#ef6fa0' },
   { id: 'panino', name: 'Panino al Prosciutto', cost: 4, text: 'Refill health', acc: '#3aa655' },
-  { id: 'ruggito', name: 'Ruggito', cost: '?', text: 'Follower power: roars every 10 s, scares enemies', acc: '#f2a922' },
+  { id: 'ruggito', name: 'Ruggito', cost: 3, text: 'Follower power: roars every 10 s, scares enemies', acc: '#f2a922' },
   { id: 'stagista', name: 'Stagista', cost: 4, text: 'Follower: an intern who follows the fighter', acc: '#d4564a' },
   { id: 'gomma', name: 'Gomma da masticare', cost: '?', text: '-5 stress', acc: '#ef6fa0' },
   { id: 'incoraggiamento', name: 'Incoraggiamento', cost: '?', text: 'Follower power: +1 confidence per kill', acc: '#2e8b57' },
@@ -549,7 +549,7 @@ const GAME_IDS = { heal: 'heal', rage: 'rage', shield: 'shield', greed: 'greed',
   risarcimento: 'risarcimento', cavillo: 'cavillo', obiezione: 'obiezione', appello: 'appello', ordine: 'ordine', sentenza: 'sentenza',
   prova: 'prova_schiacciante', condono: 'condono', panino: 'panino', campanella: 'campanella', sciopero: 'sciopero',
   martellone: 'martellone', lancio: 'lancio_martello', richiamo: 'richiamo', terremoto: 'terremoto', palline: 'palline_carta',
-  stagista: 'stagista' };
+  stagista: 'stagista', ruggito: 'ruggito' };
 function cardArtSvg(c, icon) {
   const defs = document.querySelector('svg defs').outerHTML;
   const css = 'svg{--ink:#25418a;--paper:#f8f6ee} ' + [...document.styleSheets[0].cssRules].map(r => r.cssText).filter(t => t.startsWith('svg ')).join(' ');

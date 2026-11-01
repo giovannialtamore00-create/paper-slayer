@@ -214,5 +214,10 @@
   Card `CardLibrary.FOLLOWER_CARDS` (cost 4), art from the existing icon in `sketches/cards.html`, exported with
   launch.json `card-export` (`tools/card_export_server.mjs`, port 5330: `exportCards('/save', ['id'])`).
   F10 / `--showcase-followers` = follower cards in hand. Deck 29 x2. 695 tests pass (+ the flaky boss check). Waiting for the author's playtest.
-- Next: F2 Ruggito, F3 Incoraggiamento. Stress still needs design. Principio / Ingiustizia still ⚠.
+  F2 done: Ruggito (cost 3, `CardLibrary.POWER_CARD_IDS`): played on the follower (refused with no follower or
+  twice; `Follower.add_power()`), roars at once and every 10 s ("ROAR!" bubble + pen rings): every enemy within
+  `Follower.PLACEHOLDER_ROAR_RADIUS` 220 px is scared 2 s (`Mob.scare()` / `MiniBust.scare()`: walks away, no attack
+  events, no bubbles, Paper Hole doesn't pull; yellow tint; bosses ignore it). Lost when the follower dies. Deck 30 x2.
+  707 tests pass (+ the flaky boss check). Waiting for the author's playtest.
+- Next: F3 Incoraggiamento. Stress still needs design. Principio / Ingiustizia still ⚠.
   Open questions: bubble language, empty deck.

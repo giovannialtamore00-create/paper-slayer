@@ -36,9 +36,10 @@ func _ready() -> void:
 			_show_law_cards()
 		elif arg == "--showcase-hammer":
 			_show_hammer_cards()
-		elif arg == "--showcase-followers":         # follower cards in hand, a Stagista following the fighter
+		elif arg == "--showcase-followers":         # follower cards in hand, a Stagista following the fighter, roaring
 			_show_follower_cards()
 			CardLibrary.apply.call_deferred("stagista", {"fighter": fighter})
+			CardLibrary.apply.call_deferred("ruggito", {"fighter": fighter})
 		elif arg == "--boss":                        # screenshot: the boss fight, after his first spell
 			go_to_boss.call_deferred()
 			_shot_frames = 200

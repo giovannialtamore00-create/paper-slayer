@@ -15,6 +15,7 @@ var _life := PLACEHOLDER_LIFETIME
 var _t := 0.0
 var frozen_left := 0.0
 var strike_left := 0.0
+var scare_left := 0.0                      # s (Ruggito): runs away, does not hurt
 var sprite: Sprite2D
 
 func _init() -> void:
@@ -49,8 +50,12 @@ func freeze(seconds: float) -> void:
 func strike(seconds: float) -> void:
 	strike_left = maxf(strike_left, seconds)
 
+func scare(seconds: float) -> void:
+	scare_left = maxf(scare_left, seconds)
+
 func _physics_process(delta: float) -> void:
 	_t += delta
+	scare_left = maxf(scare_left - delta, 0.0)
 	_life -= delta
 	strike_left = maxf(strike_left - delta, 0.0)
 	modulate = Color(0.55, 0.78, 1.0) if frozen_left > 0.0 else (Color(0.72, 0.72, 0.72) if strike_left > 0.0 else Color.WHITE)
@@ -64,6 +69,10 @@ func _physics_process(delta: float) -> void:
 	var to := target.global_position - global_position
 	if absf(to.x) > 2.0:
 		sprite.scale.x = absf(sprite.scale.x) * signf(to.x)
+	if scare_left > 0.0:
+		velocity = -to.normalized() * PLACEHOLDER_SPEED
+		move_and_slide()
+		return
 	if to.length() <= TOUCH_RADIUS and strike_left <= 0.0:
 		target.take_damage(PLACEHOLDER_DAMAGE)
 		target.knockback(to.normalized() * PLACEHOLDER_PUSH)

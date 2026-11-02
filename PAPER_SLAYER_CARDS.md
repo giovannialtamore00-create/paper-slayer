@@ -1,4 +1,4 @@
-# PAPER SLAYER: Card design
+# PAPER SLASHERS: Card design
 
 Cards decided by the author. Numbers not given by the author are not set yet (placeholders).
 The 8 test cards already in code (`scripts/cards/card_library.gd`) are not listed here.

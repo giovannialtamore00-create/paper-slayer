@@ -37,6 +37,13 @@ const HERO_ANCHORS := {
 	"pigtails/walk": Vector2(160, 330),
 	"pigtails/attack": Vector2(160, 330),
 }
+## Small sprites (tools/bake_sprites.sh), under assets/sprites/. Anchor = feet, or the grip for the sword.
+const SPRITE_ANCHORS := {
+	"mudino": Vector2(300, 340),
+	"sword": Vector2(150, 316),
+	"boots": Vector2(300, 326),
+	"dummy": Vector2(460, 340),
+}
 
 func _initialize() -> void:
 	var dirs := {}
@@ -44,6 +51,8 @@ func _initialize() -> void:
 		dirs["res://assets/mobs/" + mob] = ANCHORS[mob]
 	for set_id in HERO_ANCHORS:
 		dirs["res://assets/hero/" + set_id] = HERO_ANCHORS[set_id]
+	for s in SPRITE_ANCHORS:
+		dirs["res://assets/sprites/" + s] = SPRITE_ANCHORS[s]
 	for mob in dirs:
 		var dir := ProjectSettings.globalize_path(mob)
 		if not DirAccess.dir_exists_absolute(dir):

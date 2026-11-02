@@ -81,8 +81,9 @@ func build() -> void:
 	_axis("cards_cursor_down", CARDS_PAD, JOY_AXIS_LEFT_Y, 1.0)
 
 	# Shared
-	_button("restart", -1, JOY_BUTTON_START)
-	_key("restart", KEY_R)
+	_key("restart", KEY_R)                                  # pad: Restart is in the pause menu
+	_button("pause", -1, JOY_BUTTON_START)                  # Start / Options: pause menu
+	_key("pause", KEY_ESCAPE)
 	# Sound (keyboard only): M on/off, - / = volume, 0 sound board (F9 is the boss jump, F11 is browser fullscreen)
 	_key("sound_mute", KEY_M)
 	_key("sound_down", KEY_MINUS)

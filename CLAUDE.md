@@ -1,4 +1,4 @@
-# PAPER SLAYER
+# PAPER SLASHERS (renamed from Paper Slayer; file names keep PAPER_SLAYER_)
 
 2-player asymmetric co-op on paper: A = hack and slash fighter, B = roguelike card player. Godot 4.6.3, GDScript.
 
@@ -8,6 +8,7 @@
 - `PAPER_SLAYER_ARCHITECTURE.md`: stack, build order, art pipeline.
 - `PAPER_SLAYER_CREATURES.md`: new mob ideas (sketch only, no floor yet). Read before building or sketching new mobs.
 - `PAPER_SLAYER_OPEN_QUESTIONS.md`: undecided points; do not build on ⚠ items.
+- `PAPER_SLAYER_PLAYTEST.md`: gamer/critic playtest notes from the UI pass (issues not fixed yet). Read before UI or balance work.
 
 ## Commands
 - Godot: `C:/Users/giova/Downloads/Godot_v4.6.3-stable_win64.exe/Godot_v4.6.3-stable_win64_console.exe` (= `$G`)
@@ -242,7 +243,29 @@
   `add_confidence()` (reset() zeroes it); `Fighter.killed(enemy)`, emitted by `Mob._on_zero_health` unless a card
   did it alone (Sentenza `executed`, Pioggia graffette sets `Mob.card_kill`). Mini-busts don't count as kills.
   Confidence drawn as "Confidence N" over the mana line. Deck 31 x2. 723 tests pass. Waiting for the author's playtest.
-- Next: author playtest of F1-F3. Stress still needs design. Principio / Ingiustizia still ⚠.
   Open: nothing hits followers yet.
-- `followers` merged into main (2026-11-03).
-  Open questions: bubble language, empty deck.
+- UI pass (branch `ui-enhance`, folder `Papers Slayers-ui`, from main 2026-11-01): renamed Paper Slashers.
+  Start menu = notebook page (`scripts/menu.gd`, look in `scripts/ui/paper_ui.gd`, `paper_button.gd`) with Options
+  (`scripts/ui/options_panel.gd`): sound on/off, volume 0.1-100%, fullscreen, cheat keys on screen. `Settings`
+  autoload (`scripts/core/settings.gd`) saves volume/fullscreen/cheats in user://settings.cfg (never in headless runs);
+  sound always starts off. Esc / pad Start = pause menu (`scripts/ui/pause_menu.gd`; online it doesn't pause);
+  pad Start no longer restarts (R still does). HUD: mana = tall bar left edge, health = tall bar right edge
+  (`card_hand_ui.gd` `_draw_mana` / `_draw_health`), loot offers right of the mana bar, deck pile left of the
+  health bar; top left = floor, stats + gear names, and which key does what. Anatrasportele lands only on free
+  floor (snaps up to 56 px off walls/furniture, `CardLibrary.teleport_spot`), never outside the map or through a
+  locked door (`teleport_through_lock`); refused = card stays, no mana. Props redrawn in `FloorView._draw_obstacle`
+  (desks + chairs, pews, bookcases, cabinets). New art: sketch 20 Mudino (in game), 21 Stagista (sketch only,
+  `sketches/21-stagista.png`), 22 gear (Gummy Sword, Fast Boots, training dummy, in game);
+  `bash tools/bake_sprites.sh` + crop -> `assets/sprites/`, loaded by `BakedSprite`. Effect rings moved above the
+  hero's cap. Playtest bot: `tests/playtest_bot.gd` (capped). Screenshot flags: `--options` (menu),
+  `--pause-menu`, `--showcase-gear`. Web: launch.json `ui-web`, port 5332. 683 test checks pass. The boss "comes back where the clone was" check is a coin flip: he swaps with a random clone (unseeded), the test assumes the first.
+  Waiting for the author's playtest.
+- UI follow-ups proposed (not approved yet, from `PAPER_SLAYER_PLAYTEST.md`): goal on screen (where to go next,
+  auditorium unlock), cards fade while not in use so the map under the hand shows, bigger card text in small windows,
+  labels on cooldown rings, real art for Ember Imp / Frost Imp. Mana starvation of the card player goes to the
+  balancing session. Boss test "comes back where the clone was" picks a random clone (coin flip), not fixed.
+- main (2026-11-03) holds everything: `followers` (F1-F3) and `ui-enhance` (U1) merged. Mudino = Follower base + the
+  cow trot sprite. Sfx keys (M, - / =) now go through `Settings`, so the Options menu and the dial stay in sync.
+  Pad Start = pause menu (no longer restart). Waiting for the author's playtest of F1-F3 and U1.
+- Next: stress (needs design). Principio / Ingiustizia still ⚠.
+  Open questions: bubble language, empty deck. UI issues left: see `PAPER_SLAYER_PLAYTEST.md`.

@@ -33,6 +33,9 @@ func _ready() -> void:
 		add_child(p)
 		_pool.append(p)
 	_build_dial()
+	var settings := get_node_or_null("/root/Settings")   # loads before Sfx
+	if settings:
+		settings.changed.connect(_poke_dial)
 	get_tree().node_added.connect(_hook)
 
 # --- which game event makes which sound ---
@@ -153,12 +156,21 @@ func volume() -> float:
 func is_muted() -> bool:
 	return AudioServer.is_bus_mute(_master())
 
+## Through the Settings autoload when it exists, so the Options menu and these keys stay in sync.
 func set_volume(v: float) -> void:
-	AudioServer.set_bus_volume_db(_master(), linear_to_db(clampf(v, VOLUME_STEPS[0], 1.0)))
+	var settings := get_node_or_null("/root/Settings")
+	if settings:
+		settings.set_volume(clampf(v, VOLUME_STEPS[0], 1.0))
+	else:
+		AudioServer.set_bus_volume_db(_master(), linear_to_db(clampf(v, VOLUME_STEPS[0], 1.0)))
 	_poke_dial()
 
 func toggle_mute() -> void:
-	AudioServer.set_bus_mute(_master(), not is_muted())
+	var settings := get_node_or_null("/root/Settings")
+	if settings:
+		settings.set_sound(is_muted())
+	else:
+		AudioServer.set_bus_mute(_master(), not is_muted())
 	_poke_dial()
 
 func volume_down() -> void:

@@ -4,7 +4,9 @@ extends Node2D
 ## Online (Net): card plays and debug keys become commands that run on both games at the same tick.
 
 @onready var fighter: Fighter = $Fighter
-@onready var health_label: Label = $HUD/Health
+@onready var health_label: Label = get_node_or_null("HUD/Health")   # old card arena only; the level draws a health bar
+@onready var help_label: Label = get_node_or_null("HUD/Help")
+var pause_menu: PauseMenu
 @onready var stats_label: Label = $HUD/Stats
 @onready var hand_ui: CardHandUI = $Cards/CardHand
 
@@ -24,6 +26,10 @@ func _ready() -> void:
 		Net.resume_progress = null
 	fighter.health_changed.connect(_on_health_changed)
 	_on_health_changed(fighter.health, fighter.max_health)
+	pause_menu = PauseMenu.new()
+	add_child(pause_menu)
+	_on_settings_changed()
+	Settings.changed.connect(_on_settings_changed)
 	var dungeon := get_node_or_null("Dungeon") as Dungeon
 	if dungeon:
 		dungeon.loot_smashed.connect(func(_room, rewards): hand_ui.show_loot(rewards))
@@ -54,18 +60,58 @@ func _ready() -> void:
 			_show_bidello.call_deferred()
 		elif arg == "--showcase-mom":                # screenshot (with --floor=2): the Proud Mom by her window
 			_show_proud_mom.call_deferred()
+		elif arg == "--showcase-gear":               # screenshot: gummy sword, boots, Mudino, Palla ombra ring, 2 timed effects
+			for id in ["gummy_sword", "fast_boost", "mudino", "palla_ombra", "devastazione", "rilassamento"]:
+				CardLibrary.apply(id, {"fighter": fighter})
+			fighter.teleport_to(FloorView.tile_center(Vector2i(20, 27)))
+			_shot_frames = 40
+		elif arg == "--pause-menu":                  # screenshot: the pause menu open (the shot still runs while paused)
+			process_mode = Node.PROCESS_MODE_ALWAYS
+			pause_menu.open.call_deferred()
 		elif arg == "--showcase-loot":               # screenshot (with --floor=1): smashing a pile (x3) + a reward offer
 			_show_loot.call_deferred()
+
+func _on_settings_changed() -> void:
+	if help_label:
+		help_label.visible = Settings.show_debug_help
+
+const SLOT_KEYS := ["J", "K", "L"]              # attack slots (pad Square, Triangle, Circle)
+const ABILITY_KEYS := ["U", "I", "O", "P"]       # ability buttons (pad L2, R2, L1, R1)
+const ITEM_NAMES := {"scissors": "Scissors", "martellone": "Martellone", "palline": "Palline di carta",
+	"gummy_sword": "Gummy Sword", "fast_boots": "Fast Boots"}
+
+## HUD top left, under the floor name: stats and gear on one line, what each button does on the next.
+func _stats_text() -> String:
+	var gear := []
+	for item in fighter.equipment.values() + Array(fighter.passives):
+		gear.append(_item_name(item))
+	var line1 := "DMG %d   ARMOR %d   SPEED %d" % [fighter.attack_damage, fighter.damage_reduction, fighter.move_speed]
+	if not gear.is_empty():
+		line1 += "   ·   " + ", ".join(gear)
+	var slots := []
+	for i in fighter.weapons.size():
+		if fighter.weapons[i] != "":
+			slots.append("%s %s" % [SLOT_KEYS[i], _item_name(fighter.weapons[i])])
+	for i in fighter.ability_buttons.size():
+		if fighter.ability_buttons[i] != "":
+			slots.append("%s %s" % [ABILITY_KEYS[i], _item_name(fighter.ability_buttons[i])])
+	return line1 + "\n" + "   ".join(slots)
+
+func _item_name(id: String) -> String:
+	if ITEM_NAMES.has(id):
+		return ITEM_NAMES[id]
+	for group in [CardLibrary.CARDS, CardLibrary.NEW_CARDS, CardLibrary.LAW_CARDS, CardLibrary.HAMMER_CARDS]:
+		if group.has(id):
+			return group[id].name
+	return id.capitalize()
 
 func _exit_tree() -> void:
 	Net.detach(self)
 
 func _process(_delta: float) -> void:
-	if Input.is_action_just_pressed("restart") and not Net.online:
+	if Input.is_action_just_pressed("restart") and not Net.online and not pause_menu.visible:
 		get_tree().reload_current_scene()
-	var gear: Array = fighter.equipment.values()
-	stats_label.text = "DMG %d  ARMOR %d  SPEED %d  %s" % [fighter.attack_damage, fighter.damage_reduction,
-		fighter.move_speed, ", ".join(gear + fighter.abilities)]
+	stats_label.text = _stats_text()
 	if _shot_path != "":
 		_shot_frames -= 1
 		if _shot_frames == 0:
@@ -205,7 +251,8 @@ func _show_follower_cards() -> void:
 	deck.changed.emit()
 
 func _on_health_changed(health: int, max_health: int) -> void:
-	health_label.text = "HP %d/%d" % [health, max_health]
+	if health_label:
+		health_label.text = "HP %d/%d" % [health, max_health]
 
 # ---------- online: keeping both games the same ----------
 

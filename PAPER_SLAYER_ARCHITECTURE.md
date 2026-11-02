@@ -1,4 +1,4 @@
-# PAPER SLAYER: ARCHITECTURE
+# PAPER SLASHERS: ARCHITECTURE
 
 Status: v0.1 proposal. Stack choices are proposals, not locked.
 

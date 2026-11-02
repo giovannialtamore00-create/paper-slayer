@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slashers sketch 20: Mudino, the pet from the Mudino card. Small white cow with blue spots, pink snout,
+       stubby horns, no eyes (same as its card icon). Loop (4 s): trots on the spot (the game moves it),
+       head nods with each step, tail swishes. Baked by tools/bake_sprites.sh -> assets/sprites/mudino/. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="8"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+  </defs>
+
+  <style>
+    /* 4 trot steps per second */
+    .body { transform-box: view-box; animation: bounce .25s ease-in-out infinite; }
+    .head { transform-box: fill-box; transform-origin: 0% 100%; animation: nod .5s ease-in-out infinite; }
+    .tail { transform-box: fill-box; transform-origin: 100% 0%; animation: swish 1s ease-in-out infinite; }
+    .legA { transform-box: fill-box; transform-origin: 50% 0%; animation: step .5s ease-in-out infinite; }
+    .legB { transform-box: fill-box; transform-origin: 50% 0%; animation: step .5s ease-in-out infinite; animation-delay: -.25s; }
+    @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    @keyframes nod { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(7deg); } }
+    @keyframes swish { 0%,100% { transform: rotate(-18deg); } 50% { transform: rotate(16deg); } }
+    @keyframes step { 0%,100% { transform: rotate(-16deg); } 50% { transform: rotate(16deg); } }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <g stroke="#a8c4e6" stroke-width="1.2">
+    <line x1="0" y1="56" x2="600" y2="56"/><line x1="0" y1="84" x2="600" y2="84"/>
+    <line x1="0" y1="112" x2="600" y2="112"/><line x1="0" y1="140" x2="600" y2="140"/>
+    <line x1="0" y1="168" x2="600" y2="168"/><line x1="0" y1="196" x2="600" y2="196"/>
+    <line x1="0" y1="224" x2="600" y2="224"/><line x1="0" y1="252" x2="600" y2="252"/>
+    <line x1="0" y1="280" x2="600" y2="280"/><line x1="0" y1="308" x2="600" y2="308"/>
+    <line x1="0" y1="336" x2="600" y2="336"/><line x1="0" y1="364" x2="600" y2="364"/>
+    <line x1="0" y1="392" x2="600" y2="392"/>
+  </g>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Mudino · the pet cow</text>
+    <text x="330" y="44" font-size="15">trot loop · "mu"</text>
+  </g>
+
+  <ellipse cx="300" cy="342" rx="58" ry="8" fill="#5a5146" opacity=".25"/>
+  <g transform="translate(300 340)">
+    <!-- legs (behind the body) -->
+    <g fill="none" stroke="#1f1d24" stroke-width="3.2" stroke-linecap="round" filter="url(#wobble)">
+      <g class="legA"><path d="M-34,-40 L-34,-6" stroke-width="7" stroke="#2b4a8a"/><path d="M-34,-6 L-34,-2" stroke-width="7" stroke="#1f1d24"/></g>
+      <g class="legB"><path d="M-18,-40 L-18,-6" stroke-width="7" stroke="#2b4a8a"/><path d="M-18,-6 L-18,-2" stroke-width="7" stroke="#1f1d24"/></g>
+      <g class="legB"><path d="M18,-40 L18,-6" stroke-width="7" stroke="#2b4a8a"/><path d="M18,-6 L18,-2" stroke-width="7" stroke="#1f1d24"/></g>
+      <g class="legA"><path d="M34,-40 L34,-6" stroke-width="7" stroke="#2b4a8a"/><path d="M34,-6 L34,-2" stroke-width="7" stroke="#1f1d24"/></g>
+    </g>
+
+    <g class="body">
+      <!-- tail -->
+      <g transform="translate(-50 -66)"><g class="tail">
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" filter="url(#wobble)">
+          <path d="M0,0 Q-14,8 -16,26"/>
+          <path d="M-16,26 l-5,8 M-16,26 l1,10 M-16,26 l6,7" stroke-width="2.6"/>
+        </g>
+      </g></g>
+      <!-- color -->
+      <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+        <rect x="-52" y="-78" width="102" height="44" rx="20" fill="#ffffff"/>
+        <ellipse cx="-22" cy="-58" rx="13" ry="11" fill="#3b5fa8"/>
+        <ellipse cx="14" cy="-50" rx="11" ry="9" fill="#3b5fa8"/>
+        <ellipse cx="34" cy="-68" rx="7" ry="6" fill="#3b5fa8"/>
+      </g>
+      <!-- pen: body -->
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+        <rect x="-52" y="-78" width="102" height="44" rx="20"/>
+        <ellipse cx="-22" cy="-58" rx="13" ry="11" stroke-width="2"/>
+        <ellipse cx="14" cy="-50" rx="11" ry="9" stroke-width="2"/>
+        <!-- little udder -->
+        <path d="M-6,-34 q6,9 12,0" fill="#f2a7b5" stroke-width="2.2"/>
+      </g>
+      <!-- head: nods at the neck -->
+      <g transform="translate(40 -112)"><g class="head">
+        <g transform="translate(3 3)" filter="url(#rough)" opacity=".92">
+          <rect x="0" y="12" width="44" height="40" rx="14" fill="#ffffff"/>
+          <ellipse cx="38" cy="44" rx="16" ry="12" fill="#f2a7b5"/>
+        </g>
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#wobble)">
+          <rect x="0" y="12" width="44" height="40" rx="14"/>
+          <!-- stubby horns -->
+          <path d="M8,12 Q4,0 10,-4" stroke-width="3.4"/>
+          <path d="M32,12 Q36,0 30,-4" stroke-width="3.4"/>
+          <!-- ear -->
+          <path d="M2,22 Q-12,18 -10,30 Q-4,32 2,28" fill="#ffffff" stroke-width="2.6"/>
+          <!-- snout with nostrils (no eyes, like the card) -->
+          <ellipse cx="38" cy="44" rx="16" ry="12" stroke-width="2.6"/>
+          <circle cx="33" cy="44" r="2.4" fill="#1f1d24"/><circle cx="43" cy="44" r="2.4" fill="#1f1d24"/>
+        </g>
+      </g></g>
+    </g>
+  </g>
+
+  <!-- speech bubble (the game draws its own; hidden in the bake) -->
+  <g class="bubble" filter="url(#wobble)">
+    <path d="M370,150 h90 a12,12 0 0 1 12,12 v26 a12,12 0 0 1 -12,12 h-62 l-14,14 l2,-14 h-16 a12,12 0 0 1 -12,-12 v-26 a12,12 0 0 1 12,-12 z" fill="#fffdf6" stroke="#1f1d24" stroke-width="2.6"/>
+    <text x="400" y="185" font-family="'Comic Sans MS','Segoe Print',cursive" font-size="24" fill="#2b4a8a">muu</text>
+  </g>
+</svg>

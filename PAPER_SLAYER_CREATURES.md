@@ -1,4 +1,4 @@
-# PAPER SLAYER - Creatures
+# PAPER SLASHERS - Creatures
 
 New mob ideas, sketch only (no game code, no floor yet). Each sketch is a 4 s attack loop; bubbles show 2 s.
 

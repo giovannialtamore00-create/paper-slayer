@@ -47,6 +47,7 @@ func setup(d: Deck, f: Fighter) -> void:
 	deck.card_burned.connect(_on_card_burned)
 	Game.mana_changed.connect(func(_m, _mx): queue_redraw())
 	Game.confidence_changed.connect(func(_c): queue_redraw())
+	fighter.health_changed.connect(func(_h, _mx): queue_redraw())
 
 func _on_card_burned(id: String) -> void:
 	var y := screen_size().y - CARD_SIZE.y - BOTTOM_MARGIN - 10
@@ -103,11 +104,11 @@ func show_loot(rewards: int) -> void:
 	deck.add_rewards(rewards, CardLibrary.ids())
 	queue_redraw()
 
-## Reward offer card k (0 or 1), bottom left next to the mana line.
+## Reward offer card k (0 or 1), bottom left, right of the mana bar.
 func reward_rect(k: int) -> Rect2:
 	var sz := CARD_SIZE * REWARD_SCALE
-	var y := mana_bar_rect().position.y - sz.y - 12.0
-	return Rect2(Vector2(20 + k * (sz.x + 10), y), sz)
+	var y := screen_size().y - sz.y - BOTTOM_MARGIN - 6.0
+	return Rect2(Vector2(mana_bar_rect().end.x + 22 + k * (sz.x + 10), y), sz)
 
 func reward_at(p: Vector2) -> int:
 	for k in deck.offer.size():
@@ -345,7 +346,7 @@ func pick_at(p: Vector2) -> int:
 ## The deck pile, bottom right: click it to buy a card.
 func deck_rect() -> Rect2:
 	var sz := CARD_SIZE * 0.6
-	return Rect2(Vector2(screen_size().x - sz.x - 40, screen_size().y - sz.y - BOTTOM_MARGIN - 30), sz)
+	return Rect2(Vector2(health_bar_rect().position.x - sz.x - 34, screen_size().y - sz.y - BOTTOM_MARGIN - 30), sz)
 
 ## Topmost card under a point, or -1.
 func card_at(p: Vector2) -> int:
@@ -360,6 +361,7 @@ func _draw() -> void:
 	if deck == null:
 		return
 	_draw_mana()
+	_draw_health()
 	var sw := screen_size()
 	_draw_deck_pile()
 	for i in deck.hand.size():
@@ -382,9 +384,18 @@ func _draw() -> void:
 				draw_arc(to_screen(e.global_position), 34, 0, TAU, 32, Color(0.95, 0.6, 0.1), 3.0)
 			draw_string(_font, p + Vector2(-90, -42), "A / click: %s" % CardLibrary.card(aim_id).name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 		else:
-			_draw_icon("anatrasportele", p, 0.7)
-			draw_arc(p, 30, 0, TAU, 32, INK, 2.0)
-			draw_string(_font, p + Vector2(-90, -42), "A / click: teleport here", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+			var spot := CardLibrary.teleport_spot(fighter, to_world(p))
+			var locked := spot != Vector2.INF and CardLibrary.teleport_through_lock(fighter, spot)
+			if spot == Vector2.INF or locked:
+				# no free floor here (outside the map, inside a wall) or behind a locked door: red cross, won't play
+				draw_line(p + Vector2(-16, -16), p + Vector2(16, 16), RED, 4.0)
+				draw_line(p + Vector2(16, -16), p + Vector2(-16, 16), RED, 4.0)
+				draw_string(_font, p + Vector2(-90, -42), "That room is locked" if locked else "Can't teleport there", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, RED)
+			else:
+				var s := to_screen(spot)                # where she will land (snapped off walls and furniture)
+				_draw_icon("anatrasportele", s, 0.7)
+				draw_arc(s, 30, 0, TAU, 32, INK, 2.0)
+				draw_string(_font, p + Vector2(-90, -42), "A / click: teleport here", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 	if picking:
 		var options := pick_options()
 		var top := pick_rect(0).position.y
@@ -413,7 +424,7 @@ func _draw_rewards() -> void:
 	if deck.offer.is_empty():
 		return
 	var top := reward_rect(0).position.y
-	_draw_bold("Reward: pick 1 (%d left)" % deck.pending_rewards, Vector2(20, top - 10), 200, 16, INK)
+	_draw_bold("Reward: pick 1 (%d left)" % deck.pending_rewards, Vector2(reward_rect(0).position.x, top - 10), 200, 16, INK, Color(1, 1, 1, 0.8))
 	for k in deck.offer.size():
 		var r := reward_rect(k)
 		if r.has_point(_mouse_pos) or k == reward_focus:
@@ -445,19 +456,60 @@ func _draw_deck_pile() -> void:
 	draw_string(_font, r.position + Vector2(0, r.size.y * 0.75), "Draw: %d" % Deck.draw_cost(), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, ink)
 	draw_string(_font, r.position + Vector2(0, r.size.y + 20), "Y / Up", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, ink)
 
+const BAR_W := 18.0
+const BAR_TOP := 64.0
+const MANA_COLOR := Color(0.25, 0.45, 0.95)
+const HEALTH_COLOR := Color(0.86, 0.24, 0.24)
+
 func _draw_mana() -> void:
-	# One line, no number: fills with mana and creeps up while it regenerates.
+	# Left edge, bottom to top, no number: fills with mana and creeps up while it regenerates.
+	# Faint marks every 5 mana; an ink drop on top says what it is.
 	var r := mana_bar_rect()
 	var fill := minf((Game.mana + Game.regen_progress()) / float(Game.MAX_MANA), 1.0)
+	_draw_bar(r, fill, MANA_COLOR, 5.0 / Game.MAX_MANA)
+	var c := Vector2(r.get_center().x, r.position.y - 20)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -11), c + Vector2(7, 2), c + Vector2(0, 9), c + Vector2(-7, 2)]), MANA_COLOR)
+	draw_circle(c + Vector2(0, 2), 7.0, MANA_COLOR)
+	draw_arc(c + Vector2(0, 2), 7.0, 0, TAU, 16, INK, 1.5)
+
+func _draw_health() -> void:
+	# Right edge, one notch per health point, the number under it and a heart on top.
+	if fighter == null:
+		return
+	var r := health_bar_rect()
+	var mx := maxi(fighter.max_health, 1)
+	_draw_bar(r, clampf(float(fighter.health) / mx, 0.0, 1.0), HEALTH_COLOR, 1.0 / mx if mx <= 30 else 0.0)
+	var c := Vector2(r.get_center().x, r.position.y - 20)
+	draw_circle(c + Vector2(-4, -3), 5.0, HEALTH_COLOR)
+	draw_circle(c + Vector2(4, -3), 5.0, HEALTH_COLOR)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-9, -1), c + Vector2(9, -1), c + Vector2(0, 9)]), HEALTH_COLOR)
+	var txt := "%d/%d" % [fighter.health, fighter.max_health]
+	_draw_bold(txt, Vector2(r.end.x - 60, r.end.y + 22), 60, 16, INK, Color(1, 1, 1, 0.8))   # stays on screen
+
+## A pen-outlined tube on paper, filled from the bottom; `notch` = fraction between tick marks (0 = none).
+func _draw_bar(r: Rect2, fill: float, col: Color, notch: float) -> void:
+	draw_rect(r, Color(0.99, 0.98, 0.94, 0.85))
 	if fill > 0.0:
-		draw_rect(Rect2(r.position, Vector2(r.size.x * fill, r.size.y)), Color(0.25, 0.45, 0.95))
+		var h := r.size.y * fill
+		draw_rect(Rect2(Vector2(r.position.x, r.end.y - h), Vector2(r.size.x, h)), col)
+		draw_line(Vector2(r.position.x + 4, r.end.y - h + 3), Vector2(r.position.x + 4, r.end.y - 3), Color(1, 1, 1, 0.35), 3.0)
+	if notch > 0.0:
+		var f := notch
+		while f < 0.999:
+			var y := r.end.y - r.size.y * f
+			draw_line(Vector2(r.position.x, y), Vector2(r.position.x + r.size.x * 0.45, y), Color(INK, 0.45), 1.5)
+			f += notch
 	draw_rect(r, INK, false, 2.0)
 	# Confidence: a number for now (DESIGN: no cap, benefits not designed yet).
 	draw_string(_font, Vector2(r.position.x, r.position.y - 8), "Confidence %d" % Game.confidence,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 
+## Mana: a tall bar on the left edge. Health: the same on the right edge (deck pile sits left of it).
 func mana_bar_rect() -> Rect2:
-	return Rect2(20, screen_size().y - 48, 260, 14)
+	return Rect2(16, BAR_TOP, BAR_W, screen_size().y - BAR_TOP - 30)
+
+func health_bar_rect() -> Rect2:
+	return Rect2(screen_size().x - 16 - BAR_W, BAR_TOP, BAR_W, screen_size().y - BAR_TOP - 54)
 
 func _draw_card_at(i: int) -> void:
 	var rect := card_rect(i)

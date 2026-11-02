@@ -416,35 +416,147 @@ func _draw_smudge(r: Rect2) -> void:
 		y += 11.0
 		i += 1
 
+## Colored-pencil washes under the ink (props only; the paper stays mostly blank).
+const WOOD := Color(0.80, 0.60, 0.38, 0.42)
+const WOOD_DARK := Color(0.52, 0.34, 0.19, 0.55)
+const METAL := Color(0.55, 0.62, 0.72, 0.38)
+const STONE := Color(0.62, 0.62, 0.66, 0.28)
+const SHADOW := Color(0.13, 0.23, 0.55, 0.10)
+const BOOKS := [Color(0.72, 0.25, 0.22, 0.75), Color(0.25, 0.48, 0.36, 0.75), Color(0.85, 0.66, 0.25, 0.75),
+	Color(0.24, 0.36, 0.62, 0.75), Color(0.48, 0.30, 0.50, 0.75), Color(0.56, 0.40, 0.26, 0.75)]
+
+## 0..1, the same every frame for the same prop and index (so books don't flicker).
+func _rand(r: Rect2, i: int) -> float:
+	var h := sin(r.position.x * 3.17 + r.position.y * 7.31 + i * 12.77) * 43758.5453
+	return h - floorf(h)
+
+## Soft shadow down-right, so props sit on the page.
+func _prop_shadow(r: Rect2) -> void:
+	draw_rect(Rect2(r.position + Vector2(5, 6), r.size), SHADOW)
+
+func _draw_chair(c: Vector2, back_dir: Vector2) -> void:
+	# top-down chair: seat square, back rail on the far side, 2 visible leg ticks
+	var seat := Rect2(c - Vector2(9, 9), Vector2(18, 18))
+	draw_rect(seat, WOOD)
+	_ink_rect(seat, INK, 1.6)
+	var side := back_dir.orthogonal()
+	var b := c + back_dir * 12.0
+	draw_line(b - side * 10.0, b + side * 10.0, WOOD_DARK, 5.0)
+	_ink_line(b - side * 10.0, b + side * 10.0, INK, 2.0)
+
 func _draw_obstacle(kind: String, r: Rect2) -> void:
 	var inner := r.grow(-4)
 	match kind:
-		"desk", "table":
+		"desk":
+			# wooden desk seen from above: top, darker front edge, papers and an ink pot, a chair behind it
+			_prop_shadow(inner)
+			draw_rect(inner, WOOD)
+			draw_rect(Rect2(inner.position.x, inner.end.y - 7, inner.size.x, 7), WOOD_DARK)
 			_ink_rect(inner)
-			_ink_line(inner.position + Vector2(4, 6), Vector2(inner.end.x - 4, inner.position.y + 6), INK_SOFT, 1.5)
-			if kind == "table":
-				_hatch(inner.grow(-6), 14.0)
+			_ink_line(Vector2(inner.position.x, inner.end.y - 7), Vector2(inner.end.x, inner.end.y - 7), INK, 1.2)
+			var paper := Rect2(inner.position + Vector2(inner.size.x * 0.18, 6), Vector2(18, 14))
+			draw_set_transform(paper.get_center(), -0.15)
+			draw_rect(Rect2(-paper.size * 0.5, paper.size), Color(1, 1, 1, 0.95))
+			draw_rect(Rect2(-paper.size * 0.5, paper.size), INK, false, 1.0)
+			for k in 3:
+				draw_line(Vector2(-6, -3 + k * 3), Vector2(6, -3 + k * 3), INK_SOFT, 1.0)
+			draw_set_transform(Vector2.ZERO)
+			var pot := Vector2(inner.end.x - 12, inner.position.y + 12)
+			draw_circle(pot, 4.5, INK)
+			_ink_line(pot + Vector2(2, -2), pot + Vector2(10, -12), INK, 1.5)    # quill
+			_draw_chair(Vector2(inner.get_center().x, inner.position.y - 12), Vector2.UP)
+		"table":
+			# big wooden table (judge's bench, map table): panelled front, papers spread, chairs behind
+			_prop_shadow(inner)
+			draw_rect(inner, WOOD)
+			var front := Rect2(inner.position.x, inner.end.y - 12, inner.size.x, 12)
+			draw_rect(front, WOOD_DARK)
+			_ink_rect(inner, INK, 2.5)
+			_ink_line(front.position, Vector2(front.end.x, front.position.y), INK, 1.5)
+			var x := front.position.x + 22.0
+			while x < front.end.x - 10:
+				_ink_rect(Rect2(x - 12, front.position.y + 3, 18, 6), INK_SOFT, 1.0)
+				x += 30.0
+			var n := int(inner.size.x / 60.0)
+			for k in n:
+				var pc := Vector2(inner.position.x + (k + 0.5) * inner.size.x / n, inner.position.y + 14 + _rand(r, k) * 6)
+				draw_set_transform(pc, (_rand(r, k + 9) - 0.5) * 0.6)
+				draw_rect(Rect2(-8, -6, 16, 12), Color(1, 1, 1, 0.9))
+				draw_rect(Rect2(-8, -6, 16, 12), INK_SOFT, false, 1.0)
+				draw_set_transform(Vector2.ZERO)
+			var chairs := maxi(1, int(inner.size.x / 96.0))
+			for k in chairs:
+				_draw_chair(Vector2(inner.position.x + (k + 0.5) * inner.size.x / chairs, inner.position.y - 12), Vector2.UP)
 		"bench":
-			_ink_rect(inner.grow_individual(0, -6, 0, -6))
-			var x := inner.position.x + 12
-			while x < inner.end.x - 6:
-				_ink_line(Vector2(x, inner.position.y + 8), Vector2(x, inner.end.y - 8), INK_SOFT, 1.0)
-				x += 18
+			# a pew: seat plank with a backrest along the top, scrolled ends, seat lines between places
+			var seat := inner.grow_individual(0, -12, 0, -4)
+			_prop_shadow(seat)
+			draw_rect(seat, WOOD)
+			var back := Rect2(inner.position.x, inner.position.y + 4, inner.size.x, 8)
+			draw_rect(back, WOOD_DARK)
+			_ink_rect(seat)
+			_ink_rect(back, INK, 2.0)
+			for end_x in [inner.position.x, inner.end.x]:
+				_ink_circle(Vector2(end_x, back.get_center().y), 5.0, INK, 1.8)
+			var place := inner.position.x + 48.0
+			while place < inner.end.x - 20:
+				_ink_line(Vector2(place, seat.position.y + 4), Vector2(place, seat.end.y - 4), INK_SOFT, 1.0)
+				place += 48.0
 		"shelf":
-			_ink_rect(inner)
-			var yy := inner.position.y + 8
-			while yy < inner.end.y - 4:
-				_ink_line(Vector2(inner.position.x + 4, yy), Vector2(inner.end.x - 4, yy), INK, 1.0)
-				yy += 9
+			# bookcase: wooden frame, shelf boards, rows of coloured book spines (some leaning, some gaps)
+			_prop_shadow(inner)
+			draw_rect(inner, WOOD_DARK)
+			var shelf_h := 22.0
+			var row := 0
+			var yy := inner.position.y + 4
+			while yy + shelf_h <= inner.end.y - 2:
+				var bx := inner.position.x + 4
+				var k := 0
+				while bx < inner.end.x - 5:
+					var w := 4.0 + floorf(_rand(r, row * 31 + k) * 4.0)
+					if bx + w > inner.end.x - 4:
+						break
+					if _rand(r, row * 17 + k + 5) < 0.12:
+						bx += w + 2           # a gap on the shelf
+					else:
+						var bh := shelf_h - 4 - floorf(_rand(r, row * 7 + k) * 6.0)
+						var col: Color = BOOKS[int(_rand(r, row * 13 + k * 3) * BOOKS.size()) % BOOKS.size()]
+						var book := Rect2(bx, yy + shelf_h - bh - 1, w, bh)
+						draw_rect(book, Color(0.99, 0.97, 0.92))
+						draw_rect(book, col)
+						draw_line(Vector2(bx, book.position.y + 3), Vector2(bx + w, book.position.y + 3), Color(1, 1, 1, 0.5), 1.0)
+						bx += w + 0.6
+					k += 1
+				_ink_line(Vector2(inner.position.x, yy + shelf_h), Vector2(inner.end.x, yy + shelf_h), INK, 1.5)
+				yy += shelf_h + 2
+				row += 1
+			_ink_rect(inner, INK, 2.5)
 		"cabinet":
-			_ink_rect(inner)
-			_hatch(inner, 7.0)
-			_ink_line(Vector2(inner.get_center().x - 5, inner.position.y + 8), Vector2(inner.get_center().x + 5, inner.position.y + 8), INK, 2.0)
+			# filing cabinet: grey metal, a drawer per tile with a handle and a label slot
+			_prop_shadow(inner)
+			draw_rect(inner, METAL)
+			_ink_rect(inner, INK, 2.2)
+			var drawers := maxi(1, int(round(inner.size.y / 24.0)))
+			var dh := inner.size.y / drawers
+			for k in drawers:
+				var dr := Rect2(inner.position.x + 4, inner.position.y + k * dh + 3, inner.size.x - 8, dh - 6)
+				_ink_rect(dr, INK_SOFT, 1.2)
+				var c := dr.get_center()
+				draw_rect(Rect2(c + Vector2(-6, -dh * 0.22), Vector2(12, 5)), Color(1, 1, 1, 0.85))
+				_ink_line(c + Vector2(-7, 3), c + Vector2(7, 3), INK, 2.5)
 		"column":
+			draw_circle(r.get_center() + Vector2(4, 5), T * 0.42, SHADOW)
+			draw_circle(r.get_center(), T * 0.42, STONE)
 			_ink_circle(r.get_center(), T * 0.42, INK, 2.5)
 			_ink_circle(r.get_center(), T * 0.28, INK_SOFT, 1.5)
+			for k in 8:                                   # fluting
+				var a := TAU * k / 8.0
+				draw_line(r.get_center() + Vector2(cos(a), sin(a)) * T * 0.3, r.get_center() + Vector2(cos(a), sin(a)) * T * 0.4, INK_SOFT, 1.0)
 		"pedestal":
+			_prop_shadow(r.grow(-6))
+			draw_rect(r.grow(-6), STONE)
 			_ink_rect(r.grow(-6))
+			_ink_rect(r.grow(-11), INK_SOFT, 1.2)
 			_ink_circle(r.get_center(), T * 0.22, INK, 2.0)
 		"tomb":
 			var top := Rect2(inner.position, Vector2(inner.size.x, inner.size.x))

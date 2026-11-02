@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	var x: float = {"devastazione": -16.0, "rilassamento": 16.0, "risarcimento": 32.0}[kind]
-	var c := Vector2(x, -Fighter.RADIUS - 14)
+	var c := Vector2(x, -Fighter.HERO_PIVOT * 2.0 - 14.0)   # above her cap, beside the Palla ombra ring
 	var col: Color = {"devastazione": Color(0.75, 0.2, 0.2), "rilassamento": Color(0.2, 0.55, 0.3),
 		"risarcimento": Color(0.29, 0.56, 0.85)}[kind]
 	draw_circle(c, 5, col)

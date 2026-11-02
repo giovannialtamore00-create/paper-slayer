@@ -223,3 +223,8 @@
   Waiting for the author's playtest.
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: bubble language, empty deck. UI issues left: see `PAPER_SLAYER_PLAYTEST.md`.
+- U1 waiting for the author's playtest; merge `ui-enhance` into main only after his OK.
+- UI follow-ups proposed (not approved yet, from `PAPER_SLAYER_PLAYTEST.md`): goal on screen (where to go next,
+  auditorium unlock), cards fade while not in use so the map under the hand shows, bigger card text in small windows,
+  labels on cooldown rings, real art for Ember Imp / Frost Imp. Mana starvation of the card player goes to the
+  balancing session. Boss test "comes back where the clone was" picks a random clone (coin flip), not fixed.

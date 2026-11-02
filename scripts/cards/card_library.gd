@@ -47,8 +47,6 @@ const NEW_CARDS := {
 	"rotolata": {"name": "Rotolata", "cost": PLACEHOLDER_COST_ROTOLATA, "text": "Fighter can roll: dash under obstacles, hurts enemies", "text_color": INK, "target": "none"},
 }
 
-const PLACEHOLDER_MAX_PETS := 3
-
 ## Law cards (PAPER_SLAYER_CARDS.md). target "enemy" = drag/aim onto an enemy; "played" = pick a played card.
 const PLACEHOLDER_COST_RISARCIMENTO := 3
 const PLACEHOLDER_COST_CAVILLO := 1
@@ -96,6 +94,24 @@ const HAMMER_CARDS := {
 	"terremoto": {"name": "Terremoto", "cost": PLACEHOLDER_COST_TERREMOTO, "text": "Hammer hits shake the area and knock enemies back", "text_color": INK, "target": "none"},
 	"palline_carta": {"name": "Palline di carta", "cost": PLACEHOLDER_COST_PALLINE, "text": "Weapon: shoot paper balls. Hold for power", "text_color": INK, "target": "none"},
 }
+## Followers (DESIGN "Followers"): one at a time; Mudino counts too.
+## Powers are played on the follower and last as long as it lives.
+const PLACEHOLDER_COST_STAGISTA := 4
+const PLACEHOLDER_COST_RUGGITO := 3
+const PLACEHOLDER_COST_INCORAGGIAMENTO := 2
+
+const FOLLOWER_CARDS := {
+	"stagista": {"name": "Stagista", "cost": PLACEHOLDER_COST_STAGISTA, "text": "Follower: an intern who follows the fighter", "text_color": INK, "target": "none"},
+	"ruggito": {"name": "Ruggito", "cost": PLACEHOLDER_COST_RUGGITO, "text": "Follower power: roars every 10 s, scares enemies", "text_color": INK, "target": "none"},
+	"incoraggiamento": {"name": "Incoraggiamento", "cost": PLACEHOLDER_COST_INCORAGGIAMENTO, "text": "Literate follower cheers kills: +1 confidence", "text_color": INK, "target": "none"},
+}
+const FOLLOWER_CARD_IDS := ["mudino", "stagista"]                            # cards that bring a follower
+const POWER_CARD_IDS := ["ruggito", "incoraggiamento"]                       # cards played on the follower
+const LITERATE_POWER_IDS := ["incoraggiamento"]                             # only for literate followers (Stagista)
+
+static func _new_follower(id: String) -> Follower:
+	return Mudino.new() if id == "mudino" else Stagista.new()
+
 const WEAPON_OF := {"martellone": "martellone", "palline_carta": "palline"}     # card -> weapon id
 const ABILITY_OF := {"palla_ombra": "palla_ombra", "rotolata": "rotolata", "lancio_martello": "lancio_martello"}
 
@@ -103,7 +119,10 @@ const REPLACED := ["heal"]                  # Panino al Prosciutto replaces Heal
 
 ## The cards that go in the deck: the test cards + the author's cards (Heal is replaced by Panino).
 static func ids() -> Array:
-	return (CARDS.keys() + NEW_CARDS.keys() + LAW_CARDS.keys() + HAMMER_CARDS.keys()).filter(func(id): return id not in REPLACED)
+	return (CARDS.keys() + NEW_CARDS.keys() + LAW_CARDS.keys() + HAMMER_CARDS.keys() + FOLLOWER_CARDS.keys()).filter(func(id): return id not in REPLACED)
+
+static func follower_ids() -> Array:
+	return FOLLOWER_CARDS.keys()
 
 static func new_ids() -> Array:
 	return NEW_CARDS.keys()
@@ -115,7 +134,7 @@ static func hammer_ids() -> Array:
 	return HAMMER_CARDS.keys()
 
 static func card(id: String) -> Dictionary:
-	for group in [CARDS, NEW_CARDS, LAW_CARDS]:
+	for group in [CARDS, NEW_CARDS, LAW_CARDS, FOLLOWER_CARDS]:
 		if group.has(id):
 			return group[id]
 	return HAMMER_CARDS[id]
@@ -153,6 +172,16 @@ static func refusal(id: String, ctx: Dictionary) -> String:
 ## Weapon, ability and passive cards need a free slot (and some need the hammer).
 static func _slot_refusal(id: String, f: Fighter) -> String:
 	var hammer: Hammer = f.get_node_or_null("Hammer")
+	if id in FOLLOWER_CARD_IDS and Follower.of(f) != null:
+		return "Already has a follower"
+	if id in POWER_CARD_IDS:
+		var follower := Follower.of(f)
+		if follower == null:
+			return "Needs a follower"
+		if id in follower.powers:
+			return "Already has it"
+		if id in LITERATE_POWER_IDS and not follower.literate:
+			return "Not literate"
 	if WEAPON_OF.has(id):
 		if WEAPON_OF[id] in f.weapons:
 			return "Already equipped"
@@ -229,13 +258,13 @@ static func apply(id: String, ctx: Dictionary) -> void:
 				f.add_child(p)
 		"anatrasportele":
 			f.teleport_to(ctx.target)
-		"mudino":
-			var pets := f.get_parent().get_children().filter(func(n): return n is Mudino)
-			if pets.size() < PLACEHOLDER_MAX_PETS:
-				var pet := Mudino.new()
-				pet.fighter = f
-				pet.position = f.global_position - f.facing * Mudino.PLACEHOLDER_FOLLOW_GAP
-				f.get_parent().add_child(pet)
+		"ruggito", "incoraggiamento":
+			Follower.of(f).add_power(id)
+		"mudino", "stagista":
+			var pet := _new_follower(id)
+			pet.fighter = f
+			pet.position = f.global_position - f.facing * Follower.PLACEHOLDER_FOLLOW_GAP
+			f.get_parent().add_child(pet)
 		"devastazione", "rilassamento":
 			TimedEffect.start(f, id)
 		"pioggia_graffette":

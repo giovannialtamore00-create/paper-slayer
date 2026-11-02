@@ -46,6 +46,7 @@ func setup(d: Deck, f: Fighter) -> void:
 	deck.changed.connect(queue_redraw)
 	deck.card_burned.connect(_on_card_burned)
 	Game.mana_changed.connect(func(_m, _mx): queue_redraw())
+	Game.confidence_changed.connect(func(_c): queue_redraw())
 
 func _on_card_burned(id: String) -> void:
 	var y := screen_size().y - CARD_SIZE.y - BOTTOM_MARGIN - 10
@@ -451,6 +452,9 @@ func _draw_mana() -> void:
 	if fill > 0.0:
 		draw_rect(Rect2(r.position, Vector2(r.size.x * fill, r.size.y)), Color(0.25, 0.45, 0.95))
 	draw_rect(r, INK, false, 2.0)
+	# Confidence: a number for now (DESIGN: no cap, benefits not designed yet).
+	draw_string(_font, Vector2(r.position.x, r.position.y - 8), "Confidence %d" % Game.confidence,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 
 func mana_bar_rect() -> Rect2:
 	return Rect2(20, screen_size().y - 48, 260, 14)

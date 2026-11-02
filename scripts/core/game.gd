@@ -3,12 +3,14 @@ extends Node
 ## Mana is one pool shared by the fighter and the card player.
 
 signal mana_changed(mana: int, max_mana: int)
+signal confidence_changed(confidence: int)
 
 const MAX_MANA := 20
 const DEFAULT_VOLUME := 0.3   # 30% of the engine default; sound starts muted (game rule)
 const PLACEHOLDER_MANA_REGEN_SECONDS := 2.0   # +1 mana every this many seconds
 
 var mana: int = MAX_MANA
+var confidence := 0
 var _regen_timer := 0.0
 
 func _ready() -> void:
@@ -29,6 +31,8 @@ func reset() -> void:
 	mana = MAX_MANA
 	_regen_timer = 0.0
 	mana_changed.emit(mana, MAX_MANA)
+	confidence = 0
+	confidence_changed.emit(confidence)
 
 ## 0..1: how far the next +1 mana has refilled (0 when full).
 func regen_progress() -> float:
@@ -44,6 +48,11 @@ func spend_mana(cost: int) -> bool:
 	mana -= cost
 	mana_changed.emit(mana, MAX_MANA)
 	return true
+
+## Confidence (DESIGN "Stats and resources"): no cap, can be lost or consumed; benefits not designed yet.
+func add_confidence(amount: int) -> void:
+	confidence = maxi(confidence + amount, 0)
+	confidence_changed.emit(confidence)
 
 ## Adds mana (negative amounts remove it, e.g. the fighter losing mana), clamped to 0..MAX_MANA.
 func add_mana(amount: int) -> void:

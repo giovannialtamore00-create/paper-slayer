@@ -36,6 +36,11 @@ func _ready() -> void:
 			_show_law_cards()
 		elif arg == "--showcase-hammer":
 			_show_hammer_cards()
+		elif arg == "--showcase-followers":         # follower cards in hand, a Stagista following the fighter, roaring
+			_show_follower_cards()
+			CardLibrary.apply.call_deferred("stagista", {"fighter": fighter})
+			CardLibrary.apply.call_deferred("ruggito", {"fighter": fighter})
+			CardLibrary.apply.call_deferred("incoraggiamento", {"fighter": fighter})
 		elif arg == "--boss":                        # screenshot: the boss fight, after his first spell
 			go_to_boss.call_deferred()
 			_shot_frames = 200
@@ -92,6 +97,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			cmd = {"debug": "spawn", "id": "frost_imp"}
 		KEY_F9:
 			cmd = {"debug": "boss"}
+		KEY_F10:
+			cmd = {"debug": "follower_cards"}
 	if cmd.is_empty():
 		return
 	if Net.running:
@@ -117,6 +124,7 @@ func execute_command(cmd: Dictionary) -> void:
 		"new_cards": _show_new_cards()
 		"law_cards": _show_law_cards()
 		"hammer_cards": _show_hammer_cards()
+		"follower_cards": _show_follower_cards()
 		"spawn": spawn_debug_mob(cmd.id)
 		"boss": go_to_boss()
 
@@ -187,6 +195,12 @@ func _show_law_cards() -> void:
 ## Debug: the hand becomes the 5 hammer + paper ball cards.
 func _show_hammer_cards() -> void:
 	deck.hand.assign(CardLibrary.hammer_ids())
+	deck.hand_state.clear()
+	deck.changed.emit()
+
+## Debug: the hand becomes the follower cards (Mudino + the follower group).
+func _show_follower_cards() -> void:
+	deck.hand.assign(["mudino"] + CardLibrary.follower_ids())
 	deck.hand_state.clear()
 	deck.changed.emit()
 

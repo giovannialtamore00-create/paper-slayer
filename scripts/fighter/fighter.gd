@@ -16,6 +16,7 @@ signal rolled(direction: Vector2)
 signal damaged(amount: int)               # health actually lost by a hit (after armor)
 signal hit_blocked                         # Obiezione cancelled a hit
 signal element_hit(element: String)       # a fire / ice hit landed (Player B's hand burns / a card freezes)
+signal killed(enemy: Node)                 # an enemy she hit died (not card kills: Pioggia graffette, Sentenza)
 
 const PLACEHOLDER_MAX_HEALTH := 10
 const PLACEHOLDER_MOVE_SPEED := 338.0

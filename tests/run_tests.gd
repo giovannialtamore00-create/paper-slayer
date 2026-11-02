@@ -45,6 +45,9 @@ func _run() -> void:
 	await _test_death_respawn()
 	_test_card_art()
 	await _test_author_cards()
+	await _test_stagista()
+	await _test_ruggito()
+	await _test_incoraggiamento()
 	await _test_rotolata_roll()
 	await _test_law_cards()
 	await _test_law_enemy_cards()
@@ -506,7 +509,7 @@ func _test_deck_basics() -> void:
 	var deck = _main.deck
 	_check(deck.hand.size() == 4, "4 cards drawn at start")
 	var total: int = CardLibrary.ids().size() * deck.PLACEHOLDER_COPIES_PER_CARD
-	_check(CardLibrary.ids().size() == 28 and deck.draw_pile.size() == total - 4, "%d left in deck (%d total, 28 cards x2)" % [total - 4, total])
+	_check(CardLibrary.ids().size() == 31 and deck.draw_pile.size() == total - 4, "%d left in deck (%d total, 31 cards x2)" % [total - 4, total])
 	var c := await _cards(["greed", "fast_boost", "rage", "rage"])
 	var r = c.deck.play(2, {"fighter": c.f})
 	_check(r == 0 and c.game.mana == c.game.MAX_MANA - 3, "play Rage: pays 3 mana")
@@ -1228,10 +1231,144 @@ func _fake_enemy(at: Vector2) -> Node2D:
 	_main.add_child(e)
 	return e
 
+## F1: the Stagista follower card (one follower at a time, Mudino counts).
+func _test_stagista() -> void:
+	print("Stagista (follower)")
+	_check("stagista" in CardLibrary.ids(), "Stagista is in the deck list")
+	_check(ResourceLoader.exists("res://assets/cards/stagista.png"), "Stagista card art exists")
+	var c := await _cards(["stagista", "mudino", "stagista"])
+	var f: Fighter = c.f
+	var game = c.game
+	var before: int = game.mana
+	_check(c.deck.play(0, {"fighter": f}) == 0, "Stagista card plays")
+	_check(game.mana == before - CardLibrary.PLACEHOLDER_COST_STAGISTA, "costs %d mana" % CardLibrary.PLACEHOLDER_COST_STAGISTA)
+	var s = Follower.of(f)
+	_check(s is Stagista and s.literate, "a literate Stagista joins the fighter")
+	await _frames(2)
+	_check(s.sprite.texture != null and s.sprite.texture.get_width() > 20, "she is drawn with her baked frames")
+	_check(s.health == Follower.PLACEHOLDER_HEALTH, "she has %d health" % s.health)
+	f.teleport_to(f.global_position + Vector2(250, 0))
+	await _frames(10)
+	_check(s.moving and s.sprite.texture in s._sets.walk.frames, "walking: walk frames")
+	await _frames(90)
+	_check(s.global_position.distance_to(f.global_position) < 80.0, "she follows the fighter (%.0f px)" % s.global_position.distance_to(f.global_position))
+	_check(not s.moving and s.sprite.texture in s._sets.idle.frames, "standing: idle frames")
+	_check(s.talk_min == 15.0 and s.talk_max == 60.0, "talks every 15-60 s")
+	var said := {}
+	for i in 30:
+		s.talk_left = 0.01
+		await _frames(1)
+		said[s.bubble.text] = true
+	_check(said.keys().all(func(t): return t in Stagista.LINES) and said.size() == 3, "she says only her 3 lines %s" % [said.keys()])
+	var mana: int = game.mana
+	_check(c.deck.play(0, {"fighter": f}) == 2 and c.deck.hand.size() == 2 and game.mana == mana, "Mudino refused while she follows, no mana spent")
+	_check(c.deck.play(1, {"fighter": f}) == 2, "a second Stagista is refused")
+	s.take_damage(Follower.PLACEHOLDER_HEALTH)
+	await _frames(1)
+	_check(Follower.of(f) == null, "at 0 health she dies")
+	_check(c.deck.play(0, {"fighter": f}) == 0 and Follower.of(f) is Mudino, "with no follower, Mudino can come")
+
+## F2: Ruggito, a follower power: roars now and every 10 s, nearby enemies walk away and don't attack.
+func _test_ruggito() -> void:
+	print("Ruggito (follower power)")
+	_check(ResourceLoader.exists("res://assets/cards/ruggito.png"), "Ruggito card art exists")
+	var c := await _cards(["ruggito", "mudino", "ruggito"])
+	var f: Fighter = c.f
+	_check(c.deck.play(0, {"fighter": f}) == 2 and c.deck.hand.size() == 3, "no follower: Ruggito refused, stays in hand")
+	c.deck.play(1, {"fighter": f})
+	var pet = Follower.of(f)
+	await _frames(2)
+	var near: Mob = FloorView.make_mob("goblin_judges")
+	near.position = pet.global_position + Vector2(150, 0)
+	var far: Mob = FloorView.make_mob("goblin_judges")
+	far.position = pet.global_position + Vector2(Follower.PLACEHOLDER_ROAR_RADIUS + 200, 0)
+	_main.add_child(near)
+	_main.add_child(far)
+	await _frames(1)
+	near.activate(f)
+	var roars := []
+	pet.roared.connect(func(n): roars.append(n))
+	_check(c.deck.play(0, {"fighter": f}) == 0 and "ruggito" in pet.powers, "Ruggito plays on Mudino")
+	_check(roars.size() == 1 and pet.bubble.text == Follower.PLACEHOLDER_ROAR_LINE, "it roars at once (\"%s\")" % pet.bubble.text)
+	_check(near.is_scared() and not far.is_scared(), "the near enemy is scared, the far one is not")
+	far.queue_free()
+	var d0 := near.global_position.distance_to(f.global_position)
+	var shots := 0
+	for i in 100:   # goblin shoots at 1.36 s of its loop; the scare lasts 2 s
+		await _frames(1)
+		shots += root.find_children("*", "MobShot", true, false).size()
+	_check(near.global_position.distance_to(f.global_position) > d0 + 40.0, "the scared enemy walks away (%.0f -> %.0f px)" % [d0, near.global_position.distance_to(f.global_position)])
+	_check(shots == 0 and not near.bubble.is_showing(), "the scared enemy does not attack or shout")
+	_check(c.deck.play(0, {"fighter": f}) == 2, "a second Ruggito is refused (already has it)")
+	await _frames(300)
+	await _frames(305)
+	_check(roars.size() == 2, "it roars again after 10 s")
+	var boss: Mob = FloorView.make_mob("goblin_judges")
+	boss.is_boss = true
+	boss.scare(2.0)
+	_check(not boss.is_scared(), "bosses are not scared")
+	boss.free()
+	pet.take_damage(Follower.PLACEHOLDER_HEALTH)
+	await _frames(1)
+	c.deck.hand.assign(["ruggito"])
+	c.deck.hand_state.clear()
+	_check(c.deck.play(0, {"fighter": f}) == 2, "the follower died: power gone, Ruggito needs a new follower")
+
+## F3: Incoraggiamento, a power for literate followers: cheers each fighter kill, +1 confidence.
+func _test_incoraggiamento() -> void:
+	print("Incoraggiamento (literate follower power) + confidence")
+	_check(ResourceLoader.exists("res://assets/cards/incoraggiamento.png"), "Incoraggiamento card art exists")
+	var c := await _cards(["incoraggiamento", "mudino", "incoraggiamento"])
+	var f: Fighter = c.f
+	var game = c.game
+	_check(game.confidence == 0, "confidence starts at 0")
+	_check(c.deck.play(0, {"fighter": f}) == 2, "no follower: refused")
+	c.deck.play(1, {"fighter": f})
+	_check(c.deck.play(0, {"fighter": f}) == 2 and c.deck.hand.size() == 2, "Mudino is not literate: refused, stays in hand")
+	Follower.of(f).take_damage(Follower.PLACEHOLDER_HEALTH)
+	await _frames(1)
+	CardLibrary.apply("stagista", {"fighter": f})
+	var s = Follower.of(f)
+	_check(c.deck.play(0, {"fighter": f}) == 0 and "incoraggiamento" in s.powers, "plays on the Stagista")
+	_check(Follower.ENCOURAGEMENT_WORDS.all(func(w): return w in s.lines), "her lines now include %s" % [Follower.ENCOURAGEMENT_WORDS])
+	_check(Follower.GIFT_WORDS.all(func(w): return w not in s.lines), "gift mode words stay off")
+	_check(c.deck.play(0, {"fighter": f}) == 2, "a second Incoraggiamento is refused")
+	# A snip kill: she cheers, +1 confidence.
+	f.facing = Vector2.RIGHT
+	var mob: Mob = FloorView.make_mob("goblin_judges")
+	mob.position = f.global_position + Vector2(40, 0)
+	_main.add_child(mob)
+	await _frames(1)
+	mob.activate(f)
+	mob.health = 1
+	f.attack()
+	await _frames(2)
+	_check(not is_instance_valid(mob) or mob.is_queued_for_deletion(), "the fighter's snip kills the enemy")
+	_check(game.confidence == 1, "a fighter kill gives +1 confidence (%d)" % game.confidence)
+	_check(s.bubble.is_showing() and s.bubble.text in Follower.ENCOURAGEMENT_WORDS, "she cheers \"%s\"" % s.bubble.text)
+	# Card kills don't count (DESIGN "Killer"): Sentenza and Pioggia graffette.
+	var m2: Mob = FloorView.make_mob("goblin_judges")
+	m2.position = f.global_position + Vector2(200, 0)
+	_main.add_child(m2)
+	await _frames(1)
+	m2.activate(f)
+	m2.execute()
+	await _frames(1)
+	var m3: Mob = FloorView.make_mob("goblin_judges")
+	m3.position = f.global_position + Vector2(200, 60)
+	_main.add_child(m3)
+	await _frames(1)
+	m3.activate(f)
+	m3.health = 1
+	_check(PaperClipRain.drop_on_screen(f) >= 1, "paper clips fall")
+	await _frames(40)
+	_check(not is_instance_valid(m3), "the clip kills the enemy")
+	_check(game.confidence == 1, "Sentenza and Pioggia graffette kills give no confidence (%d)" % game.confidence)
+
 func _test_author_cards() -> void:
 	print("author's cards: Mudino, Devastazione, Rilassamento, Pioggia graffette")
 	_check(CardLibrary.new_ids().all(func(id): return id in CardLibrary.ids()), "the 5 author's cards are in the deck list")
-	# Mudino: a pet follows the fighter and says its lines; at most 3 pets.
+	# Mudino: a pet follows the fighter and says its lines; it is a follower (one at a time).
 	var c := await _cards(["mudino"])
 	var f: Fighter = c.f
 	c.deck.play(0, {"fighter": f})
@@ -1243,9 +1380,9 @@ func _test_author_cards() -> void:
 	pets[0].talk_left = 0.01
 	await _frames(2)
 	_check(pets[0].bubble.is_showing() and pets[0].bubble.text in Mudino.LINES, "the pet says \"%s\"" % pets[0].bubble.text)
-	for i in 4:
-		CardLibrary.apply("mudino", {"fighter": f})
-	_check(_main.get_children().filter(func(n): return n is Mudino).size() == CardLibrary.PLACEHOLDER_MAX_PETS, "at most %d pets" % CardLibrary.PLACEHOLDER_MAX_PETS)
+	c.deck.hand.assign(["mudino"])
+	c.deck.hand_state.clear()
+	_check(c.deck.play(0, {"fighter": f}) == 2 and c.deck.hand == ["mudino"], "a second Mudino is refused (one follower), stays in hand")
 	# Devastazione: for 15 s hits reach twice as far (pierce through to enemies behind).
 	c = await _cards(["devastazione"])
 	f = c.f

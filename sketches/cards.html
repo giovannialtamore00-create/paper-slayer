@@ -335,10 +335,10 @@ CARDS.push(
   { id: 'prova', name: 'Prova schiacciante', cost: 2, text: 'Next hit on an enemy deals x2', acc: '#e8731f' },
   { id: 'condono', name: 'Condono', cost: 1, text: 'Remove bad effects, +2 mana', acc: '#ef6fa0' },
   { id: 'panino', name: 'Panino al Prosciutto', cost: 4, text: 'Refill health', acc: '#3aa655' },
-  { id: 'ruggito', name: 'Ruggito', cost: '?', text: 'Follower power: roars every 10 s, scares enemies', acc: '#f2a922' },
-  { id: 'stagista', name: 'Stagista', cost: '?', text: 'Follower: an intern who comes along', acc: '#d4564a' },
+  { id: 'ruggito', name: 'Ruggito', cost: 3, text: 'Follower power: roars every 10 s, scares enemies', acc: '#f2a922' },
+  { id: 'stagista', name: 'Stagista', cost: 4, text: 'Follower: an intern who follows the fighter', acc: '#d4564a' },
   { id: 'gomma', name: 'Gomma da masticare', cost: '?', text: '-5 stress', acc: '#ef6fa0' },
-  { id: 'incoraggiamento', name: 'Incoraggiamento', cost: '?', text: 'Follower power: +1 confidence per kill', acc: '#2e8b57' },
+  { id: 'incoraggiamento', name: 'Incoraggiamento', cost: 2, text: 'Literate follower cheers kills: +1 confidence', acc: '#2e8b57' },
   { id: 'campanella', name: 'Campanella', cost: 4, text: 'All enemies stop for 3 s', acc: '#e6b422' },
   { id: 'sciopero', name: 'Sciopero', cost: 3, text: 'Small enemies stop attacking 5 s', acc: '#d4564a' },
   { id: 'pausa', name: 'Pausa Pranzo', cost: '?', text: 'Heal the fighter and remove stress', acc: '#3aa655' },
@@ -548,16 +548,18 @@ function frameC(c, icon) {
 const GAME_IDS = { heal: 'heal', rage: 'rage', shield: 'shield', greed: 'greed', gummy: 'gummy_sword', boost: 'fast_boost', palla: 'palla_ombra', teleport: 'anatrasportele', mudino: 'mudino', devastazione: 'devastazione', rilassamento: 'rilassamento', pioggia: 'pioggia_graffette', rotolata: 'rotolata',
   risarcimento: 'risarcimento', cavillo: 'cavillo', obiezione: 'obiezione', appello: 'appello', ordine: 'ordine', sentenza: 'sentenza',
   prova: 'prova_schiacciante', condono: 'condono', panino: 'panino', campanella: 'campanella', sciopero: 'sciopero',
-  martellone: 'martellone', lancio: 'lancio_martello', richiamo: 'richiamo', terremoto: 'terremoto', palline: 'palline_carta' };
+  martellone: 'martellone', lancio: 'lancio_martello', richiamo: 'richiamo', terremoto: 'terremoto', palline: 'palline_carta',
+  stagista: 'stagista', ruggito: 'ruggito', incoraggiamento: 'incoraggiamento' };
 function cardArtSvg(c, icon) {
   const defs = document.querySelector('svg defs').outerHTML;
   const css = 'svg{--ink:#25418a;--paper:#f8f6ee} ' + [...document.styleSheets[0].cssRules].map(r => r.cssText).filter(t => t.startsWith('svg ')).join(' ');
   const body = frameA(c, icon).replace(/<text[\s\S]*?<\/text>/g, '').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="680" ');
   return body.replace('>', '>' + defs + '<style>' + css + '</style>');   // first '>' closes the opening <svg ...> tag
 }
-async function exportCards(saveUrl) {
+async function exportCards(saveUrl, only) {   // only: optional list of game ids to export
   for (const c of CARDS) {
     if (!GAME_IDS[c.id]) continue;   // not in the game yet
+    if (only && !only.includes(GAME_IDS[c.id])) continue;
     const svg = cardArtSvg(c, ICONS[c.id][(DEFAULTS[c.id] || 1) - 1]);
     const img = new Image();
     await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });

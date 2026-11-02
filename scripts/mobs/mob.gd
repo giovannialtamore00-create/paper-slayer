@@ -32,6 +32,8 @@ var target: Fighter
 var loop_t := 0.0
 var frozen_left := 0.0                   # s (Ordine, Campanella)
 var strike_left := 0.0                   # s (Sciopero)
+var scare_left := 0.0                    # s (Ruggito)
+var card_kill := false                   # set while a card's own effect hits it (Pioggia graffette)
 var executed := false                    # killed by Sentenza
 var is_boss := false                     # bosses: Sentenza can't target them
 
@@ -97,6 +99,17 @@ func strike(seconds: float) -> void:
 func is_on_strike() -> bool:
 	return strike_left > 0.0
 
+const PLACEHOLDER_SCARE_SPEED := 1.3     # x its speed while running away
+
+## Ruggito: walks away from the fighter and does not attack (no attack events, no bubbles) for `seconds`.
+## Bosses are not scared.
+func scare(seconds: float) -> void:
+	if not is_boss:
+		scare_left = maxf(scare_left, seconds)
+
+func is_scared() -> bool:
+	return scare_left > 0.0
+
 ## Sentenza: dies at once, no second chance (the Appeal Ghost does not appeal).
 func execute() -> void:
 	executed = true
@@ -106,7 +119,9 @@ func execute() -> void:
 func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
 	strike_left = maxf(strike_left - delta, 0.0)
-	body.modulate = Color(0.55, 0.78, 1.0) if frozen_left > 0.0 else (Color(0.72, 0.72, 0.72) if strike_left > 0.0 else Color.WHITE)
+	scare_left = maxf(scare_left - delta, 0.0)
+	body.modulate = Color(0.55, 0.78, 1.0) if frozen_left > 0.0 else (Color(0.72, 0.72, 0.72) if strike_left > 0.0 \
+		else (Color(1.0, 0.88, 0.55) if scare_left > 0.0 else Color.WHITE))
 	if frozen_left > 0.0:
 		frozen_left = maxf(frozen_left - delta, 0.0)
 		velocity = Vector2.ZERO
@@ -123,12 +138,15 @@ func _physics_process(delta: float) -> void:
 		loop_t -= LOOP
 		before = -0.001
 	for e in events:
-		if before < events[e] and loop_t >= events[e] and not is_on_strike():
+		if before < events[e] and loop_t >= events[e] and not is_on_strike() and not is_scared():
 			acted.emit(e)
 			_on_event(e)
-	if not is_on_strike() and bubble_at >= 0.0 and before < bubble_at and loop_t >= bubble_at and bubble_text != "":
+	if not is_on_strike() and not is_scared() and bubble_at >= 0.0 and before < bubble_at and loop_t >= bubble_at and bubble_text != "":
 		bubble.say(bubble_text)
-	velocity = _velocity() if target and not target.dead else Vector2.ZERO
+	if is_scared() and target:
+		velocity = (global_position - target.global_position).normalized() * speed * PLACEHOLDER_SCARE_SPEED
+	else:
+		velocity = _velocity() if target and not target.dead else Vector2.ZERO
 	move_and_slide()
 	if faces_target and target:
 		var dx := target.global_position.x - global_position.x
@@ -171,6 +189,8 @@ func take_damage(amount: int) -> void:
 
 func _on_zero_health() -> void:
 	defeated.emit(self)
+	if target and is_instance_valid(target) and not executed and not card_kill:
+		target.killed.emit(self)                 # DESIGN "Killer": the fighter, unless a card did it alone
 	queue_free()
 
 ## Point of the mob's art relative to its anchor (sketch px at bake scale), mirrored like the art.

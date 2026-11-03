@@ -17,6 +17,8 @@
 - Web build: `$G --headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` (card branch: port 5321, level-1 branch: 5323)
 
 ## Rules
+- New branch folders (git worktrees) go in `C:/Users/giova/Papers Slayers-branches/`, never on the Desktop. Only the main
+  `Papers Slayers` folder stays on the Desktop.
 - Sound muted by default, volume 30% (`scripts/core/game.gd`). Never unmute in tests.
 - Two branches in parallel: `card-system` (Player B: deck, hand, mana, cards) and the fighter branch (Player A, enemies).
   Shared contract: `Fighter` public API in `scripts/fighter/fighter.gd` and `Game` mana API. Change them only on purpose and say so.

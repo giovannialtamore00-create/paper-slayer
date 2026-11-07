@@ -8,6 +8,8 @@
 - `PAPER_SLAYER_ARCHITECTURE.md`: stack, build order, art pipeline.
 - `PAPER_SLAYER_CREATURES.md`: new mob ideas (sketch only, no floor yet). Read before building or sketching new mobs.
 - `PAPER_SLAYER_OPEN_QUESTIONS.md`: undecided points; do not build on ⚠ items.
+- `PAPER_SLAYER_BALANCE.md`: author's balance rules (damage categories, limited buffs, one mana pool, 12-card deck)
+  and milestones B1-B4. Read before any balance, mana, card-cost or deck work.
 
 ## Commands
 - Godot: `C:/Users/giova/Downloads/Godot_v4.6.3-stable_win64.exe/Godot_v4.6.3-stable_win64_console.exe` (= `$G`)
@@ -157,3 +159,4 @@
   603 tests pass. Waiting for the author's playtest.
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: boss, bubble language, empty deck.
+- Balance plan saved (2026-11-07, not built): `PAPER_SLAYER_BALANCE.md`, milestones B1-B4, open questions there.

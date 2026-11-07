@@ -18,7 +18,7 @@ Every attack (mobs, fighter, cards) belongs to one category:
 No passive boost lasts forever (for now).
 - **Shield**: a pool of mitigation (default 10). Each hit taken is reduced by 1 and uses 1 from the pool; at 0 the shield breaks.
 - **Rage**: ends after X s without fighting, or after Y s total, whichever comes first.
-- **Weapons**: durability (default 10). Each use costs 1; at 0 the weapon breaks and its slot empties; the card must be played again.
+- **Weapons**: durability (default 10). Each use costs 1; at 0 the weapon breaks and its slot empties; the card must be played again. The starting weapon (scissors, slot 1) never breaks.
 - Every other passive / boost card gets a duration or a use count.
 
 ## 3. One mana pool for everything
@@ -45,6 +45,5 @@ No passive boost lasts forever (for now).
 - Which 12 cards make the starting deck?
 - Rage timeouts X (no fighting) and Y (total): placeholders 5 s and 20 s until the author sets them.
 - Does Obiezione (blocks hits) count as a shield with a pool, or stay as it is?
-- Do the scissors (slot 1) also break, or only weapon cards?
 - Which drawbacks are allowed on cards cheaper than 3?
 - Does the spin cut still cost an extra mana on top of the 1 per hit?

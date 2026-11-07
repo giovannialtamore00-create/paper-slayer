@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "act2-sketches",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Papers Slayers-branches/Papers Slayers-act2/sketches/act2", "-p", "5340", "-c-1"],
+      "port": 5340
+    },
+    {
       "name": "sketches",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--no-install", "http-server", "-p", "5317", "-c-1", "."],

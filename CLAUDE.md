@@ -159,4 +159,6 @@
   603 tests pass. Waiting for the author's playtest.
 - Next: M9 followers + stress (PAUSE, needs design: stress and confidence bars). Principio / Ingiustizia still ⚠.
   Open questions: boss, bubble language, empty deck.
+- Scissor combo 20% faster (`PLACEHOLDER_COMBO_SPEED` 1.2 divides snip, spin and combo cooldown times; combo window
+  unchanged). 603 tests pass. Waiting for the author's playtest.
 - Balance plan saved (2026-11-07, not built): `PAPER_SLAYER_BALANCE.md`, milestones B1-B4, open questions there.

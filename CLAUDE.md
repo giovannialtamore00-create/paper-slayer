@@ -9,6 +9,7 @@
 - `PAPER_SLAYER_CREATURES.md`: new mob ideas (sketch only, no floor yet). Read before building or sketching new mobs.
 - `PAPER_SLAYER_OPEN_QUESTIONS.md`: undecided points; do not build on ⚠ items.
 - `PAPER_SLAYER_PLAYTEST.md`: gamer/critic playtest notes from the UI pass (issues not fixed yet). Read before UI or balance work.
+- `PAPER_SLAYER_ACT2.md`: Act II plan (exit door, act break, kindergarten level, mobs, mini boss, cards, milestones A1-A11). Read before any Act II work.
 
 ## Commands
 - Godot: `C:/Users/giova/Downloads/Godot_v4.6.3-stable_win64.exe/Godot_v4.6.3-stable_win64_console.exe` (= `$G`)
@@ -269,3 +270,6 @@
   Pad Start = pause menu (no longer restart). Waiting for the author's playtest of F1-F3 and U1.
 - Next: stress (needs design). Principio / Ingiustizia still ⚠.
   Open questions: bubble language, empty deck. UI issues left: see `PAPER_SLAYER_PLAYTEST.md`.
+- Act II plan (branch `act-2`, folder `Papers Slayers-branches/Papers Slayers-act2`, 2026-11-07): written in
+  `PAPER_SLAYER_ACT2.md`, sketches K01-K15 in `sketches/act2/` (launch.json `sketches` -> /sketches/act2/index.html).
+  Nothing built yet. Next: A1 front door + outside + Proud Mom moved (needs the author's go to start).

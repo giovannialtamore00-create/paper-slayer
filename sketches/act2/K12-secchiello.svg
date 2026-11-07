@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slashers Act II sketch K12: Secchiello (upside-down sand bucket, eyes peeking from under the rim).
+       Sandbox. Its shadow marks the spot, it leaps and slams down, then hops off: a sand castle is left there
+       (a solid, breakable obstacle; castles build walls around the fighter). -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="8"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+  </defs>
+
+  <style>
+    .hop { animation: hop 4s infinite; }
+    @keyframes hop {
+      0% { transform: translate(0,0); } 6% { transform: translate(6px,-8px); } 12% { transform: translate(12px,0); } 18% { transform: translate(6px,-8px); } 24% { transform: translate(0,0); }
+      30% { transform: translate(0,0); animation-timing-function: ease-out; }
+      38% { transform: translate(115px,-170px); animation-timing-function: ease-in; }
+      46%,54% { transform: translate(230px,0); animation-timing-function: ease-out; }
+      60% { transform: translate(330px,-70px); animation-timing-function: ease-in; }
+      66%,84% { transform: translate(370px,0); }
+      100% { transform: translate(0,0); }
+    }
+    .crouch { transform-box: fill-box; transform-origin: 50% 100%; animation: crouch 4s infinite; }
+    @keyframes crouch { 0%,22% { transform: scale(1,1); } 28% { transform: scale(1.12,.8); } 32% { transform: scale(.9,1.12); } 44% { transform: scale(1,1); } 47% { transform: scale(1.2,.8); } 52%,100% { transform: scale(1,1); } }
+    .tele { transform-box: fill-box; transform-origin: center; opacity: 0; animation: tele 4s linear infinite; }
+    @keyframes tele { 0%,28% { opacity: 0; transform: scale(.3); } 30% { opacity: .5; } 46% { opacity: .5; transform: scale(1); } 47%,100% { opacity: 0; transform: scale(1); } }
+    .castle { transform-box: fill-box; transform-origin: 50% 100%; animation: castle 4s ease-out infinite; }
+    @keyframes castle { 0%,53% { transform: scaleY(0); opacity: 1; } 57% { transform: scaleY(1.06); } 60%,90% { transform: scaleY(1); opacity: 1; } 96%,100% { transform: scaleY(1); opacity: 0; } }
+    .sand { opacity: 0; animation: sand 4s linear infinite; }
+    @keyframes sand { 0%,45% { opacity: 0; } 47%,54% { opacity: 1; } 57%,100% { opacity: 0; } }
+    .bubble { transform-box: fill-box; transform-origin: 10% 100%; animation: pop 4s linear infinite; }
+    @keyframes pop { 0%,44% { transform: scale(0); } 47% { transform: scale(1.1); } 49%,93% { transform: scale(1); } 95%,100% { transform: scale(0); } }
+  </style>
+
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <path d="M0,56H600M0,84H600M0,112H600M0,140H600M0,168H600M0,196H600M0,224H600M0,252H600M0,280H600M0,308H600M0,336H600M0,364H600M0,392H600" stroke="#a8c4e6" stroke-width="1.2"/>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Secchiello</text>
+    <text x="196" y="44" font-size="15">sandbox · leaps, slams, leaves a sand castle</text>
+  </g>
+  <!-- sand -->
+  <rect x="60" y="332" width="540" height="68" fill="#efdca0" opacity=".7" filter="url(#rough)"/>
+  <path d="M70,332 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#b8963e" stroke-width="2.5" stroke-linecap="round" filter="url(#wobble)"/>
+  <g fill="#b8963e"><circle cx="100" cy="350" r="1.5"/><circle cx="180" cy="362" r="1.5"/><circle cx="260" cy="348" r="1.5"/><circle cx="420" cy="358" r="1.5"/><circle cx="500" cy="346" r="1.5"/></g>
+
+  <!-- landing shadow (the warning) -->
+  <ellipse class="tele" cx="380" cy="333" rx="44" ry="9" fill="#5a5146"/>
+
+  <!-- sand castle left behind -->
+  <g transform="translate(380 333)">
+    <g class="castle">
+      <g filter="url(#rough)" opacity=".94">
+        <path d="M-42,0 L-42,-56 L-30,-56 L-30,-48 L-22,-48 L-22,-40 L22,-40 L22,-48 L30,-48 L30,-56 L42,-56 L42,0 Z" fill="#e8d29a"/>
+        <path d="M-14,-40 L-14,-70 L14,-70 L14,-40 Z" fill="#e8d29a"/>
+      </g>
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round" filter="url(#wobble)">
+        <path d="M-42,0 L-42,-56 L-30,-56 L-30,-48 L-22,-48 L-22,-40 L22,-40 L22,-48 L30,-48 L30,-56 L42,-56 L42,0"/>
+        <path d="M-14,-40 L-14,-70 L-8,-70 L-8,-64 L-2,-64 L-2,-70 L4,-70 L4,-64 L10,-64 L10,-70 L14,-70 L14,-40"/>
+        <path d="M-8,0 Q0,-16 8,0" stroke-width="2.5"/>
+        <path d="M0,-70 L0,-92" stroke-width="2"/>
+      </g>
+      <path d="M0,-92 L16,-86 L0,-80 Z" fill="#d6443a" stroke="#1f1d24" stroke-width="2" filter="url(#wobble)"/>
+      <g fill="#b8963e"><circle cx="-30" cy="-20" r="1.6"/><circle cx="20" cy="-14" r="1.6"/><circle cx="-6" cy="-52" r="1.6"/><circle cx="32" cy="-34" r="1.6"/></g>
+    </g>
+  </g>
+  <g class="sand" fill="#e8d29a" stroke="#1f1d24" stroke-width="1.6" filter="url(#wobble)">
+    <circle cx="324" cy="318" r="6"/><circle cx="336" cy="300" r="4"/><circle cx="430" cy="314" r="6"/><circle cx="440" cy="296" r="4"/>
+  </g>
+
+  <g transform="translate(150 332)">
+    <g class="hop">
+      <ellipse cx="0" cy="0" rx="42" ry="6" fill="#5a5146" opacity=".25"/>
+      <g class="crouch">
+        <g filter="url(#rough)" opacity=".94">
+          <path d="M-38,-10 L-28,-74 L28,-74 L38,-10 Z" fill="#d6443a"/>
+          <rect x="-42" y="-14" width="84" height="12" fill="#b8322a"/>
+        </g>
+        <!-- dark gap under the rim with the peeking eyes -->
+        <rect x="-38" y="-4" width="76" height="6" fill="#2a1f1a"/>
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round" filter="url(#wobble)">
+          <path d="M-38,-10 L-28,-74 L28,-74 L38,-10"/>
+          <rect x="-42" y="-14" width="84" height="12"/>
+          <path d="M-22,-74 Q0,-110 22,-74" stroke="#e8c14f" stroke-width="5"/>
+          <path d="M-22,-74 Q0,-110 22,-74" stroke-width="1.5"/>
+        </g>
+        <g filter="url(#wobble)">
+          <ellipse cx="-12" cy="-1" rx="6" ry="3" fill="#fffdf6"/><ellipse cx="12" cy="-1" rx="6" ry="3" fill="#fffdf6"/>
+          <circle cx="-10" cy="-1" r="2" fill="#1f1d24"/><circle cx="14" cy="-1" r="2" fill="#1f1d24"/>
+        </g>
+        <!-- spade arm -->
+        <g filter="url(#wobble)" stroke="#1f1d24" stroke-width="2.5" stroke-linejoin="round">
+          <path d="M32,-44 L56,-62" stroke="#e8c14f" stroke-width="5"/>
+          <path d="M32,-44 L56,-62" stroke-width="1.2"/>
+          <path d="M52,-66 L70,-84 Q78,-72 64,-58 Z" fill="#e8c14f"/>
+        </g>
+        <!-- little feet -->
+        <g stroke="#1f1d24" stroke-width="2" fill="#b8322a" filter="url(#wobble)">
+          <ellipse cx="-20" cy="4" rx="8" ry="3.5"/><ellipse cx="20" cy="4" rx="8" ry="3.5"/>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <g class="bubble" filter="url(#wobble)">
+    <path d="M258,128 Q230,128 230,108 Q230,70 280,70 L404,70 Q440,70 440,94 Q440,128 404,128 L280,128 L300,190 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round"/>
+    <g font-family="'Comic Sans MS','Segoe Print',cursive" text-anchor="middle">
+      <text x="335" y="96" font-size="18" font-weight="bold" fill="#c0392b">IL MIO CASTELLO!</text>
+      <text x="335" y="116" font-size="13" fill="#2b4a8a">MY CASTLE!</text>
+    </g>
+  </g>
+</svg>

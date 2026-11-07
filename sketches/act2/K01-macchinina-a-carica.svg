@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slashers Act II sketch K01: Macchinina a Carica (wind-up toy car). Road mat room. Winds its key,
+       zooms straight down the road lane, spins out at the end of the run, reverses home. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="8"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+  </defs>
+
+  <style>
+    .drive { animation: drive 4s ease-in-out infinite; }
+    @keyframes drive {
+      0%,40% { transform: translateX(0); }
+      52% { transform: translateX(290px); }
+      57% { transform: translateX(316px) rotate(-12deg); }
+      62%,76% { transform: translateX(306px) rotate(0); }
+      100% { transform: translateX(0); }
+    }
+    .key { transform-box: fill-box; transform-origin: 50% 100%; animation: key .3s linear infinite; }
+    @keyframes key { 0%,100% { transform: scaleX(1); } 50% { transform: scaleX(-.25); } }
+    .wheel { transform-box: fill-box; transform-origin: center; animation: spin .22s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .puff { opacity: 0; transform-box: fill-box; transform-origin: center; animation: puff 4s linear infinite; }
+    @keyframes puff { 0% { opacity: 0; transform: translate(0,0) scale(.5); } 6% { opacity: .75; } 36% { opacity: 0; transform: translate(-34px,-30px) scale(1.4); } 100% { opacity: 0; } }
+    .speed { opacity: 0; animation: speed 4s linear infinite; }
+    @keyframes speed { 0%,41% { opacity: 0; } 43%,54% { opacity: 1; } 57%,100% { opacity: 0; } }
+    .daze { opacity: 0; animation: daze 4s linear infinite; }
+    @keyframes daze { 0%,57% { opacity: 0; } 60%,76% { opacity: 1; } 79%,100% { opacity: 0; } }
+    .bubble { transform-box: fill-box; transform-origin: 10% 100%; animation: pop 4s linear infinite; }
+    @keyframes pop { 0%,44% { transform: scale(0); } 47% { transform: scale(1.1); } 49%,93% { transform: scale(1); } 95%,100% { transform: scale(0); } }
+  </style>
+
+  <!-- paper sheet -->
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <path d="M0,56H600M0,84H600M0,112H600M0,140H600M0,168H600M0,196H600M0,224H600M0,252H600M0,280H600M0,308H600M0,336H600M0,364H600M0,392H600" stroke="#a8c4e6" stroke-width="1.2"/>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Macchinina a Carica</text>
+    <text x="290" y="44" font-size="15">road mat · winds up, zooms down the road</text>
+  </g>
+
+  <!-- the road drawn on the play mat -->
+  <rect x="60" y="300" width="540" height="56" fill="#9b9b9b" opacity=".5" filter="url(#rough)"/>
+  <path d="M60,300 H600 M60,356 H600" stroke="#1f1d24" stroke-width="2.5" filter="url(#wobble)"/>
+  <path d="M70,328 H600" stroke="#fffdf6" stroke-width="4" stroke-dasharray="22 16" filter="url(#wobble)"/>
+
+  <g transform="translate(150 336)">
+    <g class="drive">
+      <ellipse cx="2" cy="0" rx="62" ry="7" fill="#5a5146" opacity=".25"/>
+      <g class="speed" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" filter="url(#wobble)">
+        <path d="M-130,-50 H-80 M-150,-30 H-84 M-124,-12 H-78"/>
+      </g>
+      <g fill="#d9d4c7" stroke="#1f1d24" stroke-width="2" filter="url(#wobble)">
+        <circle class="puff" cx="-64" cy="-22" r="9"/>
+        <circle class="puff" style="animation-delay:-.4s" cx="-64" cy="-22" r="7"/>
+        <circle class="puff" style="animation-delay:-.8s" cx="-64" cy="-22" r="8"/>
+      </g>
+      <!-- tin body -->
+      <g filter="url(#rough)" opacity=".92">
+        <path d="M-58,-12 Q-62,-40 -40,-42 L-22,-44 Q-12,-70 16,-70 Q40,-68 48,-44 L58,-42 Q70,-36 66,-12 Z" fill="#d8452f"/>
+        <path d="M-14,-46 Q-6,-64 14,-64 Q32,-62 38,-46 Z" fill="#bfe3f5"/>
+      </g>
+      <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round" filter="url(#wobble)">
+        <path d="M-58,-12 Q-62,-40 -40,-42 L-22,-44 Q-12,-70 16,-70 Q40,-68 48,-44 L58,-42 Q70,-36 66,-12 Z"/>
+        <path d="M-14,-46 Q-6,-64 14,-64 Q32,-62 38,-46 Z"/>
+        <path d="M12,-64 L12,-46" stroke-width="2"/>
+      </g>
+      <!-- wheels -->
+      <g filter="url(#wobble)">
+        <g transform="translate(-34 -10)"><g class="wheel">
+          <circle r="14" fill="#2a2a2a" stroke="#1f1d24" stroke-width="3"/>
+          <path d="M-9,0 H9 M0,-9 V9" stroke="#c4c9d3" stroke-width="3"/>
+        </g></g>
+        <g transform="translate(40 -10)"><g class="wheel">
+          <circle r="14" fill="#2a2a2a" stroke="#1f1d24" stroke-width="3"/>
+          <path d="M-9,0 H9 M0,-9 V9" stroke="#c4c9d3" stroke-width="3"/>
+        </g></g>
+      </g>
+      <!-- face: one big headlight eye with a cross lid, grille grin -->
+      <g filter="url(#wobble)" stroke="#1f1d24" stroke-width="2.5" stroke-linejoin="round">
+        <circle cx="56" cy="-31" r="10" fill="#fff6c8"/>
+        <circle cx="59" cy="-30" r="4.5" fill="#1f1d24" stroke="none"/>
+        <circle cx="60.5" cy="-32" r="1.5" fill="#fff" stroke="none"/>
+        <path d="M45,-35 Q56,-46 67,-34 Z" fill="#d8452f"/>
+        <path d="M50,-20 L66,-18 L64,-12 L52,-13 Z" fill="#fffdf6"/>
+        <path d="M55,-20 L55,-13 M60,-19 L60,-12" stroke-width="1.5"/>
+      </g>
+      <!-- wind-up key -->
+      <g transform="translate(-6 -70)" filter="url(#wobble)">
+        <g class="key">
+          <rect x="-3" y="-12" width="6" height="12" fill="#c9a227" stroke="#1f1d24" stroke-width="2"/>
+          <path d="M0,-12 C-22,-30 -26,-8 0,-14 C26,-8 22,-30 0,-12 Z" fill="#e8c14f" stroke="#1f1d24" stroke-width="2.5"/>
+        </g>
+      </g>
+      <!-- dazed after the crash -->
+      <g class="daze" fill="#ffe36b" stroke="#1f1d24" stroke-width="2" filter="url(#wobble)">
+        <path d="M-20,-96 l4,8 9,1 -7,6 2,9 -8,-5 -8,5 2,-9 -7,-6 9,-1Z"/>
+        <path d="M24,-104 l3,6 7,1 -5,4 1,7 -6,-4 -6,4 1,-7 -5,-4 7,-1Z"/>
+      </g>
+      <!-- bubble -->
+      <g class="bubble" filter="url(#wobble)">
+        <path d="M-12,-142 Q-40,-142 -40,-162 Q-40,-200 10,-200 L144,-200 Q180,-200 180,-176 Q180,-142 144,-142 L10,-142 L-4,-118 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round"/>
+        <g font-family="'Comic Sans MS','Segoe Print',cursive" text-anchor="middle">
+          <text x="70" y="-174" font-size="18" font-weight="bold" fill="#c0392b">BRUM BRUM!</text>
+          <text x="70" y="-154" font-size="13" fill="#2b4a8a">VROOM VROOM!</text>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

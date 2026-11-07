@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Paper Slashers Act II sketch K03: Peluche Scucito (unstitched teddy). Shuffles, opens its arms wide (the tell),
+       lunges and hugs: the caught fighter is held and squeezed until she mashes free. -->
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n">
+        <animate attributeName="seed" values="1;4;8" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3"/>
+    </filter>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n">
+        <animate attributeName="seed" values="3;6;9" dur="0.36s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="8"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+      <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0.08 0"/>
+    </filter>
+  </defs>
+
+  <style>
+    .lunge { animation: lunge 4s ease-in-out infinite; }
+    @keyframes lunge { 0%,42% { transform: translateX(0); } 50%,76% { transform: translateX(150px); } 100% { transform: translateX(0); } }
+    .shuffle { animation: shuffle .6s ease-in-out infinite alternate; }
+    @keyframes shuffle { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+    .armR { animation: armR 4s ease-in-out infinite; }
+    @keyframes armR { 0%,20% { transform: rotate(10deg); } 30%,44% { transform: rotate(-120deg); } 52%,76% { transform: rotate(-60deg); } 90%,100% { transform: rotate(10deg); } }
+    .armL { animation: armL 4s ease-in-out infinite; }
+    @keyframes armL { 0%,20% { transform: rotate(-10deg); } 30%,44% { transform: rotate(120deg); } 52%,76% { transform: rotate(-70deg); } 90%,100% { transform: rotate(-10deg); } }
+    .squeeze { opacity: 0; animation: squeeze 4s linear infinite; }
+    @keyframes squeeze { 0%,50% { opacity: 0; } 53%,58%,64%,70% { opacity: 1; } 55%,61%,67% { opacity: .2; } 76%,100% { opacity: 0; } }
+    .bubble { transform-box: fill-box; transform-origin: 10% 100%; animation: pop 4s linear infinite; }
+    @keyframes pop { 0%,44% { transform: scale(0); } 47% { transform: scale(1.1); } 49%,93% { transform: scale(1); } 95%,100% { transform: scale(0); } }
+  </style>
+
+  <rect width="600" height="400" fill="#fbf8ee"/>
+  <path d="M0,56H600M0,84H600M0,112H600M0,140H600M0,168H600M0,196H600M0,224H600M0,252H600M0,280H600M0,308H600M0,336H600M0,364H600M0,392H600" stroke="#a8c4e6" stroke-width="1.2"/>
+  <line x1="58" y1="0" x2="58" y2="400" stroke="#e6a1a1" stroke-width="1.5"/>
+  <rect width="600" height="400" filter="url(#grain)"/>
+
+  <g filter="url(#wobble)" font-family="'Comic Sans MS','Segoe Print',cursive" fill="#2b4a8a">
+    <text x="70" y="44" font-size="22" font-weight="bold">Peluche Scucito</text>
+    <text x="250" y="44" font-size="15">indoors · arms wide, lunge, bear hug</text>
+  </g>
+  <path d="M70,332 q40,-4 80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#8b7f6a" stroke-width="2" stroke-linecap="round" filter="url(#wobble)" opacity="0.7"/>
+
+  <g transform="translate(180 332)">
+    <g class="lunge">
+      <ellipse cx="0" cy="0" rx="46" ry="7" fill="#5a5146" opacity=".25"/>
+      <g class="shuffle">
+        <!-- arms behind the body -->
+        <g transform="translate(-30 -74)" filter="url(#wobble)"><g class="armL">
+          <ellipse cx="-6" cy="20" rx="11" ry="23" fill="#b07a4a" stroke="#1f1d24" stroke-width="3"/>
+        </g></g>
+        <g transform="translate(30 -74)" filter="url(#wobble)"><g class="armR">
+          <ellipse cx="6" cy="20" rx="11" ry="23" fill="#b07a4a" stroke="#1f1d24" stroke-width="3"/>
+        </g></g>
+        <g filter="url(#rough)" opacity=".92">
+          <ellipse cx="-18" cy="-10" rx="13" ry="10" fill="#b07a4a"/><ellipse cx="18" cy="-10" rx="13" ry="10" fill="#b07a4a"/>
+          <ellipse cx="0" cy="-52" rx="36" ry="42" fill="#b07a4a"/>
+          <ellipse cx="0" cy="-48" rx="20" ry="24" fill="#d9a774"/>
+          <circle cx="-24" cy="-138" r="11" fill="#b07a4a"/><circle cx="24" cy="-138" r="11" fill="#b07a4a"/>
+          <circle cx="0" cy="-112" r="30" fill="#b07a4a"/>
+          <ellipse cx="0" cy="-101" rx="13" ry="9" fill="#d9a774"/>
+        </g>
+        <g fill="none" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round" filter="url(#wobble)">
+          <ellipse cx="-18" cy="-10" rx="13" ry="10"/><ellipse cx="18" cy="-10" rx="13" ry="10"/>
+          <ellipse cx="0" cy="-52" rx="36" ry="42"/>
+          <circle cx="-24" cy="-138" r="11"/><circle cx="24" cy="-138" r="11"/>
+          <circle cx="0" cy="-112" r="30"/>
+          <ellipse cx="0" cy="-101" rx="13" ry="9" stroke-width="2"/>
+          <!-- torn seam with stuffing coming out -->
+          <path d="M28,-74 L34,-70 M32,-66 L38,-62 M30,-44 L36,-40" stroke-width="1.6"/>
+        </g>
+        <path d="M30,-66 q12,-8 16,2 q10,2 4,12 q4,10 -8,8 q-6,6 -12,-4 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="2" filter="url(#wobble)"/>
+        <!-- patch on the right ear -->
+        <g filter="url(#wobble)" stroke="#1f1d24">
+          <rect x="18" y="-146" width="12" height="12" fill="#4a7fd0" stroke-width="2"/>
+          <path d="M20,-144 L23,-141 M26,-144 L29,-141 M20,-137 L23,-134 M26,-137 L29,-134" stroke-width="1.2"/>
+        </g>
+        <!-- face: one blue button eye, one X stitch, sad stitched mouth -->
+        <g filter="url(#wobble)" stroke="#1f1d24">
+          <circle cx="-12" cy="-118" r="6.5" fill="#4a7fd0" stroke-width="2"/>
+          <g fill="#1f1d24"><circle cx="-14" cy="-120" r="1.1"/><circle cx="-10" cy="-120" r="1.1"/><circle cx="-14" cy="-116" r="1.1"/><circle cx="-10" cy="-116" r="1.1"/></g>
+          <path d="M7,-123 L17,-113 M17,-123 L7,-113" stroke-width="2.5"/>
+          <path d="M-3,-106 L3,-106 L0,-102 Z" fill="#1f1d24" stroke-width="1.5"/>
+          <path d="M-8,-94 q3,3 5,0 q3,3 6,0 q3,3 5,0" fill="none" stroke-width="2"/>
+        </g>
+      </g>
+      <!-- squeeze lines -->
+      <g class="squeeze" fill="none" stroke="#1f1d24" stroke-width="3" stroke-linecap="round" filter="url(#wobble)">
+        <path d="M54,-110 q10,10 0,20 M64,-118 q14,16 0,32 M54,-46 q10,10 0,20 M64,-54 q14,16 0,32"/>
+      </g>
+      <g class="bubble" filter="url(#wobble)">
+        <path d="M8,-162 Q-20,-162 -20,-182 Q-20,-220 30,-220 L144,-220 Q180,-220 180,-196 Q180,-162 144,-162 L30,-162 L14,-146 Z" fill="#fffdf6" stroke="#1f1d24" stroke-width="3" stroke-linejoin="round"/>
+        <g font-family="'Comic Sans MS','Segoe Print',cursive" text-anchor="middle">
+          <text x="80" y="-194" font-size="18" font-weight="bold" fill="#c0392b">ABBRACCIONE!</text>
+          <text x="80" y="-174" font-size="13" fill="#2b4a8a">BIG HUUUG!</text>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

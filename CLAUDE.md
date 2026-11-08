@@ -35,7 +35,7 @@
 - M1 card system done (`scripts/cards/`): deck of 16 (2x 8 test cards), 4 drawn at start, +1 after each play, shared mana 10
   (+1 every 2 s), mana checked at activation (fails -> card stays in hand). Cards: Heal, Rage, Shield, Greed, Gummy Sword,
   Fast Boost, Palla ombra (Triangle/K, 10 s), Anatrasportele (drag/aim to teleport). Debug F1/F2/F3 stand in for the fighter.
-  50 headless tests pass. Waiting for the author's playtest.
+  50 headless tests pass.
 - There is no fighter branch yet; the fighter and enemies are built on branch `level-1` (folder `Papers Slayers-level-1`).
 - Level 1 plan (author OK): M2 dungeon layout, M3 fighter snip + dash, M4 Law mobs + door locks + auditorium unlock (PAUSE),
   M5 History mobs (PAUSE). No loot or cuttable paper yet. Boss: not designed, auditorium stays empty.
@@ -43,14 +43,14 @@
   Floors in `level_data.gd` (tiles of 48 px): Ground = hall + Great Auditorium + stairs up; Law = Courtroom, Law Library,
   Archive (L), Moot Court (octagon); History = Museum Hall, Map Room (cross), Crypt, Statue Gallery (U). Corridor spine,
   stairs at the ends. Camera follows the fighter (zoom 0.78), centred in the screen space above the card hand. Ballpoint pen look, mostly blank paper, paper continues past the map edges. Fighter speed 338. Card aim converts
-  screen to map. 119 tests pass (real walk through all 9 rooms and stairs). Waiting for the author's playtest.
+  screen to map. 119 tests pass (real walk through all 9 rooms and stairs).
 - Known: Anatrasportele can teleport the fighter into a wall or obstacle (stuck).
 - M3 snip + dash done (`scripts/fighter/fighter.gd`, trails in `cut_trail.gd`): Square/J = combo snip, snip, spin cut
   (snip hits a cone in front, spin all around, hits group "enemies" for `attack_damage`; press mid-swing is buffered,
   combo resets after a short window). Cross/Space = dash (stick or facing direction, fixed distance, stops at walls,
   cooldown, cancels an attack). Fighter API only gained things: `attack()`, `dash()`, `is_attacking()`, `is_dashing()`,
   `combo_step`, signals `snipped`, `dashed`. 3 paper training dummies in the ground hall (`training_dummy.gd`, not solid,
-  show damage taken). Values are `PLACEHOLDER_*`. 141 tests pass. Waiting for the author's playtest.
+  show damage taken). Values are `PLACEHOLDER_*`. 141 tests pass.
 - M4 Law mobs + door locks + auditorium unlock done. Mob art = the author's sketches baked into frames
   (`bash tools/bake_mobs.sh`, then `$G --headless --path . -s res://tools/crop_frames.gd` and `--import`; output
   `assets/mobs/`): each sketch is one 4 s attack loop, attacks fire at the sketch's timing. `scripts/mobs/`: Goblin Judges
@@ -59,7 +59,7 @@
   Bubbles 2 s, English for now. Rooms (`"mobs"` in `level_data.gd`): walking in locks the doorways (paper barrier,
   `door_barrier.gd`) until all its mobs die. Auditorium locked until every Law room is cleared (`"unlock_when_cleared"`).
   Fighter death: back at the floor's arrival point with full health after 1.2 s; the room resets, cleared rooms stay.
-  Fighter API only gained things: `knockback()`, `push()`, `revive()`. 223 tests pass. Waiting for the author's playtest.
+  Fighter API only gained things: `knockback()`, `push()`, `revive()`. 223 tests pass.
 - M5 History mobs done (same bake: `bash tools/bake_mobs.sh history` bakes only these; crop skips mobs that have
   meta.json). Pencil Knight (charges in a line, hit = damage + push, harmless graphite line), Foot Monster (3 hops, leaps:
   can't be hit, shadow follows then locks, stomp ring; dash dodges), Spinning Globe (wobbles closer, 3 continent chunks),
@@ -67,8 +67,8 @@
   obstacle, never walls or pits: `FloorView.erase_obstacle()`; it comes back when the floor rebuilds), Emperor Bust (very
   tanky, summons 2 mini-busts, max 4, one hit kills one, they vanish with it; `mini_bust.gd`, not in the room's mob list).
   History rooms 3/3/3/4 mobs; auditorium now needs Law AND History cleared. 320 tests pass. Web build: port 5323
-  (`level1-web` in main's launch.json). Waiting for the author's playtest.
-- Card UI (branch `card-ui`): chosen frame A + default icons saved in `sketches/card-template.html` (heal 3, rage 5, shield 3, greed 3, sword 1, boots 3, palla 1, anatrasp 1); `sketches/cards-ui.html` keeps all variants. In the game: `assets/cards/<id>.png` (art, no text; re-export with `exportCards(url)` in the template page) drawn by `card_hand_ui.gd`, which adds cost number, name and description. 58 headless tests pass. Waiting for the author's playtest. Open: handwriting font file for in-game text (default font now); text is small at 130 px card width.
+  (`level1-web` in main's launch.json).
+- Card UI (branch `card-ui`): chosen frame A + default icons saved in `sketches/card-template.html` (heal 3, rage 5, shield 3, greed 3, sword 1, boots 3, palla 1, anatrasp 1); `sketches/cards-ui.html` keeps all variants. In the game: `assets/cards/<id>.png` (art, no text; re-export with `exportCards(url)` in the template page) drawn by `card_hand_ui.gd`, which adds cost number, name and description. 58 headless tests pass. Open: handwriting font file for in-game text (default font now); text is small at 130 px card width.
 - Branch `card-ui-new-cards`: 5 new cards (Mudino, Devastazione, Rilassamento, Pioggia graffette, Rotolata) have art + UI only (`CardLibrary.NEW_CARDS`, no effect, not in the deck; F4 or `--showcase` puts them in hand). Card layout: wide short picture, bigger description text (21). Rule: no eyes in icons; concepts use the chunky stickman. Next: build their effects (see `PAPER_SLAYER_CARDS.md` on main); old cards Rage/Greed/Anatrasportele icons still have eyes (author to decide).
 - Branch `level-1` now also holds `card-ui` + `card-ui-new-cards` (merged 2026-10-30): one build with fighter, all mobs
   and the new card UI.
@@ -79,7 +79,7 @@
   enemy on screen, 100 each, `paper_clip_rain.gd`), Rotolata (roll on Circle / L: under tables/desks/benches and
   mobs, hurts each mob once, columns/walls stop it; `Fighter.roll()`, `rotolata.gd`). Low furniture is now physics
   layer 2 (`Fighter.LAYER_LOW`); mobs collide with 1|2. Fighter API only gained: `roll()`, `is_rolling()`,
-  `rolled`, `reach_multiplier`. Deck = 13 cards x2. 360 tests pass. Waiting for the author's playtest.
+  `rolled`, `reach_multiplier`. Deck = 13 cards x2. 360 tests pass.
 - M7 done: 11 Law cards (`CardLibrary.LAW_CARDS`). Art = the icons already in main's `sketches/cards.html`, exported
   with `exportCards(saveUrl)` (needs a small local POST server writing `assets/cards/<id>.png`). Risarcimento (10 s,
   health lost -> mana), Cavillo (next card 0 mana, `deck.free_cards`), Obiezione (`fighter.block_hits`), Appello
@@ -87,14 +87,13 @@
   only at <= 30% health, GUILTY stamp, no appeal), Prova schiacciante (`fighter.next_hit_multiplier`), Condono (+2 mana;
   no bad effects exist yet), Panino (replaces Heal in the deck), Campanella / Sciopero (`Mob.freeze()`, `Mob.strike()`,
   also on mini-busts). Fighter API only gained: `damaged`, `hit_blocked`, `block_hits`, `next_hit_multiplier`.
-  F5 / `--showcase-law` puts them in hand. Deck = 23 cards x2. 404 tests pass. Waiting for the author's playtest.
+  F5 / `--showcase-law` puts them in hand. Deck = 23 cards x2. 404 tests pass.
 - H1 hero art (branch `hero-sprite`, merged into `level-1` after M7): the fighter is now hero V1 Pigtails
   (`sketches/hero-a2-pigtails.svg`). `bash tools/bake_hero.sh`, then `tools/crop_frames.gd` -> `assets/hero/pigtails/`
   idle / walk (walk cycle added at bake, the sketch has none) / attack (arm thrust + SNIP, played over one swing).
   Mirrored when facing left, tumbles in a roll, turns once on the spin cut. Size `PLACEHOLDER_HERO_SCALE`. Obiezione
   ring and Prova schiacciante spark are drawn over her. Collision and Fighter API unchanged. 413 tests pass.
   The bake hides her paper-doll cut-out and drop shadow (like mobs/NPCs); the sketch file still has them.
-  Waiting for the author's playtest.
 - M8 done (branch `m8-hammer`): attack slots + ability buttons per DESIGN. `Fighter.weapons` = 3 slots on Square/J,
   Triangle/K, Circle/L (slot 1 scissors; weapon cards fill the next free one), `ability_buttons` = L2/U, R2/I, L1/O,
   R1/P in play order (Palla ombra and Rotolata moved there), `passives` (1 slot). Full slot -> card refused, stays in
@@ -104,41 +103,40 @@
   ring damage + shove on every slam/landing, needs Martellone), Palline di carta (`paper_ball_gun.gd`: hold to charge,
   straight shot). Fighter API only gained: `weapons`, `ability_buttons`, `passives`, `passive_slots`, `move_factor`,
   `equip_weapon()`, `weapon_action()`, `ability_action()`, `add_passive()`. F6 / `--showcase-hammer`. Deck 28 x2.
-  459 tests pass. Web: launch.json `m8-web`, port 5326. Waiting for the author's playtest.
+  459 tests pass. Web: launch.json `m8-web`, port 5326.
 - M10 done (branch `m8-hammer`): burning and frozen cards. Fire hit -> every card in hand burns
   (`Deck.PLACEHOLDER_BURN_TIME` 5 s, timer not refreshed, later draws safe; not played in time -> lost, `deck.burned`).
   Ice hit -> one random unfrozen card frozen on its own timer (`PLACEHOLDER_FREEZE_TIME` 8 s), refused while frozen
   (`PlayResult.FROZEN`). Blocked hits (Obiezione) do nothing. State in `deck.hand_state` (parallel to `hand`; reset
   it after `hand.assign`). Placeholder mobs (pen blobs, `placeholder_mob.gd`): Ember Imp (fireball), Frost Imp (ice
   shard), not in any room: F7 / F8 spawn them, `--showcase-elements` for a screenshot. Fighter API only gained:
-  `element_hit`, `take_element_hit()`. 481 tests pass. Waiting for the author's playtest.
+  `element_hit`, `take_element_hit()`. 481 tests pass.
   Open: does fire melt frozen cards (now independent)? Should a burned card be replaced by a draw (now no)?
 - M11 done (branch `m8-hammer`): combat tuning. Scissor combo: `PLACEHOLDER_COMBO_COOLDOWN` 0.6 s after it ends
   (spin cut done or window missed, presses ignored); the spin cut costs 1 mana (`PLACEHOLDER_COMBO_MANA`), with 0 mana
   the combo just ends; Devastazione makes it free (`Fighter.free_combos`). `Game.MAX_MANA` = 20 (shared API changed on
   purpose), regen still +1 / 2 s; mana drawn as one line, no number (`Game.regen_progress()` makes it creep up).
   Mob HP x2 (mini-busts still one hit). Every Law / History room now has 5 mobs (40 total). Fighter API only gained:
-  `free_combos`, `combo_cooldown_left()`. 489 tests pass. Waiting for the author's playtest.
+  `free_combos`, `combo_cooldown_left()`. 489 tests pass.
 - NPC Headset Chick (`scripts/npc/headset_chick.gd`, sketch 11, `bash tools/bake_mobs.sh npc`): Law floor, end of the
   corridor by the stairs up (`"npcs"` in `level_data.gd`). Solid, not an enemy, idle loop only. Fighter close + E / pad
-  Select (`fighter_interact`) -> bubble "ascolto la musica". Bobs straight up and down once per second (game-side; the bake freezes the sketch's sway, squash and nod; shadow stays). 502 tests pass. Not committed; waiting for the author's playtest.
+  Select (`fighter_interact`) -> bubble "ascolto la musica". Bobs straight up and down once per second (game-side; the bake freezes the sketch's sway, squash and nod; shadow stays). 502 tests pass. Not committed.
 - Card drawing (author's rule): playing a card draws nothing; B buys a card with Y / Up arrow / click the deck pile
   (bottom right) for 10% of `Game.MAX_MANA` (`Deck.draw_cost()`, `PLACEHOLDER_DRAW_COST_FRACTION`, now 2). Hand max 5
-  (`Deck.MAX_HAND`; Greed and Appello stop there too). Start hand still 4. 512 tests pass. Not committed; waiting for
-  the author's playtest.
+  (`Deck.MAX_HAND`; Greed and Appello stop there too). Start hand still 4. 512 tests pass. Not committed.
 - NPC Proud Mom ("proud" is only a name, not her behaviour; `scripts/npc/proud_mom.gd`, sketch 19, npc bake):
   seen from behind and a little to the side, face never visible; idle loop: slow breath, sigh, head lean, hair strand
   and handbag sway. History floor, Statue Gallery, bottom-right corner (tile 50,33), facing a window drawn on the east
   wall (floor `"windows"` in `level_data.gd`, `FloorView._draw_window()`). Solid. Interact -> "Mia figlia non c'è più.",
   again -> "A me non è mai importato dei voti.", again -> "Volevo solo che fosse felice.", again -> closes (same
   rules as the Bidello). `--floor=2 --showcase-mom` for a screenshot. 544 tests pass. Committed as `N2` on `m8-hammer`
-  (2026-10-31, not merged into main); waiting for the author's playtest.
+  (2026-10-31, not merged into main).
 - NPC Bidello (`scripts/npc/bidello.gd`, sketch 16 A, baked with the npc bake): History floor corridor, walks
   tiles x 6..48 and back sweeping (solid like the chick: all NPCs solid for now; waits if the fighter is in his way;
   mirrored going left). Interact -> "ho lasciato la scuola in seconda media,", interact again -> "ma sono sempre stato
   una persona molto curiosa.", again -> closes (each line 5 s if untouched; stands still while talking;
   `SpeechBubble.say()` gained an optional time and multi-line text). `--floor=2 --showcase-bidello` for a screenshot. 530 tests pass.
-  Not committed; waiting for the author's playtest.
+  Not committed.
 - Boss plan (author OK, branch `boss-golem`, folder `Papers Slayers-boss`): Book Golem in the Great Auditorium.
   Spells: Fireball fan (fire: burns B's hand), Page Storm ring (dash through), Lightning Runes (floor marks, then
   strike). Clones (one hit pops them, weaker fireballs), teleports to a clone; phase 2 under 50%. Passives:
@@ -158,7 +156,7 @@
   all pop when he dies. Teleport: vanishes 0.5 s (can't be hit), swaps places with a clone, comes back 0.5 s;
   also when the fighter stays within 120 px for 0.8 s. Phase 2 at half health: "LATE FEES!", up to 3 clones
   (topped up at once), spells every 1.2 s, 5 fireballs, 5 runes. Web: launch.json
-  `boss-web`, port 5327 (F9 = jump to the boss). Waiting for the author's playtest.
+  `boss-web`, port 5327 (F9 = jump to the boss).
 - Page Storm reworked (author's ask): his body comes apart (teleport frames), the pages fly out as the ring and
   come back like a boomerang, then he rebuilds; hurts once out + once back, dash/roll safe, he can't be hit
   meanwhile (states storm_out / storm / storm_in). Sheet `sketches/11-book-golem-storm.png`. 526 test checks pass.
@@ -175,7 +173,7 @@
   `FighterInput`); card plays go through `CardHandUI.try_play`; tests reach autoloads by node (`net`).
   Two-player browser test: serve `build/web` with `tools/duo.html` copied in (launch.json `online-web`, port 5325),
   open `duo.html?code=ABCD&role=fighter`; hooks `psState`, `psPress`, `psRelease`, `psCard`. 438 tests pass.
-  Not published yet. Waiting for the author's playtest.
+  Not published yet.
 - O5 rejoin + host migration (branch `online`): room code shown big at the top while online. Partner gone (crash,
   lag 8 s, closed, Back to menu) -> game pauses, "Partner disconnected / Waiting for them to rejoin with code X" +
   Back to menu. The player still in takes the room code back (`NetLink.open`; host migration when the host crashed);
@@ -185,8 +183,7 @@
   games reload the level from it at tick 0 with a new seed: the room being fought resets, timed card effects end.
   Rejoiner gets the role the other player doesn't have. Tests swap `Net.link_factory` for fake links. Real test:
   headless Edge, host page killed mid-game, fresh page joined by code, same state hash after. 455 tests pass.
-  Waiting for the author's playtest.
-- NPCs + card drawing rule above committed as `N1` on `m8-hammer` (2026-10-31), still waiting for the playtest.
+- NPCs + card drawing rule above committed as `N1` on `m8-hammer` (2026-10-31).
 - M12 Pile of Documents (branch `loot-piles`, folder `Papers Slayers-loot`): one glowing pile per Law/History room
   (`"loot"` tile in `level_data.gd`, `scripts/level/document_pile.gd`, solid). Square next to it = pile hit (no mana,
   cooldown or combo; `Fighter.pile_in_reach()`, `hit_pile()`). Hittable any time; 3 hits within 1 s start a 7.5 s smash,
@@ -198,8 +195,7 @@
   Pad: B's stick (as well as D-pad) moves left / right between cards; the row is reward offer then hand
   (`CardHandUI.reward_focus`), A takes a focused reward.
   Fighter API only gained: `rooted`, `pile_in_reach()`, `hit_pile()`; Mob gained `spawn_index`. 573 tests pass.
-  Web: launch.json `loot-web`, port 5328. Committed as `M12` on `loot-piles` (2026-10-31); waiting for the
-  author's playtest.
+  Web: launch.json `loot-web`, port 5328. Committed as `M12` on `loot-piles` (2026-10-31).
 - main (2026-10-31) holds everything: m8-hammer (M8, M10, M11, NPCs incl. Proud Mom, card drawing), boss-golem,
   online and loot-piles (M12) merged.
   Online now syncs M8's controls: `Net.BUTTONS` = 3 attack slots, dash, 4 ability buttons, interact (bits 16+ = held,
@@ -209,17 +205,17 @@
   S1 done (branch `sfx`, from `m8-hammer`): autoload `Sfx` (`scripts/core/sfx.gd`) builds 14 sounds in code at start
   (snip, swish, whoosh, thud, hit, pop, blip, flip, crumple, tear, scribble, ding, chime, buzz), `Sfx.play(name)`,
   all on the Master bus (only bus; still muted at 30% at start). Keys: M on/off, - / = volume (0.1% .. 100%), 0 sound
-  board. Dial drawn top right. 561 tests pass. Waiting for the author's playtest.
+  board. Dial drawn top right. 561 tests pass.
   S2 done: fighter + card sounds. `Sfx._hook` gives sounds to objects as they appear (node_added, by class name,
   through their own signals): Fighter snip / spin / hit-tear / dash / roll / damage / block / fire / ice / death,
   Hammer slam / throw / catch (new signal `caught`), ThrownHammer landing (new signal `landed`), PaperBallGun shot,
   QuakeRing, ShadowBall, VerdictStamp. Cards (`card_hand_ui.gd`): played = flip + `Sfx.CARD_SOUNDS[id]` (every card
-  has one), refused = buzz, bought = flip, burned away = crumple. Mana regen is silent. 583 tests pass. Waiting for the author's playtest.
+  has one), refused = buzz, bought = flip, burned away = crumple. Mana regen is silent. 583 tests pass.
   S3 done: mob, NPC and room sounds. `Mob` gained signals `hurt`, `acted(event)` (each loop attack event; Paper Hole
   got event `tear_open` for its sound only); `Sfx.MOB_SOUNDS` maps "mob_id:event" -> sound, hurt = hit, death =
   crumple. MiniBust `smashed` = pop. `SpeechBubble.spoke` = blip (mobs, NPCs, Mudino). Dungeon: room locks = thud,
   room cleared = chime, respawn = chime; stairs (`FloorView.stairs_entered`) = page flip. NPCs have no idle sounds.
-  603 tests pass. Waiting for the author's playtest.
+  603 tests pass.
 - `sfx` merged into main (2026-11-01). The sound board moved from F9 (now the boss jump) to the 0 key (F11 is browser fullscreen).
 - Follower plan (author OK, branch `followers`, folder `Papers Slayers-followers`, web: launch.json `followers-web`
   port 5331): F1 follower system + Stagista (PAUSE), F2 Ruggito, F3 Incoraggiamento + confidence.
@@ -230,19 +226,19 @@
   capito"): sketch `sketches/20-stagista.svg`, `bash tools/bake_stagista.sh` then crop -> `assets/mobs/stagista/idle|walk`.
   Card `CardLibrary.FOLLOWER_CARDS` (cost 4), art from the existing icon in `sketches/cards.html`, exported with
   launch.json `card-export` (`tools/card_export_server.mjs`, port 5330: `exportCards('/save', ['id'])`).
-  F10 / `--showcase-followers` = follower cards in hand. Deck 29 x2. 695 tests pass (+ the flaky boss check). Waiting for the author's playtest.
+  F10 / `--showcase-followers` = follower cards in hand. Deck 29 x2. 695 tests pass (+ the flaky boss check).
   F2 done: Ruggito (cost 3, `CardLibrary.POWER_CARD_IDS`): played on the follower (refused with no follower or
   twice; `Follower.add_power()`), roars at once and every 10 s ("ROAR!" bubble + pen rings): every enemy within
   `Follower.PLACEHOLDER_ROAR_RADIUS` 220 px is scared 2 s (`Mob.scare()` / `MiniBust.scare()`: walks away, no attack
   events, no bubbles, Paper Hole doesn't pull; yellow tint; bosses ignore it). Lost when the follower dies. Deck 30 x2.
-  707 tests pass (+ the flaky boss check). Waiting for the author's playtest.
+  707 tests pass (+ the flaky boss check).
   F3 done: Incoraggiamento (cost 2, `CardLibrary.LITERATE_POWER_IDS`: refused on Mudino "Not literate"): adds
   "grande" / "forte" / "sublime" / "potente" to her lines (`Follower.ENCOURAGEMENT_WORDS`; gift words "peso",
   "gusoso" stored in `GIFT_WORDS`, unused until gift mode exists); on each fighter kill she says one and
   `Game.add_confidence(1)`. Shared APIs gained (on purpose): `Game.confidence`, `confidence_changed`,
   `add_confidence()` (reset() zeroes it); `Fighter.killed(enemy)`, emitted by `Mob._on_zero_health` unless a card
   did it alone (Sentenza `executed`, Pioggia graffette sets `Mob.card_kill`). Mini-busts don't count as kills.
-  Confidence drawn as "Confidence N" over the mana line. Deck 31 x2. 723 tests pass. Waiting for the author's playtest.
+  Confidence drawn as "Confidence N" over the mana line. Deck 31 x2. 723 tests pass.
   Open: nothing hits followers yet.
 - UI pass (branch `ui-enhance`, folder `Papers Slayers-ui`, from main 2026-11-01): renamed Paper Slashers.
   Start menu = notebook page (`scripts/menu.gd`, look in `scripts/ui/paper_ui.gd`, `paper_button.gd`) with Options
@@ -259,13 +255,12 @@
   `bash tools/bake_sprites.sh` + crop -> `assets/sprites/`, loaded by `BakedSprite`. Effect rings moved above the
   hero's cap. Playtest bot: `tests/playtest_bot.gd` (capped). Screenshot flags: `--options` (menu),
   `--pause-menu`, `--showcase-gear`. Web: launch.json `ui-web`, port 5332. 683 test checks pass. The boss "comes back where the clone was" check is a coin flip: he swaps with a random clone (unseeded), the test assumes the first.
-  Waiting for the author's playtest.
 - UI follow-ups proposed (not approved yet, from `PAPER_SLAYER_PLAYTEST.md`): goal on screen (where to go next,
   auditorium unlock), cards fade while not in use so the map under the hand shows, bigger card text in small windows,
   labels on cooldown rings, real art for Ember Imp / Frost Imp. Mana starvation of the card player goes to the
   balancing session. Boss test "comes back where the clone was" picks a random clone (coin flip), not fixed.
 - main (2026-11-03) holds everything: `followers` (F1-F3) and `ui-enhance` (U1) merged. Mudino = Follower base + the
   cow trot sprite. Sfx keys (M, - / =) now go through `Settings`, so the Options menu and the dial stay in sync.
-  Pad Start = pause menu (no longer restart). Waiting for the author's playtest of F1-F3 and U1.
+  Pad Start = pause menu (no longer restart).
 - Next: stress (needs design). Principio / Ingiustizia still ⚠.
   Open questions: bubble language, empty deck. UI issues left: see `PAPER_SLAYER_PLAYTEST.md`.

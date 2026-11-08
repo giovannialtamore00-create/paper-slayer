@@ -90,7 +90,9 @@ func _slam() -> void:
 		QuakeRing.spawn(f.get_parent(), f.global_position + f.facing * PLACEHOLDER_RANGE * 0.6)
 	_left = PLACEHOLDER_RECOVER
 	_set_state(State.RECOVER)
+	f.fought()
 	slammed.emit(hits)
+	f.use_weapon("martellone")    # durability: the last slam breaks it
 
 func _in_reach(to: Vector2) -> bool:
 	var f := _fighter()

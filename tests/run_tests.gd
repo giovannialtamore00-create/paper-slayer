@@ -59,6 +59,7 @@ func _run() -> void:
 	await _test_paper_balls()
 	await _test_action_mana()
 	_test_damage_categories()
+	await _test_limited_buffs()
 	await _test_hammer_wall()
 	await _test_fighter_card_sounds()
 	await _test_mob_room_sounds()
@@ -658,7 +659,7 @@ func _test_controller_aim() -> void:
 	_check(c.f.global_position.x > start.x + 250, "A confirms: fighter teleported right (%.0f px)" % (c.f.global_position.x - start.x))
 	await _press("cards_left")
 	await _press("cards_play")
-	_check(c.f.damage_reduction == 1, "A plays the selected instant card")
+	_check(c.f.shield == Fighter.PLACEHOLDER_SHIELD_POOL, "A plays the selected instant card")
 
 func _test_palla_ombra() -> void:
 	print("Palla ombra")
@@ -1799,6 +1800,103 @@ func _test_damage_categories() -> void:
 		_check(Damage.category(a[1]) != "", "%s = %s (%d)" % [a[0], Damage.category(a[1]), a[1]])
 	_check(Damage.category(Damage.HEAVY + 3) == "Heavy" and Damage.category(0) == "", "5 and up is Heavy, 0 is no category")
 
+## B3: every lasting buff has a limit (BALANCE §2).
+func _test_limited_buffs() -> void:
+	print("B3: limited buffs")
+	var f := await _load_main()
+	var game = root.get_node("Game")
+	f.max_health = 100
+	f.heal_full()
+	# Shield: 10 hits softened by 1, then it breaks.
+	var broke := [0]
+	f.shield_broken.connect(func(): broke[0] += 1)
+	CardLibrary.apply("shield", {"fighter": f})
+	for i in Fighter.PLACEHOLDER_SHIELD_POOL:
+		f.take_damage(3)
+	_check(f.health == 100 - 2 * Fighter.PLACEHOLDER_SHIELD_POOL, "Shield: each of 10 hits of 3 does 2")
+	_check(f.shield == 0 and broke[0] == 1, "the shield breaks after 10 hits")
+	f.take_damage(3)
+	_check(f.health == 100 - 2 * Fighter.PLACEHOLDER_SHIELD_POOL - 3, "a broken shield blocks nothing")
+	f.heal_full()
+	# Rage, way 1: ends after 5 s without fighting.
+	var dmg := f.attack_damage
+	CardLibrary.apply("rage", {"fighter": f})
+	_check(f.attack_damage == dmg + 1, "Rage: +1 damage")
+	await _frames(int(Fighter.PLACEHOLDER_RAGE_IDLE_END * 60) - 10)
+	_check(f.attack_damage == dmg + 1, "still raging just before 5 s idle")
+	await _frames(15)
+	_check(f.attack_damage == dmg and f.rage_bonus == 0, "Rage ends after 5 s without fighting")
+	# Rage, way 2: fighting all the time, it still ends after 20 s.
+	CardLibrary.apply("rage", {"fighter": f})
+	var t := 0
+	while t < int(Fighter.PLACEHOLDER_RAGE_TIME * 60) - 60:
+		f.fought()
+		await _frames(60)
+		t += 60
+	_check(f.attack_damage == dmg + 1, "fighting keeps Rage going (%.0f s)" % (t / 60.0))
+	f.fought()
+	await _frames(80)
+	_check(f.attack_damage == dmg, "Rage ends after 20 s in total, even while fighting")
+	f.take_damage(1)
+	f.heal_full()
+	# Weapons: 10 slams, then the hammer breaks and its slot empties. Scissors never break.
+	CardLibrary.apply("martellone", {"fighter": f})
+	CardLibrary.apply("lancio_martello", {"fighter": f})
+	var broken := []
+	f.weapon_broken.connect(func(w): broken.append(w))
+	var h: Hammer = f.get_node("Hammer")
+	for i in Fighter.PLACEHOLDER_WEAPON_DURABILITY - 1:
+		game.reset()
+		h.swing()
+		await _frames(40)
+	_check("martellone" in f.weapons and f.weapon_uses["martellone"] == 1, "9 slams: the hammer has 1 use left")
+	game.reset()
+	h.swing()
+	await _frames(40)
+	_check(not "martellone" in f.weapons and broken == ["martellone"], "the 10th slam breaks the hammer, its slot is empty")
+	_check(not f.has_node("Hammer") and not "lancio_martello" in f.ability_buttons, "the hammer and its throw are gone")
+	_check(CardLibrary.refusal("martellone", {"fighter": f}) == "", "Martellone can be played again")
+	for i in 30:
+		f.use_weapon("scissors")
+	_check(f.weapons[0] == "scissors", "the scissors never break")
+	CardLibrary.apply("palline_carta", {"fighter": f})
+	await _frames(2)
+	var gun: PaperBallGun = f.get_node("PaperBallGun")
+	for i in Fighter.PLACEHOLDER_WEAPON_DURABILITY:
+		game.reset()
+		gun.charging = true
+		gun.release()
+	_check(not "palline" in f.weapons and broken.has("palline"), "paper balls break after 10 shots")
+	# Abilities and passives with a use count, Fast Boost with a duration.
+	CardLibrary.apply("palla_ombra", {"fighter": f})
+	await _frames(2)
+	var po: PallaOmbra = f.get_node("PallaOmbra")
+	for i in CardLibrary.PLACEHOLDER_PALLA_OMBRA_USES:
+		po.cooldown_left = 0.0
+		po.shoot()
+	await _frames(2)
+	_check(not "palla_ombra" in f.abilities and not "palla_ombra" in f.ability_buttons, "Palla ombra is gone after 5 shots")
+	CardLibrary.apply("rotolata", {"fighter": f})
+	await _frames(2)
+	var ro: Rotolata = f.get_node("Rotolata")
+	for i in CardLibrary.PLACEHOLDER_ROTOLATA_USES:
+		game.reset()
+		ro.cooldown_left = 0.0
+		ro.do_roll(Vector2.RIGHT if i % 2 == 0 else Vector2.LEFT)
+		await _frames(30)
+	_check(not "rotolata" in f.abilities, "Rotolata is gone after 10 rolls")
+	CardLibrary.apply("richiamo", {"fighter": f})
+	for i in CardLibrary.PLACEHOLDER_RICHIAMO_USES:
+		f.use_ability("richiamo")
+	_check(not "richiamo" in f.passives, "Richiamo is gone after 10 returns, its slot is free")
+	var speed := f.move_speed
+	CardLibrary.apply("fast_boost", {"fighter": f})
+	_check(f.move_speed == speed + CardLibrary.PLACEHOLDER_BOOTS_SPEED, "Fast Boost: faster")
+	f.get_node("Effect_fast_boost").time_left = 0.01   # skip its 30 s
+	await _frames(2)
+	_check(f.move_speed == speed and not f.equipment.has("boots"), "Fast Boost ends: boots off, speed back")
+	game.reset()
+
 ## B1: roll, hammer slam, hammer throw and paper ball each cost 1 mana; with 0 mana they don't happen.
 func _test_action_mana() -> void:
 	print("B1: swings and dodges cost mana")
@@ -2400,7 +2498,7 @@ func _test_online_cards() -> void:
 	var t: int = net.tick
 	while net.tick < t + net.PLACEHOLDER_INPUT_DELAY + 1:
 		await physics_frame
-	_check(deck.played.has("shield") and f.damage_reduction > 0, "the play runs %d ticks later on this game" % net.PLACEHOLDER_INPUT_DELAY)
+	_check(deck.played.has("shield") and f.shield > 0, "the play runs %d ticks later on this game" % net.PLACEHOLDER_INPUT_DELAY)
 	# a play from the partner whose card moved in the hand still finds it
 	deck.hand.assign(["panino", "rage"])
 	fake.next_cmds = [{"play": 0, "id": "rage"}]

@@ -278,3 +278,9 @@
   Fighter API only gained `pay_mana()`. 797 tests pass (Book Golem clone check is a known coin flip).
   B2 damage categories done: `Damage` (`scripts/core/damage.gd`, SCRATCH 1 .. HEAVY 5, `Damage.category()`); every
   mob attack constant is one of them, values unchanged (1 = Scratch, 2 = Small; the author re-balances). 814 tests pass.
+  B3 limited buffs done: Shield = -1 damage on the next 10 hits (`PLACEHOLDER_SHIELD_POOL`); Rage ends after 5 s
+  without fighting or 20 s total; Martellone / Palline break after 10 hits/shots (scissors never), Palla ombra 5 shots,
+  Rotolata 10 rolls, Richiamo 10 returns, Fast Boost 30 s. Gummy Sword (visual), followers (have health) unlimited.
+  Fighter API only gained: `shield`, `rage_bonus`, `weapon_uses`, `ability_uses`, `add_shield()`, `add_rage()`,
+  `fought()`, `use_weapon()`, `break_weapon()`, `use_ability()`, `remove_ability()`, signals `shield_broken`,
+  `rage_ended`, `weapon_broken`, `used_up`. 833 tests pass.

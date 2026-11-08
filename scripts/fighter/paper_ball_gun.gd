@@ -57,7 +57,9 @@ func release() -> PaperBall:
 	f.get_parent().add_child(ball)
 	charge = 0.0
 	cooldown_left = PLACEHOLDER_COOLDOWN
+	f.fought()
 	shot.emit(ball)
+	f.use_weapon("palline")       # durability: the last shot breaks it
 	return ball
 
 func _draw() -> void:

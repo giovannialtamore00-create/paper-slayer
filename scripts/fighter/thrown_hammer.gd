@@ -69,6 +69,7 @@ func _land() -> void:
 	if "richiamo" in fighter.passives:
 		returning = true
 		_hit = {}
+		fighter.use_ability("richiamo")   # limited returns (BALANCE §2)
 	else:
 		lying = true
 		queue_redraw()

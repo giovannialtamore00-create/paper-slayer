@@ -25,10 +25,11 @@ const PLACEHOLDER_SNIP_RANGE := 54.0          # px from the fighter's centre
 const PLACEHOLDER_SNIP_ARC_DEG := 110.0       # cone in front of the fighter
 const SNIP_TARGET_RADIUS := 14.0              # a mob's body (mob.gd): touching the cone counts as a hit
 const PLACEHOLDER_SPIN_RADIUS := 84.0         # spin cut hits all around
-const PLACEHOLDER_SNIP_TIME := 0.12           # s, a snip's swing (a press during it is buffered)
-const PLACEHOLDER_SPIN_TIME := 0.22           # s, the spin cut's swing
+const PLACEHOLDER_COMBO_SPEED := 1.2          # scissor combo speed (1.2 = 20% faster swings and cooldown)
+const PLACEHOLDER_SNIP_TIME := 0.12 / PLACEHOLDER_COMBO_SPEED   # s, a snip's swing (a press during it is buffered)
+const PLACEHOLDER_SPIN_TIME := 0.22 / PLACEHOLDER_COMBO_SPEED   # s, the spin cut's swing
 const PLACEHOLDER_COMBO_WINDOW := 0.4         # s after a swing to press again and continue the combo
-const PLACEHOLDER_COMBO_COOLDOWN := 0.6       # s after a combo ends (spin cut done or window missed): Square ignored
+const PLACEHOLDER_COMBO_COOLDOWN := 0.6 / PLACEHOLDER_COMBO_SPEED   # s after a combo ends (spin cut done or window missed): Square ignored
 const PLACEHOLDER_COMBO_MANA := 1             # a full combo (the spin cut) costs this much mana
 const PLACEHOLDER_ATTACK_MOVE_FACTOR := 0.35  # speed while swinging
 const PLACEHOLDER_DASH_DISTANCE := 160.0      # px

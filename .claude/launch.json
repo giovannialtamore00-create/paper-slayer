@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "act2-sketches",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Papers Slayers-branches/Papers Slayers-act2/sketches/act2", "-p", "5340", "-c-1"],
+      "port": 5340
+    },
+    {
       "name": "sketches",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--no-install", "http-server", "-p", "5317", "-c-1", "."],
@@ -22,31 +28,31 @@
     {
       "name": "level1-web",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-level-1/build/web", "-p", "5323", "-c-1"],
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Papers Slayers-branches/Papers Slayers-level-1/build/web", "-p", "5323", "-c-1"],
       "port": 5323
     },
     {
       "name": "hero-web",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-hero/build/web", "-p", "5324", "-c-1"],
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Papers Slayers-branches/Papers Slayers-hero/build/web", "-p", "5324", "-c-1"],
       "port": 5324
     },
     {
       "name": "online-web",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-online/build/web", "-p", "5325", "-c-1"],
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Papers Slayers-branches/Papers Slayers-online/build/web", "-p", "5325", "-c-1"],
       "port": 5325
     },
     {
       "name": "boss-web",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-boss/build/web", "-p", "5327", "-c-1"],
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Papers Slayers-branches/Papers Slayers-boss/build/web", "-p", "5327", "-c-1"],
       "port": 5327
     },
     {
       "name": "loot-web",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-loot/build/web", "-p", "5328", "-c-1"],
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Papers Slayers-branches/Papers Slayers-loot/build/web", "-p", "5328", "-c-1"],
       "port": 5328
     },
     {
@@ -54,6 +60,24 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-ui/build/web", "-p", "5332", "-c-1"],
       "port": 5332
+    },
+    {
+      "name": "main-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Papers Slayers-branches/Papers Slayers-main/build/web", "-p", "5329", "-c-1"],
+      "port": 5329
+    },
+    {
+      "name": "card-export",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:/Users/giova/Papers Slayers-branches/Papers Slayers-followers/tools/card_export_server.mjs", "5330"],
+      "port": 5330
+    },
+    {
+      "name": "followers-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Papers Slayers-branches/Papers Slayers-followers/build/web", "-p", "5331", "-c-1"],
+      "port": 5331
     }
   ]
 }

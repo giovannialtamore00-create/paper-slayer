@@ -9,6 +9,8 @@
 - `PAPER_SLAYER_CREATURES.md`: new mob ideas (sketch only, no floor yet). Read before building or sketching new mobs.
 - `PAPER_SLAYER_OPEN_QUESTIONS.md`: undecided points; do not build on ⚠ items.
 - `PAPER_SLAYER_PLAYTEST.md`: gamer/critic playtest notes from the UI pass (issues not fixed yet). Read before UI or balance work.
+- `PAPER_SLAYER_BALANCE.md`: author's balance rules (damage categories, limited buffs, one mana pool, 12-card deck)
+  and milestones B1-B4. Read before any balance, mana, card-cost or deck work.
 
 ## Commands
 - Godot: `C:/Users/giova/Downloads/Godot_v4.6.3-stable_win64.exe/Godot_v4.6.3-stable_win64_console.exe` (= `$G`)
@@ -18,6 +20,8 @@
 - Web build: `$G --headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` (card branch: port 5321, level-1 branch: 5323, online branch: 5325)
 
 ## Rules
+- New branch folders (git worktrees) go in `C:/Users/giova/Papers Slayers-branches/`, never on the Desktop. Only the main
+  `Papers Slayers` folder stays on the Desktop.
 - Sound muted by default, volume 30% (`scripts/core/game.gd`). Never unmute in tests.
 - Two branches in parallel: `card-system` (Player B: deck, hand, mana, cards) and the fighter branch (Player A, enemies).
   Shared contract: `Fighter` public API in `scripts/fighter/fighter.gd` and `Game` mana API. Change them only on purpose and say so.
@@ -264,3 +268,7 @@
   Pad Start = pause menu (no longer restart).
 - Next: stress (needs design). Principio / Ingiustizia still ⚠.
   Open questions: bubble language, empty deck. UI issues left: see `PAPER_SLAYER_PLAYTEST.md`.
+- Scissor combo 20% faster (`PLACEHOLDER_COMBO_SPEED` 1.2 divides snip, spin and combo cooldown times; combo window
+  unchanged).
+- Balance plan (branch `balance`, folder `Papers Slayers-balance`, from main + sfx): `PAPER_SLAYER_BALANCE.md`,
+  milestones B1-B4, author's answers and open questions there.

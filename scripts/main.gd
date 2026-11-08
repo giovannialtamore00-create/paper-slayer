@@ -18,7 +18,7 @@ var _debug_spawns := 0
 func _ready() -> void:
 	Net.attach(self)
 	Game.reset()
-	deck.setup(CardLibrary.ids(), Deck.PLACEHOLDER_COPIES_PER_CARD, Net.next_seed() if Net.online else -1)
+	deck.setup(CardLibrary.PLACEHOLDER_STARTING_DECK, 1, Net.next_seed() if Net.online else -1)
 	hand_ui.setup(deck, fighter)
 	fighter.element_hit.connect(_on_element_hit)
 	if Net.resume_progress != null:

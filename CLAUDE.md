@@ -284,3 +284,8 @@
   Fighter API only gained: `shield`, `rage_bonus`, `weapon_uses`, `ability_uses`, `add_shield()`, `add_rage()`,
   `fought()`, `use_weapon()`, `break_weapon()`, `use_ability()`, `remove_ability()`, signals `shield_broken`,
   `rage_ended`, `weapon_broken`, `used_up`. 833 tests pass.
+  B4 card costs + starting deck done: every card costs 3..10 (those under 3 raised to 3, no drawback;
+  `CardLibrary.MIN_COST` / `MAX_COST`); the run starts with 12 generic cards (`CardLibrary.PLACEHOLDER_STARTING_DECK`,
+  1 copy each listed), every other card only as a reward. 834 tests pass. Balance plan done; not merged into main.
+  Open questions in `PAPER_SLAYER_BALANCE.md`. Known flaky test: Book Golem teleport picks a random clone, the test
+  assumes the first.

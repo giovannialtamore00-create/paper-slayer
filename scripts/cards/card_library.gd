@@ -5,11 +5,11 @@ class_name CardLibrary
 const PLACEHOLDER_COST_HEAL := 4
 const PLACEHOLDER_COST_RAGE := 3
 const PLACEHOLDER_COST_SHIELD := 3
-const PLACEHOLDER_COST_GREED := 2
+const PLACEHOLDER_COST_GREED := 3
 const PLACEHOLDER_COST_GUMMY_SWORD := 3
-const PLACEHOLDER_COST_FAST_BOOST := 2
+const PLACEHOLDER_COST_FAST_BOOST := 3
 const PLACEHOLDER_COST_PALLA_OMBRA := 5
-const PLACEHOLDER_COST_ANATRASPORTELE := 2
+const PLACEHOLDER_COST_ANATRASPORTELE := 3
 
 const PLACEHOLDER_RAGE_DAMAGE := 1
 const PLACEHOLDER_GREED_DRAW := 2
@@ -40,7 +40,7 @@ const PLACEHOLDER_COST_MUDINO := 4
 const PLACEHOLDER_COST_DEVASTAZIONE := 5
 const PLACEHOLDER_COST_RILASSAMENTO := 3
 const PLACEHOLDER_COST_PIOGGIA_GRAFFETTE := 6
-const PLACEHOLDER_COST_ROTOLATA := 2
+const PLACEHOLDER_COST_ROTOLATA := 3
 
 const NEW_CARDS := {
 	"mudino": {"name": "Mudino", "cost": PLACEHOLDER_COST_MUDINO, "text": "Summons a pet that follows the fighter", "text_color": INK, "target": "none"},
@@ -52,13 +52,13 @@ const NEW_CARDS := {
 
 ## Law cards (PAPER_SLAYER_CARDS.md). target "enemy" = drag/aim onto an enemy; "played" = pick a played card.
 const PLACEHOLDER_COST_RISARCIMENTO := 3
-const PLACEHOLDER_COST_CAVILLO := 1
-const PLACEHOLDER_COST_OBIEZIONE := 2
-const PLACEHOLDER_COST_APPELLO := 1          # + the cost of the card brought back
+const PLACEHOLDER_COST_CAVILLO := 3
+const PLACEHOLDER_COST_OBIEZIONE := 3
+const PLACEHOLDER_COST_APPELLO := 3          # + the cost of the card brought back
 const PLACEHOLDER_COST_ORDINE := 3
 const PLACEHOLDER_COST_SENTENZA := 4
-const PLACEHOLDER_COST_PROVA := 2
-const PLACEHOLDER_COST_CONDONO := 1
+const PLACEHOLDER_COST_PROVA := 3
+const PLACEHOLDER_COST_CONDONO := 3
 const PLACEHOLDER_COST_PANINO := 4
 const PLACEHOLDER_COST_CAMPANELLA := 4
 const PLACEHOLDER_COST_SCIOPERO := 3
@@ -101,7 +101,7 @@ const HAMMER_CARDS := {
 ## Powers are played on the follower and last as long as it lives.
 const PLACEHOLDER_COST_STAGISTA := 4
 const PLACEHOLDER_COST_RUGGITO := 3
-const PLACEHOLDER_COST_INCORAGGIAMENTO := 2
+const PLACEHOLDER_COST_INCORAGGIAMENTO := 3
 
 const FOLLOWER_CARDS := {
 	"stagista": {"name": "Stagista", "cost": PLACEHOLDER_COST_STAGISTA, "text": "Follower: an intern who follows the fighter", "text_color": INK, "target": "none"},
@@ -118,7 +118,14 @@ static func _new_follower(id: String) -> Follower:
 const WEAPON_OF := {"martellone": "martellone", "palline_carta": "palline"}     # card -> weapon id
 const ABILITY_OF := {"palla_ombra": "palla_ombra", "rotolata": "rotolata", "lancio_martello": "lancio_martello"}
 
-const REPLACED := ["heal"]                  # Panino al Prosciutto replaces Heal (still defined, not in the deck)
+## The run starts with these 12 cards (BALANCE §4: generic only, no Law / History themed cards; Panino counts as
+## the heal it replaced). Every other card only comes as a reward.
+const PLACEHOLDER_STARTING_DECK := ["panino", "panino", "rage", "rage", "shield", "shield", "greed", "fast_boost",
+	"rotolata", "palla_ombra", "martellone", "palline_carta"]
+const MIN_COST := 3   # BALANCE §4: every card costs 3..10
+const MAX_COST := 10
+
+const REPLACED := ["heal"]                # Panino al Prosciutto replaces Heal (still defined, not in the deck)
 
 ## The cards that go in the deck: the test cards + the author's cards (Heal is replaced by Panino).
 static func ids() -> Array:

@@ -522,15 +522,23 @@ func _test_deck_basics() -> void:
 	await _load_main()
 	var deck = _main.deck
 	_check(deck.hand.size() == 4, "4 cards drawn at start")
-	var total: int = CardLibrary.ids().size() * deck.PLACEHOLDER_COPIES_PER_CARD
-	_check(CardLibrary.ids().size() == 31 and deck.draw_pile.size() == total - 4, "%d left in deck (%d total, 31 cards x2)" % [total - 4, total])
+	_check(CardLibrary.ids().size() == 31 and deck.draw_pile.size() == 12 - 4, "B4: the deck starts with 12 cards, 8 left after the first 4")
+	var themed: Array = CardLibrary.law_ids()
+	_check(CardLibrary.PLACEHOLDER_STARTING_DECK.size() == 12 and CardLibrary.PLACEHOLDER_STARTING_DECK.all(
+		func(id): return id in CardLibrary.ids() and (id == "panino" or not id in themed)), "B4: 12 starting cards, all generic")
+	var bad := []
+	for id in CardLibrary.ids() + ["heal"]:
+		var cost: int = CardLibrary.card(id)["cost"]
+		if cost < CardLibrary.MIN_COST or cost > CardLibrary.MAX_COST:
+			bad.append("%s %d" % [id, cost])
+	_check(bad.is_empty(), "B4: every card costs 3..10 %s" % str(bad))
 	var c := await _cards(["greed", "fast_boost", "rage", "rage"])
 	var r = c.deck.play(2, {"fighter": c.f})
 	_check(r == 0 and c.game.mana == c.game.MAX_MANA - 3, "play Rage: pays 3 mana")
 	_check(c.deck.hand.size() == 3 and c.deck.draw_pile.size() == 5, "played card gone, nothing drawn")
 	c.deck.play(0, {"fighter": c.f})
 	c.deck.play(0, {"fighter": c.f})
-	_check(c.game.mana == c.game.MAX_MANA - 7, "several cards in a row while mana lasts (-3-2-2)")
+	_check(c.game.mana == c.game.MAX_MANA - 9, "several cards in a row while mana lasts (-3-3-3)")
 	# Paid draw: 3 mana, hand max 5.
 	_check(c.deck.draw_cost() == 3, "a draw costs 3 mana")
 	c.game.reset()
@@ -632,7 +640,7 @@ func _test_mouse_drag_teleport() -> void:
 	await _mouse("move", Vector2(900, 200))
 	await _mouse("button", Vector2(900, 200), false)
 	_check(c.f.global_position == Vector2(900, 200), "fighter teleported to drop spot (%s)" % c.f.global_position)
-	_check(c.deck.hand.size() == 1 and c.game.mana == c.game.MAX_MANA - 2, "card gone, no draw, paid 2")
+	_check(c.deck.hand.size() == 1 and c.game.mana == c.game.MAX_MANA - 3, "card gone, no draw, paid 3")
 	var rage_center: Vector2 = c.ui.card_rect(0).get_center()
 	await _mouse("button", rage_center, true)
 	await _mouse("button", rage_center, false)

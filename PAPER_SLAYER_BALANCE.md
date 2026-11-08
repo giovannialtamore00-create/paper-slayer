@@ -1,4 +1,4 @@
-# PAPER SLAYER - Balance rules (decided 2026-11-07, not built yet)
+# PAPER SLAYER - Balance rules (decided 2026-11-07; built on branch `balance` 2026-11-09, not merged)
 
 The author's balance rules. Read before any balance, damage, mana, card-cost or deck work.
 All numbers stay `PLACEHOLDER_*` constants.
@@ -31,7 +31,7 @@ No passive boost lasts forever (for now).
 ## 4. Deck
 - Starting deck: 12 cards.
 
-## Milestones (plan, not started)
+## Milestones (all built on branch `balance`, see CLAUDE.md Status)
 - B1 Mana: max 25, regen 1/s, draw cost 3, every fighter attack swing and dodge (dash, roll) costs 1 mana
   (0 mana -> the action does not happen). Done when: tests prove each cost and the new regen.
 - B2 Damage categories: `Damage` constants (SCRATCH 1, SMALL 2, MEDIUM 3, HARD 4, HEAVY 5); every mob attack
@@ -41,12 +41,18 @@ No passive boost lasts forever (for now).
 - B4 Card costs 3-10 + 12-card starting deck (PAUSE: needs the author's card list and drawbacks).
   Done when: every card cost is in range or has a drawback, the deck starts with 12.
 
-## Author's answers (2026-11-08, not built yet)
+## Author's answers (2026-11-08, built)
 - Starting deck: generic cards only, no Law or History themed cards.
 - Single-use cards stay single use (e.g. Obiezione keeps working as it does).
 - The last hit of the scissor combo (spin cut) costs 2 mana instead of 1.
 
 ## Open questions
-- Which 12 cards make the starting deck? (generic only, see above)
+- Starting deck picked by Claude (placeholder, `CardLibrary.PLACEHOLDER_STARTING_DECK`): Panino x2, Rage x2,
+  Shield x2, Greed, Fast Boost, Rotolata, Palla ombra, Martellone, Palline di carta. Is Panino OK as "generic"?
+- Cards under 3 were raised to 3 with no drawback (Greed, Fast Boost, Anatrasportele, Rotolata, Cavillo, Obiezione,
+  Appello, Prova schiacciante, Condono, Incoraggiamento). Appello now costs 3 + the card brought back.
+- Use counts picked by Claude (placeholders): Palla ombra 5 shots, Rotolata 10 rolls, Richiamo 10 returns,
+  Fast Boost 30 s. Gummy Sword (visual only) and followers (they have health) have no limit.
+- Damage values unchanged in B2 (1 = Scratch, 2 = Small): no mob does Medium or more yet.
 - Rage timeouts X (no fighting) and Y (total): placeholders 5 s and 20 s until the author sets them.
-- Which drawbacks are allowed on cards cheaper than 3?
+- Which drawbacks are allowed on cards cheaper than 3? (none built)

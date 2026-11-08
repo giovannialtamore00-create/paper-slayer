@@ -57,6 +57,7 @@ func _run() -> void:
 	await _test_hammer_throw()
 	await _test_terremoto()
 	await _test_paper_balls()
+	await _test_action_mana()
 	await _test_hammer_wall()
 	await _test_fighter_card_sounds()
 	await _test_mob_room_sounds()
@@ -245,12 +246,12 @@ func _test_snip_combo() -> void:
 	await _frames(10)
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 2 and front.hits == 2 and behind.hits == 0, "snip 2 continues the combo")
-	_check(game.mana == game.MAX_MANA, "snips are free")
+	_check(game.mana == game.MAX_MANA - 2, "each snip costs 1 mana (mana=%d)" % game.mana)
 	await _frames(10)
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 3, "third press = spin cut")
 	_check(front.hits == 3 and behind.hits == 1 and side.hits == 1 and far.hits == 0, "spin cut hits all around, not far away")
-	_check(game.mana == game.MAX_MANA - Fighter.PLACEHOLDER_COMBO_MANA, "full combo costs 1 mana")
+	_check(game.mana == game.MAX_MANA - 4 and Fighter.PLACEHOLDER_SPIN_MANA == 2, "the spin cut costs 2 mana (full combo 4, mana=%d)" % game.mana)
 	await _frames(20)
 	_check(f.combo_step == 0 and f.combo_cooldown_left() > 0.0, "combo ends after the spin cut, cooldown starts")
 	await _press("fighter_attack_1")
@@ -273,6 +274,10 @@ func _test_snip_combo() -> void:
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 0 and front.hits == 6 and game.mana == 0, "no mana: no spin cut, combo ends")
 	_check(f.combo_cooldown_left() > 0.0, "and the cooldown starts")
+	await _frames(40)
+	game.add_mana(-game.MAX_MANA)
+	await _press("fighter_attack_1")
+	_check(f.combo_step == 0 and not f.is_attacking() and front.hits == 6, "no mana: a snip doesn't happen")
 	game.reset()
 	await _frames(80)
 	f.attack_damage = 2
@@ -286,7 +291,10 @@ func _test_dash() -> void:
 	var c := Vector2(640, 360)
 	f.teleport_to(c)
 	f.facing = Vector2.RIGHT
+	var game = root.get_node("Game")
+	game.reset()
 	await _press("fighter_dash")
+	_check(game.mana == game.MAX_MANA - 1, "a dash costs 1 mana")
 	await _frames(15)
 	_check(absf(f.global_position.x - c.x - Fighter.PLACEHOLDER_DASH_DISTANCE) < 2.0 and absf(f.global_position.y - c.y) < 1.0,
 		"dash covers its distance in the facing direction (%.0f px)" % (f.global_position.x - c.x))
@@ -318,6 +326,10 @@ func _test_dash() -> void:
 	_check(snips[0] == 0, "no snip while dashing")
 	await _frames(15)
 	_check(snips[0] == 1, "snip pressed mid-dash comes out when the dash ends")
+	await _frames(60)
+	game.add_mana(-game.MAX_MANA)
+	_check(not f.dash() and not f.is_dashing(), "no mana: no dash")
+	game.reset()
 	f.take_damage(99)
 	await _frames(40)
 	_check(not f.dash(), "dead fighter cannot dash")
@@ -482,7 +494,7 @@ func _test_mana() -> void:
 	print("shared mana")
 	var game = root.get_node("Game")
 	game.reset()
-	_check(game.mana == game.MAX_MANA and game.MAX_MANA == 20, "starts full at 20")
+	_check(game.mana == game.MAX_MANA and game.MAX_MANA == 25, "starts full at 25")
 	_check(game.spend_mana(4) and game.mana == game.MAX_MANA - 4, "spend 4")
 	game.add_mana(6 - game.mana)
 	_check(not game.spend_mana(7) and game.mana == 6, "can't spend 7 with 6, nothing spent")
@@ -517,8 +529,8 @@ func _test_deck_basics() -> void:
 	c.deck.play(0, {"fighter": c.f})
 	c.deck.play(0, {"fighter": c.f})
 	_check(c.game.mana == c.game.MAX_MANA - 7, "several cards in a row while mana lasts (-3-2-2)")
-	# Paid draw: 10% of max mana, hand max 5.
-	_check(c.deck.draw_cost() == ceili(c.game.MAX_MANA * 0.1), "a draw costs 10%% of max mana (%d of %d)" % [c.deck.draw_cost(), c.game.MAX_MANA])
+	# Paid draw: 3 mana, hand max 5.
+	_check(c.deck.draw_cost() == 3, "a draw costs 3 mana")
 	c.game.reset()
 	c.deck.hand.assign(["rage", "rage", "rage"])
 	c.deck.hand_state.assign([{"burn": 0.0, "frozen": 0.0}, {"burn": 0.0, "frozen": 0.0}, {"burn": 0.0, "frozen": 0.0}])
@@ -670,11 +682,13 @@ func _test_mana_regen() -> void:
 	print("mana refill")
 	var c := await _cards([])
 	c.game.add_mana(-5)
-	await _frames(60)
+	await _frames(30)
 	var p: float = c.game.regen_progress()
-	_check(p > 0.4 and p < 0.6, "mana line creeps up between points (%.2f after 1 s)" % p)
-	await _frames(61)
-	_check(c.game.mana == c.game.MAX_MANA - 4, "+1 mana after 2 s (mana=%d)" % c.game.mana)
+	_check(p > 0.4 and p < 0.6, "mana line creeps up between points (%.2f after 0.5 s)" % p)
+	await _frames(31)
+	_check(c.game.mana == c.game.MAX_MANA - 4, "+1 mana after 1 s (mana=%d)" % c.game.mana)
+	await _frames(60)
+	_check(c.game.mana == c.game.MAX_MANA - 3, "+1 more after 2 s: regen is 1 per second (mana=%d)" % c.game.mana)
 	await _frames(600)
 	_check(c.game.mana == c.game.MAX_MANA, "never above max")
 
@@ -1115,6 +1129,7 @@ func _fight_room(d: Dungeon, room_id: String) -> bool:
 		var mob: Mob = d.view.living_mobs(room_id)[0]
 		f.teleport_to(mob.global_position + Vector2(-30, 0))
 		f.facing = Vector2.RIGHT
+		root.get_node("Game").add_mana(5)   # this bot checks rooms, not mana: swings always paid
 		f.attack()
 		await physics_frame
 		frames += 1
@@ -1140,6 +1155,9 @@ func _test_room_locks() -> void:
 	for fi in [1, 2]:
 		d.go_to_floor(fi, LevelData.FLOORS[fi - 1].stairs.filter(func(s): return s.to == fi)[0].arrive)
 		await _frames(2)
+		for npc in d.view.npcs:   # doors only: a walking NPC (Bidello) can block the bot head-on in the corridor
+			npc.queue_free()
+		d.view.npcs.clear()
 		for r in LevelData.FLOORS[fi].rooms:
 			var mobs := d.view.living_mobs(r.id)
 			_check(mobs.all(func(m): return not m.active), "%s mobs wait until you come in" % r.name)
@@ -1409,11 +1427,12 @@ func _test_author_cards() -> void:
 	f.attack()
 	await _frames(80)
 	_check(near.hits == 1 and far.hits == 0, "normal snip: only the near enemy")
+	c.game.reset()
 	c.deck.play(0, {"fighter": f})
 	f.attack()
+	_check(c.game.mana == c.game.MAX_MANA - CardLibrary.PLACEHOLDER_COST_DEVASTAZIONE, "hits cost no mana (only the card was paid)")
 	await _frames(80)
 	_check(near.hits == 2 and far.hits == 1, "Devastazione: the snip pierces to the enemy behind")
-	_check(c.game.mana == c.game.MAX_MANA - CardLibrary.PLACEHOLDER_COST_DEVASTAZIONE, "hits cost no mana (only the card was paid)")
 	c.game.reset()                  # full: no refill can hide a payment
 	for i in 3:                     # a full combo, spin cut included
 		f.attack()
@@ -1424,19 +1443,19 @@ func _test_author_cards() -> void:
 	eff.time_left = 0.02   # skip to the end
 	await _frames(3)
 	_check(f.reach_multiplier == 1.0 and not f.has_node("Effect_devastazione"), "after 15 s hits are normal again")
-	# Rilassamento: standing still gives +1 mana per second (on top of the normal +1 every 2 s).
+	# Rilassamento: standing still gives +1 mana per second (on top of the normal +1 per second).
 	c = await _cards(["rilassamento"])
 	f = c.f
 	c.deck.play(0, {"fighter": f})
 	c.game.add_mana(-c.game.MAX_MANA)
 	await _frames(180)  # 3 s still
 	var still_gain: int = c.game.mana
-	_check(still_gain >= 4, "standing still 3 s: +%d mana (3 card + 1 normal)" % still_gain)
+	_check(still_gain >= 5, "standing still 3 s: +%d mana (3 card + 3 normal)" % still_gain)
 	c.game.add_mana(-c.game.MAX_MANA)
 	Input.action_press("fighter_right")
 	await _frames(180)  # 3 s walking
 	Input.action_release("fighter_right")
-	_check(c.game.mana <= 2, "walking: only the normal regen (+%d)" % c.game.mana)
+	_check(c.game.mana <= 3, "walking: only the normal regen (+%d)" % c.game.mana)
 	f.get_node("Effect_rilassamento").time_left = 0.02
 	await _frames(3)
 	_check(not f.has_node("Effect_rilassamento"), "Rilassamento ends after its time")
@@ -1754,6 +1773,39 @@ func _test_terremoto() -> void:
 	_check(_main.get_children().any(func(n): return n is QuakeRing), "the slam makes a quake ring")
 	_check(mob.health == mob.max_health - QuakeRing.PLACEHOLDER_DAMAGE, "the ring hurts an enemy the slam missed (%d/%d)" % [mob.health, mob.max_health])
 	_check(mob.global_position.distance_to(f.global_position) > d0 + 30, "and knocks it back (%.0f -> %.0f px)" % [d0, mob.global_position.distance_to(f.global_position)])
+
+## B1: roll, hammer slam, hammer throw and paper ball each cost 1 mana; with 0 mana they don't happen.
+func _test_action_mana() -> void:
+	print("B1: swings and dodges cost mana")
+	var f := await _load_main()
+	var game = root.get_node("Game")
+	CardLibrary.apply("martellone", {"fighter": f})
+	CardLibrary.apply("lancio_martello", {"fighter": f})
+	CardLibrary.apply("palline_carta", {"fighter": f})
+	await _frames(2)
+	var h: Hammer = f.get_node("Hammer")
+	var gun: PaperBallGun = f.get_node("PaperBallGun")
+	game.reset()
+	_check(f.roll(Vector2.RIGHT) and game.mana == Game.MAX_MANA - 1, "a roll costs 1 mana")
+	await _frames(60)
+	game.reset()
+	_check(h.swing() and game.mana == Game.MAX_MANA - 1, "a hammer slam costs 1 mana")
+	await _frames(60)
+	game.reset()
+	gun.charging = true
+	_check(gun.release() != null and game.mana == Game.MAX_MANA - 1, "a paper ball costs 1 mana")
+	await _frames(30)
+	game.reset()
+	_check(h.throw() and game.mana == Game.MAX_MANA - 1, "a hammer throw costs 1 mana")
+	h.catch()
+	await _frames(30)
+	game.add_mana(-Game.MAX_MANA)
+	_check(not f.roll(Vector2.RIGHT), "no mana: no roll")
+	_check(not h.swing(), "no mana: no hammer slam")
+	_check(not h.throw(), "no mana: no hammer throw")
+	gun.charging = true
+	_check(gun.release() == null, "no mana: no paper ball")
+	game.reset()
 
 func _test_paper_balls() -> void:
 	print("Palline di carta")

@@ -30,7 +30,8 @@ const PLACEHOLDER_SNIP_TIME := 0.12 / PLACEHOLDER_COMBO_SPEED   # s, a snip's sw
 const PLACEHOLDER_SPIN_TIME := 0.22 / PLACEHOLDER_COMBO_SPEED   # s, the spin cut's swing
 const PLACEHOLDER_COMBO_WINDOW := 0.4         # s after a swing to press again and continue the combo
 const PLACEHOLDER_COMBO_COOLDOWN := 0.6 / PLACEHOLDER_COMBO_SPEED   # s after a combo ends (spin cut done or window missed): Square ignored
-const PLACEHOLDER_COMBO_MANA := 1             # a full combo (the spin cut) costs this much mana
+const PLACEHOLDER_ACTION_MANA := 1            # every attack swing, dash and roll costs this (BALANCE §3)
+const PLACEHOLDER_SPIN_MANA := 2              # the combo's last hit (spin cut) costs this instead (author 2026-11-08)
 const PLACEHOLDER_ATTACK_MOVE_FACTOR := 0.35  # speed while swinging
 const PLACEHOLDER_DASH_DISTANCE := 160.0      # px
 const PLACEHOLDER_DASH_TIME := 0.14           # s
@@ -68,7 +69,7 @@ var combo_step := 0          # last attack of the combo: 0 = none, 1-2 = snip, 3
 var reach_multiplier := 1.0  # attack reach (Devastazione: hits pierce farther)
 var block_hits := 0          # Obiezione: the next hits taken are cancelled
 var next_hit_multiplier := 1 # Prova schiacciante: the next attack that lands deals this many times the damage
-var free_combos := false     # Devastazione: the spin cut costs no mana
+var free_combos := false     # Devastazione: scissor swings cost no mana
 var rooted := false          # smashing a loot pile: can't walk, dash or roll
 
 var _swing_left := 0.0
@@ -223,7 +224,7 @@ func is_rolling() -> bool:
 ## it passes once. Walls, columns and tombs still stop it. If it ends on top of a table it keeps
 ## rolling until clear. False while dashing, rolling or dead.
 func roll(direction := Vector2.ZERO) -> bool:
-	if dead or rooted or is_dashing() or is_rolling():
+	if dead or rooted or is_dashing() or is_rolling() or not pay_mana(PLACEHOLDER_ACTION_MANA):
 		return false
 	_swing_left = 0.0
 	_combo_left = 0.0
@@ -262,8 +263,8 @@ func _over_low_furniture() -> bool:
 	return not get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 ## Next hit of the combo: snip, snip, spin cut. Pressed mid-swing or mid-dash, it waits for the end.
-## Ignored during the combo cooldown. The spin cut costs mana (free with `free_combos`); without it
-## the combo just ends.
+## Ignored during the combo cooldown. Each snip costs 1 mana, the spin cut 2 (free with `free_combos`);
+## without the mana the swing doesn't happen (a missing spin cut ends the combo).
 func attack() -> void:
 	if dead or _combo_cooldown > 0.0:
 		return
@@ -271,8 +272,10 @@ func attack() -> void:
 		_attack_buffered = true
 		return
 	var step := combo_step + 1 if _combo_left > 0.0 else 1
-	if step == COMBO_LENGTH and not free_combos and not get_node("/root/Game").spend_mana(PLACEHOLDER_COMBO_MANA):
-		_end_combo()
+	var cost := 0 if free_combos else (PLACEHOLDER_SPIN_MANA if step == COMBO_LENGTH else PLACEHOLDER_ACTION_MANA)
+	if not pay_mana(cost):
+		if step == COMBO_LENGTH:
+			_end_combo()
 		return
 	combo_step = step
 	_combo_left = 0.0
@@ -287,6 +290,14 @@ func attack() -> void:
 		next_hit_multiplier = 1
 	_spawn_trail(CutTrail.Kind.SPIN if spin else CutTrail.Kind.SNIP, global_position, global_position + facing, combo_step)
 	snipped.emit(combo_step, hits)
+
+## Spends `cost` from the shared mana pool. False (nothing spent) if there isn't enough.
+## Without the Game autoload (bare test scenes) actions are free.
+func pay_mana(cost: int) -> bool:
+	if cost <= 0:
+		return true
+	var game := get_node_or_null("/root/Game")
+	return game == null or game.spend_mana(cost)
 
 ## A loot pile close enough for Square to hit (DocumentPile, group "loot_piles"), or null.
 func pile_in_reach() -> Node2D:
@@ -322,7 +333,8 @@ func _in_reach(to: Vector2, spin: bool) -> bool:
 
 ## Quick burst in `direction` (facing if zero). Cancels any attack. Stops at walls. False if on cooldown.
 func dash(direction := Vector2.ZERO) -> bool:
-	if dead or rooted or is_dashing() or is_rolling() or _dash_cooldown > 0.0:
+	if dead or rooted or is_dashing() or is_rolling() or _dash_cooldown > 0.0 \
+			or not pay_mana(PLACEHOLDER_ACTION_MANA):
 		return false
 	_swing_left = 0.0
 	_combo_left = 0.0

@@ -272,3 +272,7 @@
   unchanged).
 - Balance plan (branch `balance`, folder `Papers Slayers-balance`, from main + sfx): `PAPER_SLAYER_BALANCE.md`,
   milestones B1-B4, author's answers and open questions there.
+  B1 mana done: `Game.MAX_MANA` 25, +1/s, draw costs 3 (`Deck.PLACEHOLDER_DRAW_COST`); every swing, dash, roll,
+  hammer slam/throw and paper ball costs 1 (`Fighter.PLACEHOLDER_ACTION_MANA`, `Fighter.pay_mana()`), spin cut 2
+  (`PLACEHOLDER_SPIN_MANA`); no mana = the action doesn't happen; Devastazione makes scissor swings free.
+  Fighter API only gained `pay_mana()`. 797 tests pass (Book Golem clone check is a known coin flip).

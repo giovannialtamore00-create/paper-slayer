@@ -5,9 +5,9 @@ extends Node
 signal mana_changed(mana: int, max_mana: int)
 signal confidence_changed(confidence: int)
 
-const MAX_MANA := 20
+const MAX_MANA := 25          # BALANCE §3
 const DEFAULT_VOLUME := 0.3   # 30% of the engine default; sound starts muted (game rule)
-const PLACEHOLDER_MANA_REGEN_SECONDS := 2.0   # +1 mana every this many seconds
+const PLACEHOLDER_MANA_REGEN_SECONDS := 1.0   # +1 mana every this many seconds (BALANCE §3)
 
 var mana: int = MAX_MANA
 var confidence := 0

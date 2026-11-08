@@ -7,7 +7,7 @@ const PLACEHOLDER_HEALTH := 12
 const PLACEHOLDER_SPEED := 70.0
 const PLACEHOLDER_KEEP_DISTANCE := 200.0
 const PLACEHOLDER_SHOT_SPEED := 300.0
-const PLACEHOLDER_SHOT_DAMAGE := 1
+const PLACEHOLDER_SHOT_DAMAGE := Damage.SCRATCH
 const PLACEHOLDER_SHOT_PUSH := 520.0       # knockback speed given to the fighter
 const SHOT_FROM := Vector2(51.5, -38)      # mouth of the middle goblin, baked sketch px from the feet
 

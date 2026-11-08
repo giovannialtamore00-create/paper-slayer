@@ -276,3 +276,5 @@
   hammer slam/throw and paper ball costs 1 (`Fighter.PLACEHOLDER_ACTION_MANA`, `Fighter.pay_mana()`), spin cut 2
   (`PLACEHOLDER_SPIN_MANA`); no mana = the action doesn't happen; Devastazione makes scissor swings free.
   Fighter API only gained `pay_mana()`. 797 tests pass (Book Golem clone check is a known coin flip).
+  B2 damage categories done: `Damage` (`scripts/core/damage.gd`, SCRATCH 1 .. HEAVY 5, `Damage.category()`); every
+  mob attack constant is one of them, values unchanged (1 = Scratch, 2 = Small; the author re-balances). 814 tests pass.

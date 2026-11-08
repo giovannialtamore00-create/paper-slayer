@@ -6,7 +6,7 @@ class_name MiniBust
 signal smashed
 
 const PLACEHOLDER_SPEED := 170.0
-const PLACEHOLDER_DAMAGE := 1
+const PLACEHOLDER_DAMAGE := Damage.SCRATCH
 const PLACEHOLDER_PUSH := 260.0
 const PLACEHOLDER_LIFETIME := 6.0          # s, then it crumbles
 const TOUCH_RADIUS := 22.0

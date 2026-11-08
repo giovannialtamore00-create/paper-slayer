@@ -6,7 +6,7 @@ class_name GolemClone
 
 const PLACEHOLDER_SHOT_GAP := 3.0             # s between two fireballs
 const PLACEHOLDER_FIREBALL_SPEED := 190.0
-const PLACEHOLDER_FIREBALL_DAMAGE := 1
+const PLACEHOLDER_FIREBALL_DAMAGE := Damage.SCRATCH
 const PLACEHOLDER_DRIFT := 40.0               # px it sways around its spot
 const POP_TIME := 0.35                        # s: shrinks into scraps and is gone
 const TINT := Color(0.78, 0.88, 1.0, 0.7)

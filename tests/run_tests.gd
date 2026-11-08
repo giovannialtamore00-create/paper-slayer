@@ -58,6 +58,7 @@ func _run() -> void:
 	await _test_terremoto()
 	await _test_paper_balls()
 	await _test_action_mana()
+	_test_damage_categories()
 	await _test_hammer_wall()
 	await _test_fighter_card_sounds()
 	await _test_mob_room_sounds()
@@ -1773,6 +1774,30 @@ func _test_terremoto() -> void:
 	_check(_main.get_children().any(func(n): return n is QuakeRing), "the slam makes a quake ring")
 	_check(mob.health == mob.max_health - QuakeRing.PLACEHOLDER_DAMAGE, "the ring hurts an enemy the slam missed (%d/%d)" % [mob.health, mob.max_health])
 	_check(mob.global_position.distance_to(f.global_position) > d0 + 30, "and knocks it back (%.0f -> %.0f px)" % [d0, mob.global_position.distance_to(f.global_position)])
+
+## B2: every mob attack has a damage category (BALANCE §1).
+func _test_damage_categories() -> void:
+	print("B2: every mob attack has a damage category")
+	var attacks := [
+		["Goblin Judges: OBJECTION! shot", GoblinJudges.PLACEHOLDER_SHOT_DAMAGE],
+		["Floating Gavel: slam", FloatingGavel.PLACEHOLDER_SLAM_DAMAGE],
+		["Paper Hole: middle", PaperHole.PLACEHOLDER_CORE_DAMAGE],
+		["Appeal Ghost: legal paper", AppealGhost.PLACEHOLDER_PAPER_DAMAGE],
+		["Pencil Knight: charge", PencilKnight.PLACEHOLDER_CHARGE_DAMAGE],
+		["Foot Monster: stomp", FootMonster.PLACEHOLDER_STOMP_DAMAGE],
+		["Spinning Globe: continent chunk", SpinningGlobe.PLACEHOLDER_CHUNK_DAMAGE],
+		["Tombstone: skeleton hand", Tombstone.PLACEHOLDER_HAND_DAMAGE],
+		["Emperor Bust: mini-bust", MiniBust.PLACEHOLDER_DAMAGE],
+		["Ember Imp: fireball", EmberImp.PLACEHOLDER_SHOT_DAMAGE],
+		["Frost Imp: ice shard", FrostImp.PLACEHOLDER_SHOT_DAMAGE],
+		["Book Golem: fireball", BookGolem.PLACEHOLDER_FIREBALL_DAMAGE],
+		["Book Golem: lightning rune", LightningRune.PLACEHOLDER_DAMAGE],
+		["Book Golem: page storm", PageStorm.PLACEHOLDER_DAMAGE],
+		["Book Golem clone: fireball", GolemClone.PLACEHOLDER_FIREBALL_DAMAGE],
+	]
+	for a in attacks:
+		_check(Damage.category(a[1]) != "", "%s = %s (%d)" % [a[0], Damage.category(a[1]), a[1]])
+	_check(Damage.category(Damage.HEAVY + 3) == "Heavy" and Damage.category(0) == "", "5 and up is Heavy, 0 is no category")
 
 ## B1: roll, hammer slam, hammer throw and paper ball each cost 1 mana; with 0 mana they don't happen.
 func _test_action_mana() -> void:

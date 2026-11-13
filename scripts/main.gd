@@ -18,7 +18,7 @@ var _debug_spawns := 0
 func _ready() -> void:
 	Net.attach(self)
 	Game.reset()
-	deck.setup(CardLibrary.ids(), Deck.PLACEHOLDER_COPIES_PER_CARD, Net.next_seed() if Net.online else -1)
+	deck.setup(CardLibrary.PLACEHOLDER_STARTING_DECK, 1, Net.next_seed() if Net.online else -1)
 	hand_ui.setup(deck, fighter)
 	fighter.element_hit.connect(_on_element_hit)
 	if Net.resume_progress != null:
@@ -85,7 +85,7 @@ func _stats_text() -> String:
 	var gear := []
 	for item in fighter.equipment.values() + Array(fighter.passives):
 		gear.append(_item_name(item))
-	var line1 := "DMG %d   ARMOR %d   SPEED %d" % [fighter.attack_damage, fighter.damage_reduction, fighter.move_speed]
+	var line1 := "DMG %d   ARMOR %d   SHIELD %d   SPEED %d" % [fighter.attack_damage, fighter.damage_reduction, fighter.shield, fighter.move_speed]
 	if not gear.is_empty():
 		line1 += "   ·   " + ", ".join(gear)
 	var slots := []
@@ -289,9 +289,14 @@ func apply_snapshot(snap: Array) -> void:
 func progress() -> Dictionary:
 	var d := get_node_or_null("Dungeon")
 	var f := fighter
+	var gear := f.equipment.duplicate()
+	var boots: bool = gear.get("boots") == "fast_boots"      # Fast Boost is timed: it ends too
+	gear.erase("boots")
 	return {"floor": _floor(), "cleared": d.cleared.keys() if d else [],
-		"hp": f.max_health if f.dead else f.health, "max_hp": f.max_health, "speed": f.move_speed,
-		"damage": f.attack_damage, "armor": f.damage_reduction, "equipment": f.equipment.duplicate(),
+		"hp": f.max_health if f.dead else f.health, "max_hp": f.max_health,
+		"speed": f.move_speed - (CardLibrary.PLACEHOLDER_BOOTS_SPEED if boots else 0.0),
+		"damage": f.attack_damage - f.rage_bonus, "armor": f.damage_reduction, "equipment": gear,
+		"shield": f.shield, "weapon_uses": f.weapon_uses.duplicate(), "ability_uses": f.ability_uses.duplicate(),
 		"weapons": Array(f.weapons), "passives": Array(f.passives),
 		"quake": f.has_node("Hammer") and f.get_node("Hammer").quake,
 		"abilities": Array(f.abilities), "block": f.block_hits, "next_hit": f.next_hit_multiplier,
@@ -331,6 +336,9 @@ func apply_progress(p: Dictionary) -> void:
 		CardLibrary.apply(id, {"fighter": fighter})     # gives the ability back with its node
 	for i in p.pets:
 		CardLibrary.apply("mudino", {"fighter": fighter})
+	fighter.shield = p.get("shield", 0)                     # limited buffs keep their uses left
+	fighter.weapon_uses.merge(p.get("weapon_uses", {}), true)
+	fighter.ability_uses.merge(p.get("ability_uses", {}), true)
 	fighter.health_changed.emit(fighter.health, fighter.max_health)
 	Game.add_mana(p.mana - Game.mana)
 	deck.draw_pile.assign(p.draw)

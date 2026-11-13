@@ -7,7 +7,7 @@ const PLACEHOLDER_HEALTH := 12
 const PLACEHOLDER_SPEED := 110.0           # while wobbling
 const PLACEHOLDER_KEEP_DISTANCE := 120.0
 const PLACEHOLDER_CHUNK_SPEED := 280.0
-const PLACEHOLDER_CHUNK_DAMAGE := 1
+const PLACEHOLDER_CHUNK_DAMAGE := Damage.SCRATCH
 const PLACEHOLDER_CHUNK_SPREAD_DEG := 22.0
 ## Loop times (sketch "move"): stands 0-1.2 s, wobbles closer 1.2-2.2 s, chunks fly at 1.88 s.
 const WOBBLE_FROM := 1.2

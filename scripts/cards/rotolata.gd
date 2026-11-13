@@ -20,6 +20,7 @@ func do_roll(direction := Vector2.ZERO) -> bool:
 	if cooldown_left > 0.0 or f == null or not f.roll(direction):
 		return false
 	cooldown_left = PLACEHOLDER_COOLDOWN
+	f.use_ability("rotolata")      # limited rolls (BALANCE §2)
 	return true
 
 func _draw() -> void:

@@ -39,12 +39,15 @@ func _physics_process(delta: float) -> void:
 		release()
 	queue_redraw()
 
-## Shoots with the current charge. Null if not charging.
+## Shoots with the current charge. Null if not charging, or no mana for the shot (the charge is lost).
 func release() -> PaperBall:
 	if not charging:
 		return null
 	var f := _fighter()
 	charging = false
+	if not f.pay_mana(Fighter.PLACEHOLDER_ACTION_MANA):
+		charge = 0.0
+		return null
 	var ball := PaperBall.new()
 	ball.direction = f.facing
 	ball.distance = lerpf(PLACEHOLDER_MIN_DISTANCE, PLACEHOLDER_MAX_DISTANCE, charge)
@@ -54,7 +57,9 @@ func release() -> PaperBall:
 	f.get_parent().add_child(ball)
 	charge = 0.0
 	cooldown_left = PLACEHOLDER_COOLDOWN
+	f.fought()
 	shot.emit(ball)
+	f.use_weapon("palline")       # durability: the last shot breaks it
 	return ball
 
 func _draw() -> void:

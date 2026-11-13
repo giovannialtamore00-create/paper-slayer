@@ -10,7 +10,7 @@ const PLACEHOLDER_KEEP_DISTANCE := 110.0
 const PLACEHOLDER_HANDS := 4
 const PLACEHOLDER_HAND_GAP := 56.0         # px between hands
 const PLACEHOLDER_HAND_DELAY := 0.25       # s between hands (sketch: .25 s)
-const PLACEHOLDER_HAND_DAMAGE := 1
+const PLACEHOLDER_HAND_DAMAGE := Damage.SCRATCH
 const PLACEHOLDER_HAND_RADIUS := 24.0
 
 var slams := 0

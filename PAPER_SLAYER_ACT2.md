@@ -202,8 +202,7 @@ big knockback, bonus damage into walls), Pisolino (lie down 3 s, then full healt
 deck cards, keep 1), Capriccio (8 s: each hit taken makes a stomp ring).
 
 ## 8. Milestones (one per session; each ends with headless tests + screenshot; commit `A<n>: <title>`)
-- **A0 Bring the branch up to date.** `act-2` is from old main 4fde6a4: merge today's main, then branch `balance`
-  (B1-B4: the 12-card generic starter deck lives only there, not in main yet). Done when: all tests pass on `act-2`.
+- **A0 Bring the branch up to date.** Built (2026-11-13): `act-2` holds main + `balance` (B1-B4, starter deck).
 - **A1 Front door + outside + Proud Mom moved.** Done when: tests show the door refuses with the bubble while the
   golem lives and opens after (debug kill), the outside floor loads, Mom says her 3 lines there and is gone from the
   Statue Gallery; screenshot of the outside.

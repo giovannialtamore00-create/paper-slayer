@@ -16,6 +16,10 @@ signal rolled(direction: Vector2)
 signal damaged(amount: int)               # health actually lost by a hit (after armor)
 signal hit_blocked                         # Obiezione cancelled a hit
 signal element_hit(element: String)       # a fire / ice hit landed (Player B's hand burns / a card freezes)
+signal shield_broken                       # the Shield pool ran out
+signal rage_ended
+signal weapon_broken(weapon_id: String)    # durability ran out, its slot is empty again
+signal used_up(ability_id: String)         # an ability / passive with a use count is gone
 signal killed(enemy: Node)                 # an enemy she hit died (not card kills: Pioggia graffette, Sentenza)
 
 const PLACEHOLDER_MAX_HEALTH := 10
@@ -25,11 +29,20 @@ const PLACEHOLDER_SNIP_RANGE := 54.0          # px from the fighter's centre
 const PLACEHOLDER_SNIP_ARC_DEG := 110.0       # cone in front of the fighter
 const SNIP_TARGET_RADIUS := 14.0              # a mob's body (mob.gd): touching the cone counts as a hit
 const PLACEHOLDER_SPIN_RADIUS := 84.0         # spin cut hits all around
-const PLACEHOLDER_SNIP_TIME := 0.12           # s, a snip's swing (a press during it is buffered)
-const PLACEHOLDER_SPIN_TIME := 0.22           # s, the spin cut's swing
+const PLACEHOLDER_COMBO_SPEED := 1.2          # scissor combo speed (1.2 = 20% faster swings and cooldown)
+const PLACEHOLDER_SNIP_TIME := 0.12 / PLACEHOLDER_COMBO_SPEED   # s, a snip's swing (a press during it is buffered)
+const PLACEHOLDER_SPIN_TIME := 0.22 / PLACEHOLDER_COMBO_SPEED   # s, the spin cut's swing
 const PLACEHOLDER_COMBO_WINDOW := 0.4         # s after a swing to press again and continue the combo
-const PLACEHOLDER_COMBO_COOLDOWN := 0.6       # s after a combo ends (spin cut done or window missed): Square ignored
-const PLACEHOLDER_COMBO_MANA := 1             # a full combo (the spin cut) costs this much mana
+const PLACEHOLDER_COMBO_COOLDOWN := 0.6 / PLACEHOLDER_COMBO_SPEED   # s after a combo ends (spin cut done or window missed): Square ignored
+const PLACEHOLDER_ACTION_MANA := 1            # every attack swing, dash and roll costs this (BALANCE §3)
+const PLACEHOLDER_SHIELD_POOL := 10           # hits the Shield card softens (BALANCE §2)
+const PLACEHOLDER_SHIELD_BLOCK := 1           # damage taken off each of those hits
+const PLACEHOLDER_RAGE_IDLE_END := 5.0        # s without fighting: Rage ends (author to set)
+const PLACEHOLDER_RAGE_TIME := 20.0           # s in total: Rage ends (author to set)
+const PLACEHOLDER_WEAPON_DURABILITY := 10     # uses before a weapon breaks (scissors never break)
+const WEAPON_NODES := {"martellone": "Hammer", "palline": "PaperBallGun"}
+const ABILITY_NODES := {"palla_ombra": "PallaOmbra", "rotolata": "Rotolata"}
+const PLACEHOLDER_SPIN_MANA := 2              # the combo's last hit (spin cut) costs this instead (author 2026-11-08)
 const PLACEHOLDER_ATTACK_MOVE_FACTOR := 0.35  # speed while swinging
 const PLACEHOLDER_DASH_DISTANCE := 160.0      # px
 const PLACEHOLDER_DASH_TIME := 0.14           # s
@@ -67,7 +80,13 @@ var combo_step := 0          # last attack of the combo: 0 = none, 1-2 = snip, 3
 var reach_multiplier := 1.0  # attack reach (Devastazione: hits pierce farther)
 var block_hits := 0          # Obiezione: the next hits taken are cancelled
 var next_hit_multiplier := 1 # Prova schiacciante: the next attack that lands deals this many times the damage
-var free_combos := false     # Devastazione: the spin cut costs no mana
+var free_combos := false     # Devastazione: scissor swings cost no mana
+var shield := 0              # Shield card: hits left that it softens
+var rage_bonus := 0          # Rage card: damage it adds right now
+var weapon_uses := {}        # weapon id -> uses left (scissors: not here, never break)
+var ability_uses := {}       # ability / passive id -> uses left (only limited ones)
+var _rage_total_left := 0.0
+var _rage_idle_left := 0.0
 var rooted := false          # smashing a loot pile: can't walk, dash or roll
 
 var _swing_left := 0.0
@@ -195,6 +214,13 @@ func _tick(delta: float) -> void:
 		_combo_left -= delta
 		if _combo_left <= 0.0:
 			_end_combo()
+	if rage_bonus > 0:
+		_rage_total_left -= delta
+		_rage_idle_left -= delta
+		if _rage_total_left <= 0.0 or _rage_idle_left <= 0.0:
+			attack_damage -= rage_bonus
+			rage_bonus = 0
+			rage_ended.emit()
 	if _attack_buffered and not is_attacking() and not is_dashing() and not is_rolling():
 		_attack_buffered = false
 		attack()
@@ -222,7 +248,7 @@ func is_rolling() -> bool:
 ## it passes once. Walls, columns and tombs still stop it. If it ends on top of a table it keeps
 ## rolling until clear. False while dashing, rolling or dead.
 func roll(direction := Vector2.ZERO) -> bool:
-	if dead or rooted or is_dashing() or is_rolling():
+	if dead or rooted or is_dashing() or is_rolling() or not pay_mana(PLACEHOLDER_ACTION_MANA):
 		return false
 	_swing_left = 0.0
 	_combo_left = 0.0
@@ -244,6 +270,7 @@ func _roll_step(delta: float) -> void:
 				and e.global_position.distance_to(global_position) <= RADIUS + 22.0:
 			_roll_hit[e] = true
 			e.take_damage(PLACEHOLDER_ROLL_DAMAGE)
+			fought()
 	if _roll_left <= 0.0:
 		if _over_low_furniture():
 			_roll_left = 0.02           # still on a table: roll on a little
@@ -261,8 +288,8 @@ func _over_low_furniture() -> bool:
 	return not get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 ## Next hit of the combo: snip, snip, spin cut. Pressed mid-swing or mid-dash, it waits for the end.
-## Ignored during the combo cooldown. The spin cut costs mana (free with `free_combos`); without it
-## the combo just ends.
+## Ignored during the combo cooldown. Each snip costs 1 mana, the spin cut 2 (free with `free_combos`);
+## without the mana the swing doesn't happen (a missing spin cut ends the combo).
 func attack() -> void:
 	if dead or _combo_cooldown > 0.0:
 		return
@@ -270,11 +297,14 @@ func attack() -> void:
 		_attack_buffered = true
 		return
 	var step := combo_step + 1 if _combo_left > 0.0 else 1
-	if step == COMBO_LENGTH and not free_combos and not get_node("/root/Game").spend_mana(PLACEHOLDER_COMBO_MANA):
-		_end_combo()
+	var cost := 0 if free_combos else (PLACEHOLDER_SPIN_MANA if step == COMBO_LENGTH else PLACEHOLDER_ACTION_MANA)
+	if not pay_mana(cost):
+		if step == COMBO_LENGTH:
+			_end_combo()
 		return
 	combo_step = step
 	_combo_left = 0.0
+	fought()
 	var spin := combo_step == COMBO_LENGTH
 	_swing_left = PLACEHOLDER_SPIN_TIME if spin else PLACEHOLDER_SNIP_TIME
 	var hits := 0
@@ -286,6 +316,14 @@ func attack() -> void:
 		next_hit_multiplier = 1
 	_spawn_trail(CutTrail.Kind.SPIN if spin else CutTrail.Kind.SNIP, global_position, global_position + facing, combo_step)
 	snipped.emit(combo_step, hits)
+
+## Spends `cost` from the shared mana pool. False (nothing spent) if there isn't enough.
+## Without the Game autoload (bare test scenes) actions are free.
+func pay_mana(cost: int) -> bool:
+	if cost <= 0:
+		return true
+	var game := get_node_or_null("/root/Game")
+	return game == null or game.spend_mana(cost)
 
 ## A loot pile close enough for Square to hit (DocumentPile, group "loot_piles"), or null.
 func pile_in_reach() -> Node2D:
@@ -321,7 +359,8 @@ func _in_reach(to: Vector2, spin: bool) -> bool:
 
 ## Quick burst in `direction` (facing if zero). Cancels any attack. Stops at walls. False if on cooldown.
 func dash(direction := Vector2.ZERO) -> bool:
-	if dead or rooted or is_dashing() or is_rolling() or _dash_cooldown > 0.0:
+	if dead or rooted or is_dashing() or is_rolling() or _dash_cooldown > 0.0 \
+			or not pay_mana(PLACEHOLDER_ACTION_MANA):
 		return false
 	_swing_left = 0.0
 	_combo_left = 0.0
@@ -364,6 +403,12 @@ func take_damage(amount: int) -> void:
 		queue_redraw()
 		return
 	var final_amount := maxi(amount - damage_reduction, 0)
+	if shield > 0 and final_amount > 0:
+		final_amount -= PLACEHOLDER_SHIELD_BLOCK
+		shield -= 1
+		if shield == 0:
+			shield_broken.emit()
+	fought()
 	health = maxi(health - final_amount, 0)
 	health_changed.emit(health, max_health)
 	if final_amount > 0:
@@ -426,6 +471,7 @@ func equip_weapon(weapon_id: String) -> bool:
 	if weapon_id in weapons or free < 0:
 		return false
 	weapons[free] = weapon_id
+	weapon_uses[weapon_id] = PLACEHOLDER_WEAPON_DURABILITY
 	equipped.emit("attack_%d" % (free + 1), weapon_id)
 	return true
 
@@ -445,6 +491,75 @@ func add_passive(passive_id: String) -> bool:
 		return false
 	passives.append(passive_id)
 	return true
+
+# ---------- limited buffs (BALANCE §2) ----------
+
+## Shield card: a pool of PLACEHOLDER_SHIELD_POOL hits, each made PLACEHOLDER_SHIELD_BLOCK smaller. Playing it again refills.
+func add_shield() -> void:
+	shield = PLACEHOLDER_SHIELD_POOL
+	queue_redraw()
+
+## Rage card: +amount damage until PLACEHOLDER_RAGE_IDLE_END s without fighting or PLACEHOLDER_RAGE_TIME s in total.
+## Playing it again stacks the damage and restarts both clocks.
+func add_rage(amount: int) -> void:
+	attack_damage += amount
+	rage_bonus += amount
+	_rage_total_left = PLACEHOLDER_RAGE_TIME
+	_rage_idle_left = PLACEHOLDER_RAGE_IDLE_END
+
+## She swung, hit or got hit: Rage's "no fighting" clock starts over.
+func fought() -> void:
+	if rage_bonus > 0:
+		_rage_idle_left = PLACEHOLDER_RAGE_IDLE_END
+
+## One use of an equipped weapon. At 0 uses left it breaks: its slot empties (the card must be played again).
+## The scissors (slot 1) never break.
+func use_weapon(weapon_id: String) -> void:
+	if not weapon_uses.has(weapon_id):
+		return
+	weapon_uses[weapon_id] -= 1
+	if weapon_uses[weapon_id] <= 0:
+		break_weapon(weapon_id)
+
+func break_weapon(weapon_id: String) -> void:
+	var i := weapons.find(weapon_id)
+	if i < 0 or weapon_id == "scissors":
+		return
+	weapons[i] = ""
+	weapon_uses.erase(weapon_id)
+	var node_name: String = WEAPON_NODES.get(weapon_id, "")
+	var node := get_node_or_null(node_name) if node_name != "" else null
+	if node:
+		node.name = node_name + "_broken"     # the card can make a new one this same frame
+		node.queue_free()
+	if weapon_id == "martellone":
+		remove_ability("lancio_martello")     # nothing left to throw (Terremoto goes with the hammer)
+	move_factor = 1.0
+	weapon_broken.emit(weapon_id)
+
+## Ability (or passive) with a use count: one use. At 0 it is gone and its button / slot frees up.
+func use_ability(ability_id: String) -> void:
+	if not ability_uses.has(ability_id):
+		return
+	ability_uses[ability_id] -= 1
+	if ability_uses[ability_id] <= 0:
+		ability_uses.erase(ability_id)
+		if ability_id in passives:
+			passives.erase(ability_id)
+		else:
+			remove_ability(ability_id)
+		used_up.emit(ability_id)
+
+func remove_ability(ability_id: String) -> void:
+	abilities.erase(ability_id)
+	var i := ability_buttons.find(ability_id)
+	if i >= 0:
+		ability_buttons[i] = ""
+	var node_name: String = ABILITY_NODES.get(ability_id, "")
+	var node := get_node_or_null(node_name) if node_name != "" else null
+	if node:
+		node.name = node_name + "_used"
+		node.queue_free()
 
 func teleport_to(world_pos: Vector2) -> void:
 	global_position = world_pos

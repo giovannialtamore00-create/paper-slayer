@@ -57,6 +57,9 @@ func _run() -> void:
 	await _test_hammer_throw()
 	await _test_terremoto()
 	await _test_paper_balls()
+	await _test_action_mana()
+	_test_damage_categories()
+	await _test_limited_buffs()
 	await _test_hammer_wall()
 	await _test_fighter_card_sounds()
 	await _test_mob_room_sounds()
@@ -245,12 +248,12 @@ func _test_snip_combo() -> void:
 	await _frames(10)
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 2 and front.hits == 2 and behind.hits == 0, "snip 2 continues the combo")
-	_check(game.mana == game.MAX_MANA, "snips are free")
+	_check(game.mana == game.MAX_MANA - 2, "each snip costs 1 mana (mana=%d)" % game.mana)
 	await _frames(10)
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 3, "third press = spin cut")
 	_check(front.hits == 3 and behind.hits == 1 and side.hits == 1 and far.hits == 0, "spin cut hits all around, not far away")
-	_check(game.mana == game.MAX_MANA - Fighter.PLACEHOLDER_COMBO_MANA, "full combo costs 1 mana")
+	_check(game.mana == game.MAX_MANA - 4 and Fighter.PLACEHOLDER_SPIN_MANA == 2, "the spin cut costs 2 mana (full combo 4, mana=%d)" % game.mana)
 	await _frames(20)
 	_check(f.combo_step == 0 and f.combo_cooldown_left() > 0.0, "combo ends after the spin cut, cooldown starts")
 	await _press("fighter_attack_1")
@@ -273,6 +276,10 @@ func _test_snip_combo() -> void:
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 0 and front.hits == 6 and game.mana == 0, "no mana: no spin cut, combo ends")
 	_check(f.combo_cooldown_left() > 0.0, "and the cooldown starts")
+	await _frames(40)
+	game.add_mana(-game.MAX_MANA)
+	await _press("fighter_attack_1")
+	_check(f.combo_step == 0 and not f.is_attacking() and front.hits == 6, "no mana: a snip doesn't happen")
 	game.reset()
 	await _frames(80)
 	f.attack_damage = 2
@@ -286,7 +293,10 @@ func _test_dash() -> void:
 	var c := Vector2(640, 360)
 	f.teleport_to(c)
 	f.facing = Vector2.RIGHT
+	var game = root.get_node("Game")
+	game.reset()
 	await _press("fighter_dash")
+	_check(game.mana == game.MAX_MANA - 1, "a dash costs 1 mana")
 	await _frames(15)
 	_check(absf(f.global_position.x - c.x - Fighter.PLACEHOLDER_DASH_DISTANCE) < 2.0 and absf(f.global_position.y - c.y) < 1.0,
 		"dash covers its distance in the facing direction (%.0f px)" % (f.global_position.x - c.x))
@@ -318,6 +328,10 @@ func _test_dash() -> void:
 	_check(snips[0] == 0, "no snip while dashing")
 	await _frames(15)
 	_check(snips[0] == 1, "snip pressed mid-dash comes out when the dash ends")
+	await _frames(60)
+	game.add_mana(-game.MAX_MANA)
+	_check(not f.dash() and not f.is_dashing(), "no mana: no dash")
+	game.reset()
 	f.take_damage(99)
 	await _frames(40)
 	_check(not f.dash(), "dead fighter cannot dash")
@@ -482,7 +496,7 @@ func _test_mana() -> void:
 	print("shared mana")
 	var game = root.get_node("Game")
 	game.reset()
-	_check(game.mana == game.MAX_MANA and game.MAX_MANA == 20, "starts full at 20")
+	_check(game.mana == game.MAX_MANA and game.MAX_MANA == 25, "starts full at 25")
 	_check(game.spend_mana(4) and game.mana == game.MAX_MANA - 4, "spend 4")
 	game.add_mana(6 - game.mana)
 	_check(not game.spend_mana(7) and game.mana == 6, "can't spend 7 with 6, nothing spent")
@@ -508,17 +522,25 @@ func _test_deck_basics() -> void:
 	await _load_main()
 	var deck = _main.deck
 	_check(deck.hand.size() == 4, "4 cards drawn at start")
-	var total: int = CardLibrary.ids().size() * deck.PLACEHOLDER_COPIES_PER_CARD
-	_check(CardLibrary.ids().size() == 31 and deck.draw_pile.size() == total - 4, "%d left in deck (%d total, 31 cards x2)" % [total - 4, total])
+	_check(CardLibrary.ids().size() == 31 and deck.draw_pile.size() == 12 - 4, "B4: the deck starts with 12 cards, 8 left after the first 4")
+	var themed: Array = CardLibrary.law_ids()
+	_check(CardLibrary.PLACEHOLDER_STARTING_DECK.size() == 12 and CardLibrary.PLACEHOLDER_STARTING_DECK.all(
+		func(id): return id in CardLibrary.ids() and (id == "panino" or not id in themed)), "B4: 12 starting cards, all generic")
+	var bad := []
+	for id in CardLibrary.ids() + ["heal"]:
+		var cost: int = CardLibrary.card(id)["cost"]
+		if cost < CardLibrary.MIN_COST or cost > CardLibrary.MAX_COST:
+			bad.append("%s %d" % [id, cost])
+	_check(bad.is_empty(), "B4: every card costs 3..10 %s" % str(bad))
 	var c := await _cards(["greed", "fast_boost", "rage", "rage"])
 	var r = c.deck.play(2, {"fighter": c.f})
 	_check(r == 0 and c.game.mana == c.game.MAX_MANA - 3, "play Rage: pays 3 mana")
 	_check(c.deck.hand.size() == 3 and c.deck.draw_pile.size() == 5, "played card gone, nothing drawn")
 	c.deck.play(0, {"fighter": c.f})
 	c.deck.play(0, {"fighter": c.f})
-	_check(c.game.mana == c.game.MAX_MANA - 7, "several cards in a row while mana lasts (-3-2-2)")
-	# Paid draw: 10% of max mana, hand max 5.
-	_check(c.deck.draw_cost() == ceili(c.game.MAX_MANA * 0.1), "a draw costs 10%% of max mana (%d of %d)" % [c.deck.draw_cost(), c.game.MAX_MANA])
+	_check(c.game.mana == c.game.MAX_MANA - 9, "several cards in a row while mana lasts (-3-3-3)")
+	# Paid draw: 3 mana, hand max 5.
+	_check(c.deck.draw_cost() == 3, "a draw costs 3 mana")
 	c.game.reset()
 	c.deck.hand.assign(["rage", "rage", "rage"])
 	c.deck.hand_state.assign([{"burn": 0.0, "frozen": 0.0}, {"burn": 0.0, "frozen": 0.0}, {"burn": 0.0, "frozen": 0.0}])
@@ -618,7 +640,7 @@ func _test_mouse_drag_teleport() -> void:
 	await _mouse("move", Vector2(900, 200))
 	await _mouse("button", Vector2(900, 200), false)
 	_check(c.f.global_position == Vector2(900, 200), "fighter teleported to drop spot (%s)" % c.f.global_position)
-	_check(c.deck.hand.size() == 1 and c.game.mana == c.game.MAX_MANA - 2, "card gone, no draw, paid 2")
+	_check(c.deck.hand.size() == 1 and c.game.mana == c.game.MAX_MANA - 3, "card gone, no draw, paid 3")
 	var rage_center: Vector2 = c.ui.card_rect(0).get_center()
 	await _mouse("button", rage_center, true)
 	await _mouse("button", rage_center, false)
@@ -645,7 +667,7 @@ func _test_controller_aim() -> void:
 	_check(c.f.global_position.x > start.x + 250, "A confirms: fighter teleported right (%.0f px)" % (c.f.global_position.x - start.x))
 	await _press("cards_left")
 	await _press("cards_play")
-	_check(c.f.damage_reduction == 1, "A plays the selected instant card")
+	_check(c.f.shield == Fighter.PLACEHOLDER_SHIELD_POOL, "A plays the selected instant card")
 
 func _test_palla_ombra() -> void:
 	print("Palla ombra")
@@ -670,11 +692,13 @@ func _test_mana_regen() -> void:
 	print("mana refill")
 	var c := await _cards([])
 	c.game.add_mana(-5)
-	await _frames(60)
+	await _frames(30)
 	var p: float = c.game.regen_progress()
-	_check(p > 0.4 and p < 0.6, "mana line creeps up between points (%.2f after 1 s)" % p)
-	await _frames(61)
-	_check(c.game.mana == c.game.MAX_MANA - 4, "+1 mana after 2 s (mana=%d)" % c.game.mana)
+	_check(p > 0.4 and p < 0.6, "mana line creeps up between points (%.2f after 0.5 s)" % p)
+	await _frames(31)
+	_check(c.game.mana == c.game.MAX_MANA - 4, "+1 mana after 1 s (mana=%d)" % c.game.mana)
+	await _frames(60)
+	_check(c.game.mana == c.game.MAX_MANA - 3, "+1 more after 2 s: regen is 1 per second (mana=%d)" % c.game.mana)
 	await _frames(600)
 	_check(c.game.mana == c.game.MAX_MANA, "never above max")
 
@@ -1115,6 +1139,7 @@ func _fight_room(d: Dungeon, room_id: String) -> bool:
 		var mob: Mob = d.view.living_mobs(room_id)[0]
 		f.teleport_to(mob.global_position + Vector2(-30, 0))
 		f.facing = Vector2.RIGHT
+		root.get_node("Game").add_mana(5)   # this bot checks rooms, not mana: swings always paid
 		f.attack()
 		await physics_frame
 		frames += 1
@@ -1140,6 +1165,9 @@ func _test_room_locks() -> void:
 	for fi in [1, 2]:
 		d.go_to_floor(fi, LevelData.FLOORS[fi - 1].stairs.filter(func(s): return s.to == fi)[0].arrive)
 		await _frames(2)
+		for npc in d.view.npcs:   # doors only: a walking NPC (Bidello) can block the bot head-on in the corridor
+			npc.queue_free()
+		d.view.npcs.clear()
 		for r in LevelData.FLOORS[fi].rooms:
 			var mobs := d.view.living_mobs(r.id)
 			_check(mobs.all(func(m): return not m.active), "%s mobs wait until you come in" % r.name)
@@ -1409,11 +1437,12 @@ func _test_author_cards() -> void:
 	f.attack()
 	await _frames(80)
 	_check(near.hits == 1 and far.hits == 0, "normal snip: only the near enemy")
+	c.game.reset()
 	c.deck.play(0, {"fighter": f})
 	f.attack()
+	_check(c.game.mana == c.game.MAX_MANA - CardLibrary.PLACEHOLDER_COST_DEVASTAZIONE, "hits cost no mana (only the card was paid)")
 	await _frames(80)
 	_check(near.hits == 2 and far.hits == 1, "Devastazione: the snip pierces to the enemy behind")
-	_check(c.game.mana == c.game.MAX_MANA - CardLibrary.PLACEHOLDER_COST_DEVASTAZIONE, "hits cost no mana (only the card was paid)")
 	c.game.reset()                  # full: no refill can hide a payment
 	for i in 3:                     # a full combo, spin cut included
 		f.attack()
@@ -1424,19 +1453,19 @@ func _test_author_cards() -> void:
 	eff.time_left = 0.02   # skip to the end
 	await _frames(3)
 	_check(f.reach_multiplier == 1.0 and not f.has_node("Effect_devastazione"), "after 15 s hits are normal again")
-	# Rilassamento: standing still gives +1 mana per second (on top of the normal +1 every 2 s).
+	# Rilassamento: standing still gives +1 mana per second (on top of the normal +1 per second).
 	c = await _cards(["rilassamento"])
 	f = c.f
 	c.deck.play(0, {"fighter": f})
 	c.game.add_mana(-c.game.MAX_MANA)
 	await _frames(180)  # 3 s still
 	var still_gain: int = c.game.mana
-	_check(still_gain >= 4, "standing still 3 s: +%d mana (3 card + 1 normal)" % still_gain)
+	_check(still_gain >= 5, "standing still 3 s: +%d mana (3 card + 3 normal)" % still_gain)
 	c.game.add_mana(-c.game.MAX_MANA)
 	Input.action_press("fighter_right")
 	await _frames(180)  # 3 s walking
 	Input.action_release("fighter_right")
-	_check(c.game.mana <= 2, "walking: only the normal regen (+%d)" % c.game.mana)
+	_check(c.game.mana <= 3, "walking: only the normal regen (+%d)" % c.game.mana)
 	f.get_node("Effect_rilassamento").time_left = 0.02
 	await _frames(3)
 	_check(not f.has_node("Effect_rilassamento"), "Rilassamento ends after its time")
@@ -1754,6 +1783,160 @@ func _test_terremoto() -> void:
 	_check(_main.get_children().any(func(n): return n is QuakeRing), "the slam makes a quake ring")
 	_check(mob.health == mob.max_health - QuakeRing.PLACEHOLDER_DAMAGE, "the ring hurts an enemy the slam missed (%d/%d)" % [mob.health, mob.max_health])
 	_check(mob.global_position.distance_to(f.global_position) > d0 + 30, "and knocks it back (%.0f -> %.0f px)" % [d0, mob.global_position.distance_to(f.global_position)])
+
+## B2: every mob attack has a damage category (BALANCE §1).
+func _test_damage_categories() -> void:
+	print("B2: every mob attack has a damage category")
+	var attacks := [
+		["Goblin Judges: OBJECTION! shot", GoblinJudges.PLACEHOLDER_SHOT_DAMAGE],
+		["Floating Gavel: slam", FloatingGavel.PLACEHOLDER_SLAM_DAMAGE],
+		["Paper Hole: middle", PaperHole.PLACEHOLDER_CORE_DAMAGE],
+		["Appeal Ghost: legal paper", AppealGhost.PLACEHOLDER_PAPER_DAMAGE],
+		["Pencil Knight: charge", PencilKnight.PLACEHOLDER_CHARGE_DAMAGE],
+		["Foot Monster: stomp", FootMonster.PLACEHOLDER_STOMP_DAMAGE],
+		["Spinning Globe: continent chunk", SpinningGlobe.PLACEHOLDER_CHUNK_DAMAGE],
+		["Tombstone: skeleton hand", Tombstone.PLACEHOLDER_HAND_DAMAGE],
+		["Emperor Bust: mini-bust", MiniBust.PLACEHOLDER_DAMAGE],
+		["Ember Imp: fireball", EmberImp.PLACEHOLDER_SHOT_DAMAGE],
+		["Frost Imp: ice shard", FrostImp.PLACEHOLDER_SHOT_DAMAGE],
+		["Book Golem: fireball", BookGolem.PLACEHOLDER_FIREBALL_DAMAGE],
+		["Book Golem: lightning rune", LightningRune.PLACEHOLDER_DAMAGE],
+		["Book Golem: page storm", PageStorm.PLACEHOLDER_DAMAGE],
+		["Book Golem clone: fireball", GolemClone.PLACEHOLDER_FIREBALL_DAMAGE],
+	]
+	for a in attacks:
+		_check(Damage.category(a[1]) != "", "%s = %s (%d)" % [a[0], Damage.category(a[1]), a[1]])
+	_check(Damage.category(Damage.HEAVY + 3) == "Heavy" and Damage.category(0) == "", "5 and up is Heavy, 0 is no category")
+
+## B3: every lasting buff has a limit (BALANCE §2).
+func _test_limited_buffs() -> void:
+	print("B3: limited buffs")
+	var f := await _load_main()
+	var game = root.get_node("Game")
+	f.max_health = 100
+	f.heal_full()
+	# Shield: 10 hits softened by 1, then it breaks.
+	var broke := [0]
+	f.shield_broken.connect(func(): broke[0] += 1)
+	CardLibrary.apply("shield", {"fighter": f})
+	for i in Fighter.PLACEHOLDER_SHIELD_POOL:
+		f.take_damage(3)
+	_check(f.health == 100 - 2 * Fighter.PLACEHOLDER_SHIELD_POOL, "Shield: each of 10 hits of 3 does 2")
+	_check(f.shield == 0 and broke[0] == 1, "the shield breaks after 10 hits")
+	f.take_damage(3)
+	_check(f.health == 100 - 2 * Fighter.PLACEHOLDER_SHIELD_POOL - 3, "a broken shield blocks nothing")
+	f.heal_full()
+	# Rage, way 1: ends after 5 s without fighting.
+	var dmg := f.attack_damage
+	CardLibrary.apply("rage", {"fighter": f})
+	_check(f.attack_damage == dmg + 1, "Rage: +1 damage")
+	await _frames(int(Fighter.PLACEHOLDER_RAGE_IDLE_END * 60) - 10)
+	_check(f.attack_damage == dmg + 1, "still raging just before 5 s idle")
+	await _frames(15)
+	_check(f.attack_damage == dmg and f.rage_bonus == 0, "Rage ends after 5 s without fighting")
+	# Rage, way 2: fighting all the time, it still ends after 20 s.
+	CardLibrary.apply("rage", {"fighter": f})
+	var t := 0
+	while t < int(Fighter.PLACEHOLDER_RAGE_TIME * 60) - 60:
+		f.fought()
+		await _frames(60)
+		t += 60
+	_check(f.attack_damage == dmg + 1, "fighting keeps Rage going (%.0f s)" % (t / 60.0))
+	f.fought()
+	await _frames(80)
+	_check(f.attack_damage == dmg, "Rage ends after 20 s in total, even while fighting")
+	f.take_damage(1)
+	f.heal_full()
+	# Weapons: 10 slams, then the hammer breaks and its slot empties. Scissors never break.
+	CardLibrary.apply("martellone", {"fighter": f})
+	CardLibrary.apply("lancio_martello", {"fighter": f})
+	var broken := []
+	f.weapon_broken.connect(func(w): broken.append(w))
+	var h: Hammer = f.get_node("Hammer")
+	for i in Fighter.PLACEHOLDER_WEAPON_DURABILITY - 1:
+		game.reset()
+		h.swing()
+		await _frames(40)
+	_check("martellone" in f.weapons and f.weapon_uses["martellone"] == 1, "9 slams: the hammer has 1 use left")
+	game.reset()
+	h.swing()
+	await _frames(40)
+	_check(not "martellone" in f.weapons and broken == ["martellone"], "the 10th slam breaks the hammer, its slot is empty")
+	_check(not f.has_node("Hammer") and not "lancio_martello" in f.ability_buttons, "the hammer and its throw are gone")
+	_check(CardLibrary.refusal("martellone", {"fighter": f}) == "", "Martellone can be played again")
+	for i in 30:
+		f.use_weapon("scissors")
+	_check(f.weapons[0] == "scissors", "the scissors never break")
+	CardLibrary.apply("palline_carta", {"fighter": f})
+	await _frames(2)
+	var gun: PaperBallGun = f.get_node("PaperBallGun")
+	for i in Fighter.PLACEHOLDER_WEAPON_DURABILITY:
+		game.reset()
+		gun.charging = true
+		gun.release()
+	_check(not "palline" in f.weapons and broken.has("palline"), "paper balls break after 10 shots")
+	# Abilities and passives with a use count, Fast Boost with a duration.
+	CardLibrary.apply("palla_ombra", {"fighter": f})
+	await _frames(2)
+	var po: PallaOmbra = f.get_node("PallaOmbra")
+	for i in CardLibrary.PLACEHOLDER_PALLA_OMBRA_USES:
+		po.cooldown_left = 0.0
+		po.shoot()
+	await _frames(2)
+	_check(not "palla_ombra" in f.abilities and not "palla_ombra" in f.ability_buttons, "Palla ombra is gone after 5 shots")
+	CardLibrary.apply("rotolata", {"fighter": f})
+	await _frames(2)
+	var ro: Rotolata = f.get_node("Rotolata")
+	for i in CardLibrary.PLACEHOLDER_ROTOLATA_USES:
+		game.reset()
+		ro.cooldown_left = 0.0
+		ro.do_roll(Vector2.RIGHT if i % 2 == 0 else Vector2.LEFT)
+		await _frames(30)
+	_check(not "rotolata" in f.abilities, "Rotolata is gone after 10 rolls")
+	CardLibrary.apply("richiamo", {"fighter": f})
+	for i in CardLibrary.PLACEHOLDER_RICHIAMO_USES:
+		f.use_ability("richiamo")
+	_check(not "richiamo" in f.passives, "Richiamo is gone after 10 returns, its slot is free")
+	var speed := f.move_speed
+	CardLibrary.apply("fast_boost", {"fighter": f})
+	_check(f.move_speed == speed + CardLibrary.PLACEHOLDER_BOOTS_SPEED, "Fast Boost: faster")
+	f.get_node("Effect_fast_boost").time_left = 0.01   # skip its 30 s
+	await _frames(2)
+	_check(f.move_speed == speed and not f.equipment.has("boots"), "Fast Boost ends: boots off, speed back")
+	game.reset()
+
+## B1: roll, hammer slam, hammer throw and paper ball each cost 1 mana; with 0 mana they don't happen.
+func _test_action_mana() -> void:
+	print("B1: swings and dodges cost mana")
+	var f := await _load_main()
+	var game = root.get_node("Game")
+	CardLibrary.apply("martellone", {"fighter": f})
+	CardLibrary.apply("lancio_martello", {"fighter": f})
+	CardLibrary.apply("palline_carta", {"fighter": f})
+	await _frames(2)
+	var h: Hammer = f.get_node("Hammer")
+	var gun: PaperBallGun = f.get_node("PaperBallGun")
+	game.reset()
+	_check(f.roll(Vector2.RIGHT) and game.mana == Game.MAX_MANA - 1, "a roll costs 1 mana")
+	await _frames(60)
+	game.reset()
+	_check(h.swing() and game.mana == Game.MAX_MANA - 1, "a hammer slam costs 1 mana")
+	await _frames(60)
+	game.reset()
+	gun.charging = true
+	_check(gun.release() != null and game.mana == Game.MAX_MANA - 1, "a paper ball costs 1 mana")
+	await _frames(30)
+	game.reset()
+	_check(h.throw() and game.mana == Game.MAX_MANA - 1, "a hammer throw costs 1 mana")
+	h.catch()
+	await _frames(30)
+	game.add_mana(-Game.MAX_MANA)
+	_check(not f.roll(Vector2.RIGHT), "no mana: no roll")
+	_check(not h.swing(), "no mana: no hammer slam")
+	_check(not h.throw(), "no mana: no hammer throw")
+	gun.charging = true
+	_check(gun.release() == null, "no mana: no paper ball")
+	game.reset()
 
 func _test_paper_balls() -> void:
 	print("Palline di carta")
@@ -2323,7 +2506,7 @@ func _test_online_cards() -> void:
 	var t: int = net.tick
 	while net.tick < t + net.PLACEHOLDER_INPUT_DELAY + 1:
 		await physics_frame
-	_check(deck.played.has("shield") and f.damage_reduction > 0, "the play runs %d ticks later on this game" % net.PLACEHOLDER_INPUT_DELAY)
+	_check(deck.played.has("shield") and f.shield > 0, "the play runs %d ticks later on this game" % net.PLACEHOLDER_INPUT_DELAY)
 	# a play from the partner whose card moved in the hand still finds it
 	deck.hand.assign(["panino", "rage"])
 	fake.next_cmds = [{"play": 0, "id": "rage"}]

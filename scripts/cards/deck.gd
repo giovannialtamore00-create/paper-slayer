@@ -16,7 +16,7 @@ enum DrawResult { DRAWN, HAND_FULL, DECK_EMPTY, NOT_ENOUGH_MANA }
 const PLACEHOLDER_COPIES_PER_CARD := 2
 const STARTING_HAND := 4
 const MAX_HAND := 5                       # no draw or return goes past this
-const PLACEHOLDER_DRAW_COST_FRACTION := 0.1   # B's paid draw costs this share of Game.MAX_MANA
+const PLACEHOLDER_DRAW_COST := 3          # mana for B's paid draw (BALANCE §3)
 const PLACEHOLDER_BURN_TIME := 5.0        # s a burning card can still be played
 const PLACEHOLDER_FREEZE_TIME := 8.0      # s a frozen card stays frozen
 
@@ -131,7 +131,7 @@ func play(index: int, ctx: Dictionary) -> PlayResult:
 
 ## B's paid draw: 10% of max mana (rounded up, at least 1) for one card.
 static func draw_cost() -> int:
-	return maxi(ceili(Game.MAX_MANA * PLACEHOLDER_DRAW_COST_FRACTION), 1)
+	return PLACEHOLDER_DRAW_COST
 
 ## Pays draw_cost() and draws one card. Nothing is paid when it is refused.
 func buy_draw() -> DrawResult:

@@ -70,7 +70,8 @@ func _set_state(s: State) -> void:
 ## Starts the wind-up. False if the hammer is away, busy, or the fighter is busy.
 func swing() -> bool:
 	var f := _fighter()
-	if state != State.READY or f.dead or f.is_dashing() or f.is_rolling() or f.is_attacking():
+	if state != State.READY or f.dead or f.is_dashing() or f.is_rolling() or f.is_attacking() \
+			or not f.pay_mana(Fighter.PLACEHOLDER_ACTION_MANA):
 		return false
 	_left = PLACEHOLDER_WINDUP
 	_set_state(State.WINDUP)
@@ -89,7 +90,9 @@ func _slam() -> void:
 		QuakeRing.spawn(f.get_parent(), f.global_position + f.facing * PLACEHOLDER_RANGE * 0.6)
 	_left = PLACEHOLDER_RECOVER
 	_set_state(State.RECOVER)
+	f.fought()
 	slammed.emit(hits)
+	f.use_weapon("martellone")    # durability: the last slam breaks it
 
 func _in_reach(to: Vector2) -> bool:
 	var f := _fighter()
@@ -99,7 +102,7 @@ func _in_reach(to: Vector2) -> bool:
 ## Lancio del martello. False if the hammer is not in her hand.
 func throw() -> bool:
 	var f := _fighter()
-	if state != State.READY or f.dead:
+	if state != State.READY or f.dead or not f.pay_mana(Fighter.PLACEHOLDER_ACTION_MANA):
 		return false
 	flying = ThrownHammer.new()
 	flying.hammer = self

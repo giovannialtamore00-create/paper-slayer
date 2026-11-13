@@ -29,6 +29,7 @@ func shoot() -> bool:
 	ball.position = f.global_position + f.facing * (Fighter.RADIUS + 10)
 	f.get_parent().add_child(ball)
 	cooldown_left = COOLDOWN
+	f.use_ability("palla_ombra")   # limited shots (BALANCE §2)
 	return true
 
 func _draw() -> void:

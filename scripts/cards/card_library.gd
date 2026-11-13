@@ -5,16 +5,19 @@ class_name CardLibrary
 const PLACEHOLDER_COST_HEAL := 4
 const PLACEHOLDER_COST_RAGE := 3
 const PLACEHOLDER_COST_SHIELD := 3
-const PLACEHOLDER_COST_GREED := 2
+const PLACEHOLDER_COST_GREED := 3
 const PLACEHOLDER_COST_GUMMY_SWORD := 3
-const PLACEHOLDER_COST_FAST_BOOST := 2
+const PLACEHOLDER_COST_FAST_BOOST := 3
 const PLACEHOLDER_COST_PALLA_OMBRA := 5
-const PLACEHOLDER_COST_ANATRASPORTELE := 2
+const PLACEHOLDER_COST_ANATRASPORTELE := 3
 
 const PLACEHOLDER_RAGE_DAMAGE := 1
-const PLACEHOLDER_SHIELD_REDUCTION := 1
 const PLACEHOLDER_GREED_DRAW := 2
 const PLACEHOLDER_BOOTS_SPEED := 60.0     # "+1 speed" = this many px/s
+# Limits on lasting cards (BALANCE §2). Shield, Rage and weapon durability live in Fighter; Fast Boost in TimedEffect.
+const PLACEHOLDER_PALLA_OMBRA_USES := 5
+const PLACEHOLDER_ROTOLATA_USES := 10
+const PLACEHOLDER_RICHIAMO_USES := 10
 
 const INK := Color(0.17, 0.29, 0.54)
 const GREEN := Color(0.13, 0.62, 0.25)
@@ -23,12 +26,12 @@ const GREEN := Color(0.13, 0.62, 0.25)
 ## an enemy; "played" = Player B picks one of the played cards.
 const CARDS := {
 	"heal": {"name": "Heal", "cost": PLACEHOLDER_COST_HEAL, "text": "Refill health", "text_color": GREEN, "target": "none"},
-	"rage": {"name": "Rage", "cost": PLACEHOLDER_COST_RAGE, "text": "+1 damage", "text_color": INK, "target": "none"},
-	"shield": {"name": "Shield", "cost": PLACEHOLDER_COST_SHIELD, "text": "-1 damage from attacks", "text_color": INK, "target": "none"},
+	"rage": {"name": "Rage", "cost": PLACEHOLDER_COST_RAGE, "text": "+1 damage until 5 s without fighting (max 20 s)", "text_color": INK, "target": "none"},
+	"shield": {"name": "Shield", "cost": PLACEHOLDER_COST_SHIELD, "text": "-1 damage from the next 10 hits", "text_color": INK, "target": "none"},
 	"greed": {"name": "Greed", "cost": PLACEHOLDER_COST_GREED, "text": "Draw 2", "text_color": INK, "target": "none"},
 	"gummy_sword": {"name": "Gummy Sword", "cost": PLACEHOLDER_COST_GUMMY_SWORD, "text": "Equip the fighter with a gummy sword", "text_color": INK, "target": "none"},
-	"fast_boost": {"name": "Fast Boost", "cost": PLACEHOLDER_COST_FAST_BOOST, "text": "Equip boots: +1 speed", "text_color": INK, "target": "none"},
-	"palla_ombra": {"name": "Palla ombra", "cost": PLACEHOLDER_COST_PALLA_OMBRA, "text": "Ability: fighter shoots it, every 10s", "text_color": INK, "target": "none"},
+	"fast_boost": {"name": "Fast Boost", "cost": PLACEHOLDER_COST_FAST_BOOST, "text": "Equip boots: +1 speed for 30 s", "text_color": INK, "target": "none"},
+	"palla_ombra": {"name": "Palla ombra", "cost": PLACEHOLDER_COST_PALLA_OMBRA, "text": "Ability: fighter shoots it, every 10s (5 shots)", "text_color": INK, "target": "none"},
 	"anatrasportele": {"name": "Anatrasportele", "cost": PLACEHOLDER_COST_ANATRASPORTELE, "text": "Drag onto the map: the fighter teleports there", "text_color": INK, "target": "map"},
 }
 
@@ -37,25 +40,25 @@ const PLACEHOLDER_COST_MUDINO := 4
 const PLACEHOLDER_COST_DEVASTAZIONE := 5
 const PLACEHOLDER_COST_RILASSAMENTO := 3
 const PLACEHOLDER_COST_PIOGGIA_GRAFFETTE := 6
-const PLACEHOLDER_COST_ROTOLATA := 2
+const PLACEHOLDER_COST_ROTOLATA := 3
 
 const NEW_CARDS := {
 	"mudino": {"name": "Mudino", "cost": PLACEHOLDER_COST_MUDINO, "text": "Summons a pet that follows the fighter", "text_color": INK, "target": "none"},
 	"devastazione": {"name": "Devastazione", "cost": PLACEHOLDER_COST_DEVASTAZIONE, "text": "15 s: hits pierce the area and cost no mana", "text_color": INK, "target": "none"},
 	"rilassamento": {"name": "Rilassamento", "cost": PLACEHOLDER_COST_RILASSAMENTO, "text": "Fighter standing still: +1 mana per second", "text_color": INK, "target": "none"},
 	"pioggia_graffette": {"name": "Pioggia graffette", "cost": PLACEHOLDER_COST_PIOGGIA_GRAFFETTE, "text": "Paper clips impale all enemies: 50 damage each", "text_color": INK, "target": "none"},
-	"rotolata": {"name": "Rotolata", "cost": PLACEHOLDER_COST_ROTOLATA, "text": "Fighter can roll: dash under obstacles, hurts enemies", "text_color": INK, "target": "none"},
+	"rotolata": {"name": "Rotolata", "cost": PLACEHOLDER_COST_ROTOLATA, "text": "Fighter can roll: dash under obstacles, hurts enemies (10 rolls)", "text_color": INK, "target": "none"},
 }
 
 ## Law cards (PAPER_SLAYER_CARDS.md). target "enemy" = drag/aim onto an enemy; "played" = pick a played card.
 const PLACEHOLDER_COST_RISARCIMENTO := 3
-const PLACEHOLDER_COST_CAVILLO := 1
-const PLACEHOLDER_COST_OBIEZIONE := 2
-const PLACEHOLDER_COST_APPELLO := 1          # + the cost of the card brought back
+const PLACEHOLDER_COST_CAVILLO := 3
+const PLACEHOLDER_COST_OBIEZIONE := 3
+const PLACEHOLDER_COST_APPELLO := 3          # + the cost of the card brought back
 const PLACEHOLDER_COST_ORDINE := 3
 const PLACEHOLDER_COST_SENTENZA := 4
-const PLACEHOLDER_COST_PROVA := 2
-const PLACEHOLDER_COST_CONDONO := 1
+const PLACEHOLDER_COST_PROVA := 3
+const PLACEHOLDER_COST_CONDONO := 3
 const PLACEHOLDER_COST_PANINO := 4
 const PLACEHOLDER_COST_CAMPANELLA := 4
 const PLACEHOLDER_COST_SCIOPERO := 3
@@ -88,17 +91,17 @@ const PLACEHOLDER_COST_TERREMOTO := 4
 const PLACEHOLDER_COST_PALLINE := 3
 
 const HAMMER_CARDS := {
-	"martellone": {"name": "Martellone", "cost": PLACEHOLDER_COST_MARTELLONE, "text": "Weapon: slow wind-up, more damage", "text_color": INK, "target": "none"},
+	"martellone": {"name": "Martellone", "cost": PLACEHOLDER_COST_MARTELLONE, "text": "Weapon (10 hits): slow wind-up, more damage", "text_color": INK, "target": "none"},
 	"lancio_martello": {"name": "Lancio del martello", "cost": PLACEHOLDER_COST_LANCIO, "text": "Ability: the fighter throws the hammer", "text_color": INK, "target": "none"},
-	"richiamo": {"name": "Richiamo", "cost": PLACEHOLDER_COST_RICHIAMO, "text": "Passive: thrown weapons come back", "text_color": INK, "target": "none"},
+	"richiamo": {"name": "Richiamo", "cost": PLACEHOLDER_COST_RICHIAMO, "text": "Passive: thrown weapons come back (10 times)", "text_color": INK, "target": "none"},
 	"terremoto": {"name": "Terremoto", "cost": PLACEHOLDER_COST_TERREMOTO, "text": "Hammer hits shake the area and knock enemies back", "text_color": INK, "target": "none"},
-	"palline_carta": {"name": "Palline di carta", "cost": PLACEHOLDER_COST_PALLINE, "text": "Weapon: shoot paper balls. Hold for power", "text_color": INK, "target": "none"},
+	"palline_carta": {"name": "Palline di carta", "cost": PLACEHOLDER_COST_PALLINE, "text": "Weapon (10 shots): shoot paper balls. Hold for power", "text_color": INK, "target": "none"},
 }
 ## Followers (DESIGN "Followers"): one at a time; Mudino counts too.
 ## Powers are played on the follower and last as long as it lives.
 const PLACEHOLDER_COST_STAGISTA := 4
 const PLACEHOLDER_COST_RUGGITO := 3
-const PLACEHOLDER_COST_INCORAGGIAMENTO := 2
+const PLACEHOLDER_COST_INCORAGGIAMENTO := 3
 
 const FOLLOWER_CARDS := {
 	"stagista": {"name": "Stagista", "cost": PLACEHOLDER_COST_STAGISTA, "text": "Follower: an intern who follows the fighter", "text_color": INK, "target": "none"},
@@ -115,7 +118,14 @@ static func _new_follower(id: String) -> Follower:
 const WEAPON_OF := {"martellone": "martellone", "palline_carta": "palline"}     # card -> weapon id
 const ABILITY_OF := {"palla_ombra": "palla_ombra", "rotolata": "rotolata", "lancio_martello": "lancio_martello"}
 
-const REPLACED := ["heal"]                  # Panino al Prosciutto replaces Heal (still defined, not in the deck)
+## The run starts with these 12 cards (BALANCE §4: generic only, no Law / History themed cards; Panino counts as
+## the heal it replaced). Every other card only comes as a reward.
+const PLACEHOLDER_STARTING_DECK := ["panino", "panino", "rage", "rage", "shield", "shield", "greed", "fast_boost",
+	"rotolata", "palla_ombra", "martellone", "palline_carta"]
+const MIN_COST := 3   # BALANCE §4: every card costs 3..10
+const MAX_COST := 10
+
+const REPLACED := ["heal"]                # Panino al Prosciutto replaces Heal (still defined, not in the deck)
 
 ## The cards that go in the deck: the test cards + the author's cards (Heal is replaced by Panino).
 static func ids() -> Array:
@@ -289,9 +299,9 @@ static func apply(id: String, ctx: Dictionary) -> void:
 		"heal", "panino":
 			f.heal_full()
 		"rage":
-			f.attack_damage += PLACEHOLDER_RAGE_DAMAGE
+			f.add_rage(PLACEHOLDER_RAGE_DAMAGE)
 		"shield":
-			f.damage_reduction += PLACEHOLDER_SHIELD_REDUCTION
+			f.add_shield()
 		"greed":
 			ctx.deck.draw(PLACEHOLDER_GREED_DRAW)
 		"gummy_sword":
@@ -302,8 +312,10 @@ static func apply(id: String, ctx: Dictionary) -> void:
 				f.move_speed += PLACEHOLDER_BOOTS_SPEED
 			f.equip("boots", "fast_boots")
 			_equipment_visual(f).queue_redraw()
+			TimedEffect.start(f, id)        # boots come off when it ends (BALANCE §2)
 		"palla_ombra":
 			f.add_ability("palla_ombra")
+			f.ability_uses["palla_ombra"] = PLACEHOLDER_PALLA_OMBRA_USES
 			if not f.has_node("PallaOmbra"):
 				var p := PallaOmbra.new()
 				p.name = "PallaOmbra"
@@ -323,6 +335,7 @@ static func apply(id: String, ctx: Dictionary) -> void:
 			PaperClipRain.drop_on_screen(f)
 		"rotolata":
 			f.add_ability("rotolata")
+			f.ability_uses["rotolata"] = PLACEHOLDER_ROTOLATA_USES
 			if not f.has_node("Rotolata"):
 				var r := Rotolata.new()
 				r.name = "Rotolata"
@@ -366,7 +379,8 @@ static func apply(id: String, ctx: Dictionary) -> void:
 		"lancio_martello":
 			f.add_ability("lancio_martello")
 		"richiamo":
-			f.add_passive("richiamo")
+			if f.add_passive("richiamo"):
+				f.ability_uses["richiamo"] = PLACEHOLDER_RICHIAMO_USES
 		"terremoto":
 			f.get_node("Hammer").quake = true
 

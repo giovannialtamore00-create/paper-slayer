@@ -9,7 +9,7 @@ const PLACEHOLDER_HIDDEN_SPEED := 200.0    # under the sheet
 const PLACEHOLDER_PULL_RADIUS := 170.0     # px
 const PLACEHOLDER_PULL_SPEED := 130.0      # px/s toward the middle
 const PLACEHOLDER_CORE_RADIUS := 30.0      # px: standing here hurts
-const PLACEHOLDER_CORE_DAMAGE := 1
+const PLACEHOLDER_CORE_DAMAGE := Damage.SCRATCH
 const PLACEHOLDER_CORE_TICK := 0.5         # s between core hits
 ## Loop times (sketch "open" keyframes): appears 0.2 s, slides to 1.4 s, sucks 1.6-2.32 s, closed by 2.88 s.
 const SHOWN_FROM := 0.2

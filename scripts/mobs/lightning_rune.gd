@@ -5,7 +5,7 @@ class_name LightningRune
 
 const PLACEHOLDER_WARN_TIME := 1.0            # s between the circle appearing and the strike
 const PLACEHOLDER_RADIUS := 52.0
-const PLACEHOLDER_DAMAGE := 2
+const PLACEHOLDER_DAMAGE := Damage.SMALL
 const FLASH_TIME := 0.25                      # s the bolt stays on screen
 const BLUE := Color(0.23, 0.56, 0.88)
 

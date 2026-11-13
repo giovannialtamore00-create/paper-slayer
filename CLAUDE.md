@@ -9,7 +9,7 @@
 - `PAPER_SLAYER_CREATURES.md`: new mob ideas (sketch only, no floor yet). Read before building or sketching new mobs.
 - `PAPER_SLAYER_OPEN_QUESTIONS.md`: undecided points; do not build on ⚠ items.
 - `PAPER_SLAYER_PLAYTEST.md`: gamer/critic playtest notes from the UI pass (issues not fixed yet). Read before UI or balance work.
-- `PAPER_SLAYER_ACT2.md`: Act II plan (exit door, act break, kindergarten level, mobs, forget-your-cards, mini boss, 10 cards, birthday party ending, Act III stub, milestones A0-A12). Read before any Act II work.
+- `PAPER_SLAYER_ACT2.md`: Act II plan (exit door, act break, kindergarten level, mobs, forget-your-cards, Mio-Mio, 13 cards, birthday party ending, Act III stub, milestones A0-A12). Read before any Act II work.
 - `PAPER_SLAYER_BALANCE.md`: author's balance rules (damage categories, limited buffs, one mana pool, 12-card deck)
   and milestones B1-B4. Read before any balance, mana, card-cost or deck work.
 
@@ -292,7 +292,8 @@
   assumes the first.
 - Act II plan (branch `act-2`, folder `Papers Slayers-branches/Papers Slayers-act2`, 2026-11-07): written in
   `PAPER_SLAYER_ACT2.md`, sketches K01-K15 in `sketches/act2/` (launch.json `sketches` -> /sketches/act2/index.html).
-  Reworked 2026-11-13 for the author's brief 2 (forget your cards, 10 found cards, cafeteria + big playground,
-  birthday party instead of a boss, Act III stub).
+  Reworked 2026-11-13 for the author's brief 2 (forget your cards, 13 found cards, cafeteria + big playground,
+  birthday party instead of a boss, Act III stub; Mio-Mio a normal enemy, all Act II mobs stronger).
+  To do, not built yet (author, 2026-11-13): add History cards to Act I (needs the author's card ideas).
   A0 done (2026-11-13): `act-2` now holds main + `balance` (B1-B4, starter deck). Nothing of Act II built yet.
   Next: A1 front door + outside + Proud Mom moved (needs the author's go to start).

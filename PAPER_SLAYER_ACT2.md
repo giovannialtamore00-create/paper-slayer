@@ -1,7 +1,7 @@
 # PAPER SLASHERS: ACT II plan (L'Asilo, the kindergarten)
 
 Status: plan written 2026-11-07 by Claude from the author's brief, reworked 2026-11-13 for the author's brief 2
-(forget your cards, 10 found cards, cafeteria + big playground, birthday party instead of a boss, Act III stub);
+(forget your cards, 13 found cards, cafeteria + big playground, birthday party instead of a boss, Act III stub);
 nothing built yet. Branch `act-2`, folder
 `C:/Users/giova/Papers Slayers-branches/Papers Slayers-act2` (from main 4fde6a4).
 Sketches: `sketches/act2/index.html` (K01-K15, 4 s loops). All numbers are `PLACEHOLDER_*`.
@@ -24,6 +24,12 @@ The author makes the NPCs: leave NPC spots empty. Everything else below is Claud
   candles, screen goes black, more narration (author writes it), then ACT III starts: primary school (nothing to
   build there for now).
 - Everything already designed (mobs K01-K13 etc.) goes into a playable Act II.
+**Author's answers (2026-11-13, decided):**
+- Capriccio, Pisolino and the sword come back: the sword is "Spada di Gomma" (not Gommapiuma) and replaces the old
+  Gummy Sword card. Act II cards are now 13.
+- Baule Mio-Mio stays, as a normal enemy (not a mini boss).
+- All Act II mobs get a bit stronger, so each one feels like a mini boss.
+- To do (not built yet): add History cards to Act I.
 
 ## 1. End of Act I (exit and outside)
 - **Front door**: new doorway in the ground-floor hall's bottom wall (centre), drawn as a big double door.
@@ -73,7 +79,7 @@ The author makes the NPCs: leave NPC spots empty. Everything else below is Claud
 Same principles as Act I: rooms lock with mobs until cleared, one loot pile per room ("Mucchio di Giocattoli",
 same smash rules as the Pile of Documents), gates that open when areas are cleared. Two floors joined by a door
 instead of stairs. Kindergarten size: low furniture everywhere (physics layer 2, Rotolata rolls under it).
-Toy piles are where the 10 new cards are found.
+Toy piles are where most of the 13 new cards are found.
 
 **Floor 0 "Dentro" (indoors)**
 ```
@@ -84,7 +90,7 @@ Toy piles are where the 10 new cards are found.
 | pots               |                     | serving hatch, spills  |
 |----- corridor: coat hooks, cubbies, kids' drawings on the walls --|
 | Ingresso         | Stanza della Nanna   | Sala Giochi            |
-| (entrance hall)  | (nap room) dim, rows | (playroom) MINI BOSS   |
+| (entrance hall)  | (nap room) dim, rows | (playroom) home of     |
 | arrive here,     | of cots, blankets,   | Baule Mio-Mio, toy     |
 | EMPTY and safe;  | mobile on the        | shelves, ball pit,     |
 | front door shut; | ceiling              | road-mat rug. Door ->  |
@@ -101,7 +107,7 @@ rule works):
 Middle: a small paved square with a drinking fountain and benches (safe, no mobs), where the playroom door arrives.
 
 **Order**: Ingresso -> the 4 indoor rooms in any order -> Sala Giochi opens when all 4 are cleared
-(`"unlock_when_cleared"`) -> Mio-Mio beaten opens the playground door -> the 4 sub-areas in any order -> all
+(`"unlock_when_cleared"`) -> Sala Giochi cleared opens the playground door -> the 4 sub-areas in any order -> all
 cleared: a school bell rings and the party is ready in the Ingresso (section 6).
 
 **New floor features** (each a tile or area type in the data, drawn in `FloorView`):
@@ -113,11 +119,14 @@ cleared: a school bell rings and the party is ready in the Ingresso (section 6).
 - Spills (Mensa): juice puddles, same rule as the Bagno puddles (the Paperella can move on them).
 - NPC spots: `"npcs": []` left empty with a comment in each room where one could stand; the author makes them.
 
-**Mobs per room** (5 each like Act I, 40 + the mini boss): Aula dei Colori 2 Colla, 2 Plastilina, 1 Torre;
+**Mobs per room** (5 each like Act I, 45 in 9 rooms): Aula dei Colori 2 Colla, 2 Plastilina, 1 Torre;
 Bagno 3 Paperella, 2 Bolle; Mensa 2 Torre, 1 Plastilina, 1 Paperella, 1 Colla; Nanna 3 Peluche, 2 Bolle;
+Sala Giochi 1 Baule Mio-Mio, 2 Macchinina (they drive on the road-mat rug), 1 Torre, 1 Peluche;
 Pista 3 Macchinina, 1 Torre, 1 Peluche; Prato 2 Lombrichi, 2 Soffione, 1 Lombricone;
 Sabbiera 3 Secchiello, 1 Lombrichi, 1 Soffione; Orto 3 Lumaca, 1 Lombricone, 1 Lombrichi.
-The Macchinina's road-mat rug in the Sala Giochi is decoration only (Mio-Mio fights alone).
+**All mobs are mini bosses** (author, 2026-11-13): every Act II mob is a bit stronger than an Act I mob, one
+number for all, `PLACEHOLDER_ACT2_MOB_HEALTH_MULT` (health) and `PLACEHOLDER_ACT2_MOB_DAMAGE_STEP` (damage
+category up by one); the author balances. Mobs per room stay 5 until the author says otherwise.
 
 ## 4. Mobs (sketches in `sketches/act2/`; bubble IT / EN, 2 s; every face system is different)
 Vignette rule (author's brief 2): every mob has its line in the Bubble column, shown as a speech bubble when it
@@ -137,7 +146,10 @@ attacks (same `SpeechBubble` as Act I). At the party each guest says a friendly 
 | K11 | Soffione | dandelion clock on two leaf legs, tiny face in the yellow middle | breathes in, blows a wide fan of drifting seeds (small damage each) | seeds left on grass sprout a mini soffione after `PLACEHOLDER_10` s (max 2 per mob) | ESPRIMI UN DESIDERIO! / MAKE A WISH! |
 | K12 | Secchiello | upside-down red sand bucket, eyes peeking under the rim, spade arm, handle on top | shadow marks the spot, leaps, slams down, hops off: a sand castle is left there | castles are solid, 2 hits to break, max 3 per bucket: they wall the fighter in | IL MIO CASTELLO! / MY CASTLE! |
 
-## 5. Mini boss: Baule Mio-Mio (Salone dei Giochi, sketch K13)
+## 5. Baule Mio-Mio (Sala Giochi, sketch K13): a normal enemy (author, 2026-11-13), not a mini boss
+Changes from the text below: no top health bar, not `is_boss` (Campanella / Sciopero / Ordine / Sentenza / Tutti
+Giù per Terra work on it), it is one of the 5 mobs of the Sala Giochi, and the playground door opens when the room
+is cleared. Its steal, Capriccio, Shut and give-back rules stay.
 - Look: wooden toy chest with painted star and "A", lid = mouth hinged at the back, knot-hole eyes on the lid,
   jump-rope tongue, a scissor-lift grabber arm (toy pincer) on its side. Top health bar like the golem.
 - **Grab (Arraffa)**: lid opens (tell `PLACEHOLDER_0.6` s), the arm shoots out in a straight line. Hit = steals, in
@@ -149,7 +161,7 @@ attacks (same `SpeechBubble` as Act I). At the party each guest says a friendly 
 - **Shut**: closes the lid "NO!" and can't be hurt `PLACEHOLDER_1.5` s.
 - Every `PLACEHOLDER_4` hits it spits out the newest stolen thing (weapon re-equips, card returns to hand or deck).
   Half health: two grabs in a row, bubble "È TUTTO MIO!" / "IT'S ALL MINE!". Death: everything comes back, bubble
-  "...va bene, giochiamo insieme." / "...okay, let's share." Then the playground door opens and it drops the last 2 Act II cards. Campanella/Sciopero/Ordine/
+  "...va bene, giochiamo insieme." / "...okay, let's share." (The playground door opens when the whole room is cleared.) Campanella/Sciopero/Ordine/
   Sentenza don't affect it (`is_boss`).
 - Needs (shared contract, change on purpose): `Fighter.unequip_weapon(slot)`, `remove_ability(slot)`,
   `remove_passive()`; `Deck.take_random_from_hand()` / `give_back(id)`.
@@ -180,9 +192,10 @@ L'Uomo Nero (sketch K14) is dropped as a boss; the sketch stays in the folder, u
 - **Act III stub**: `Game.act = 3`, `level_3.tscn` = one empty placeholder classroom, no mobs, no exit. Debug
   `--act3` starts there, `--party` starts in the decorated Ingresso. Nothing else is built for Act III.
 
-## 7. Act II cards: 10 (`CardLibrary.KINDER_CARDS`, art in `sketches/cards.html` frame A, no eyes, chunky stickman)
-Not in the deck at the start: **found** in Act II. Every toy pile gives 1 Act II card not found yet (8 piles = 8
-cards), Baule Mio-Mio drops the last 2 when beaten. A found card goes into B's deck (hand if there is room).
+## 7. Act II cards: 13 (`CardLibrary.KINDER_CARDS`, art in `sketches/cards.html` frame A, no eyes, chunky stickman)
+Not in the deck at the start: **found** in Act II. Every toy pile gives 1 Act II card not found yet (9 rooms = 9
+cards); clearing each playground sub-area drops 1 more (4 cards). A found card goes into B's deck (hand if there
+is room).
 Costs follow the balance rules (3..10, `PLACEHOLDER_*`); weapons have durability, buffs are limited.
 | # | Card | Type | Effect |
 |---|---|---|---|
@@ -191,15 +204,17 @@ Costs follow the balance rules (3..10, `PLACEHOLDER_*`); weapons have durability
 | 3 | Paletta (Sand shovel) | weapon | flings sand in a cone: hit mobs are blinded `PLACEHOLDER_2` s (wander, attacks miss) |
 | 4 | Pistola ad Acqua (Water pistol) | weapon | hold: steady stream, small damage per tick, pushes; tank refills when not firing |
 | 5 | Palloncino (Balloon) | ability | floats `PLACEHOLDER_3` s: ignores puddles, sand, glue, slime, holes and ground attacks; can't attack |
-| 6 | Tutti Giù per Terra (All fall down) | instant | every enemy within `PLACEHOLDER_250` px falls down 2 s; Mio-Mio ignores it |
+| 6 | Tutti Giù per Terra (All fall down) | instant | every enemy within `PLACEHOLDER_250` px falls down 2 s |
 | 7 | Nascondino (Hide and seek) | 6 s | mobs can't see the fighter (they wander); the first hit out of hiding x2, she shouts "BUBUSETTETE!" |
 | 8 | Orsetto (Teddy bear plush) | follower | plush teddy waddles behind her; every `PLACEHOLDER_8` s it hugs the nearest mob: held still `PLACEHOLDER_2` s. Lines "abbraccio?", "...", "ho sonno" |
 | 9 | Dino di Pezza (Rag dinosaur plush) | follower | green plush dino; every `PLACEHOLDER_6` s it chomps the nearest mob for small damage. Not literate, so Ruggito fits it. Lines "GRR", "rawr", "(squeak)" |
 | 10 | Amico Immaginario (Imaginary friend) | follower | dotted-outline kid, literate (Incoraggiamento works), does nothing alone. Lines "...", "lo vedo solo io", "giochiamo?" |
+| 11 | Spada di Gomma (Rubber sword) | weapon | wide slow arc, low damage, big knockback; a mob knocked into a wall takes bonus damage. **Replaces the old Gummy Sword card** (`gummy_sword`, visual only): that card is removed from the game |
+| 12 | Pisolino (Nap) | instant | she lies down 3 s (can't act, hits taken x2 and wake her), then full health and +`PLACEHOLDER_3` mana |
+| 13 | Capriccio (Tantrum) | 8 s | every hit she takes makes her stomp: ring damage + push around her |
 Followers use the `Follower` base from main (one follower at a time, a new one replaces the old).
-Ideas cut to reach 10 (not built yet, 2026-11-13, kept for later): Spada di Gommapiuma (foam sword: wide slow arc,
-big knockback, bonus damage into walls), Pisolino (lie down 3 s, then full health + mana), Celo-Manca (see the top 3
-deck cards, keep 1), Capriccio (8 s: each hit taken makes a stomp ring).
+Idea cut (not built yet, 2026-11-13, kept for later): Celo-Manca (see the top 3 deck cards, keep 1).
+Baule Mio-Mio's "Capriccio" attack and the Capriccio card share a name: the mob's attack is called "Bizze" in code.
 
 ## 8. Milestones (one per session; each ends with headless tests + screenshot; commit `A<n>: <title>`)
 - **A0 Bring the branch up to date.** Built (2026-11-13): `act-2` holds main + `balance` (B1-B4, starter deck).
@@ -221,11 +236,12 @@ deck cards, keep 1), Capriccio (8 s: each hit taken makes a stomp ring).
 - **A7 Indoor mobs** K01-K07 + bubbles + soggy cards + glue. Done when: each mob's signature has a test; rooms lock
   and clear; every mob shows its bubble.
 - **A8 Playground mobs** K08-K12 + bubbles + split / sprout / castle / puck rules. Same Done check.
-- **A9 Baule Mio-Mio (PAUSE).** Steal order, give-back, death returns everything, playground door opens. Done when:
-  tests cover each steal kind and the return; online rejoin keeps stolen items.
-- **A10 The 10 Act II cards + finding them.** Art from the template page, 3 followers on the `Follower` base, toy
-  piles and Mio-Mio hand them out. Done when: one test per card, a test that clearing the act gives all 10 once
-  each; screenshot of the cards in frame A.
+- **A9 Baule Mio-Mio + Sala Giochi (PAUSE).** Normal enemy: steal order, give-back, death returns everything;
+  clearing the room opens the playground door. Done when: tests cover each steal kind and the return; online rejoin
+  keeps stolen items.
+- **A10 The 13 Act II cards + finding them.** Art from the template page, 3 followers on the `Follower` base, Spada
+  di Gomma replaces the old Gummy Sword card, toy piles and playground clears hand them out. Done when: one test
+  per card, a test that clearing the act gives all 13 once each; screenshot of the cards in frame A.
 - **A11 Birthday party + wish + Act III stub (PAUSE: author's texts go in).** Section 6. Done when: a test clears
   the playground -> Ingresso decorated with 13 hatted guests that can't be hit -> dialogue -> cake -> wish panel ->
   candles -> black -> narration -> `level_3.tscn` with act 3 (stepped frames); screenshots of the party and each
@@ -236,10 +252,12 @@ Online: every new input goes through `FighterInput` / card commands; new state (
 cards) goes into `main.progress()` for rejoin.
 
 ## 9. Open (do not build on these until the author answers)
-- Baule Mio-Mio: the plan keeps it as the mini boss (only the final boss was replaced by the party). Keep it?
+- **To do, not built yet (author, 2026-11-13): add History cards to Act I.** None exist today (only Law cards);
+  needs the author's card ideas in `PAPER_SLAYER_CARDS.md`. Until then the "remember 1 card" pick shows Law cards.
 - Party guests: only the Act II mobs + Mio-Mio (plan), or the Act I mobs and the Book Golem too?
 - "Remember 1 card": the plan counts the hammer set and follower cards as rememberable too (anything not in the
-  generic starter). Only strictly Law / History cards instead? (No History cards exist yet.)
+  generic starter). Only strictly Law / History cards instead?
+- With every mob a mini boss, do rooms keep 5 mobs (plan) or fewer?
 - The starter deck list is still Claude's placeholder from balance B4 (Panino x2, Rage x2, Shield x2, Greed, Fast
   Boost, Rotolata, Palla ombra, Martellone, Palline di carta).
 - Who speaks in the party dialogue (an NPC the author makes, the mobs, a narrator)? Needed to place them in the room.

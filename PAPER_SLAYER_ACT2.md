@@ -221,9 +221,8 @@ Baule Mio-Mio's "Capriccio" attack and the Capriccio card share a name: the mob'
 - **A1 Front door + outside + Proud Mom moved.** Built (2026-11-13). Claude's defaults (author may change): the gate
   is on the yard's east wall with Mom beside it (same pose as by her old window), the street runs past it; you can walk
   back into the university; the door's bubble is Italian only for now.
-- **A2 Act break + Act II shell.** Black screen, typed text, "playground" sound (muted by default, checked at volume 0),
-  "ATTO II" title, `level_2.tscn` placeholder room, `Game.act`, `--act2` / `--act-break`. Done when: a test runs Mom's
-  3rd line -> break -> level 2 loaded with act 2 (stepped frames, no real-time waits); screenshot of each card.
+- **A2 Act break + Act II shell.** Built (2026-11-13). Claude's defaults (author may change): Italian text only, default
+  font, the deck and gear come along into Act II until A3 / A4 take them away.
 - **A3 Forget your cards (PAUSE: design decision).** Panel, pick 1 Law/History card, deck = generic starter + it,
   gear cleared. Done when: tests show a full Act I deck -> 13 cards (12 starter + the pick), the skip with no
   Law/History card, and gear slots empty; screenshot of the pick screen with frame-A cards.

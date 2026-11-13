@@ -70,6 +70,7 @@ func _run() -> void:
 	await _test_boss_spells()
 	await _test_boss_room()
 	await _test_front_door()
+	await _test_act_break()
 	await _test_boss_clones()
 	await _test_loot_piles()
 	await _test_loot_rewards()
@@ -422,12 +423,11 @@ func _test_proud_mom() -> void:
 	_check(m.bubble.text == "A me non è mai importato dei voti.", "again -> 'A me non è mai importato dei voti.'")
 	await _press("fighter_interact")
 	_check(m.bubble.text == "Volevo solo che fosse felice.", "again -> 'Volevo solo che fosse felice.'")
-	await _press("fighter_interact")
-	_check(not m.bubble.is_showing(), "again -> quiet")
-	await _press("fighter_interact")
-	_check(m.bubble.text == ProudMom.LINES[0], "talking again starts from the first line")
 	await _frames(int(ProudMom.PLACEHOLDER_TALK_TIME * 60) + 5)
 	_check(not m.bubble.is_showing() and m.line_index == -1, "left alone, the line times out and the dialogue resets")
+	_check(not _main.has_node("ActBreak"), "a line that timed out does not start the act break")
+	await _press("fighter_interact")
+	_check(m.bubble.text == ProudMom.LINES[0], "talking again starts from the first line")
 
 func _test_bidello() -> void:
 	print("level 1: Bidello NPC")
@@ -2348,6 +2348,93 @@ func _test_boss_room() -> void:
 	_check(not d.view.is_locked("auditorium") and d.cleared.has("auditorium"), "beating him opens the auditorium")
 
 # ---------- A1: front door, outside the university ----------
+
+## Steps physics frames until `cond` is true. Returns the frames it took (cap + 1 = never).
+func _frames_until(cond: Callable, cap := MAX_FRAMES) -> int:
+	for i in cap:
+		if cond.call():
+			return i
+		await physics_frame
+	return cap + 1
+
+func _test_act_break() -> void:
+	print("act break: Mom's last line -> black, typed text, ATTO II -> level 2 (Act II shell)")
+	var sfx = root.get_node("Sfx")
+	var game = root.get_node("Game")
+	var net = root.get_node("Net")
+	var loop: AudioStreamWAV = sfx.loops.get("playground")
+	_check(loop != null and loop.loop_mode == AudioStreamWAV.LOOP_FORWARD and loop.get_length() >= 2.0, "'playground' sound made in code, loops")
+	_check(not sfx.sounds.has("playground") and sfx.loop_name == "", "it is a background loop, silent until asked for")
+	var d := await _load_level()
+	current_scene = _main                      # so the scene change at the end works like in the real game
+	_check(game.act == 1 and _main.progress().act == 1, "level 1 is act 1 (saved in progress)")
+	d.go_to_floor(3, d.arrival_tile(3))
+	await _frames(2)
+	var m = d.view.npcs.filter(func(n): return n is ProudMom)[0]
+	var f := d.fighter
+	f.attack_damage += 2
+	_main.deck.add_card("martellone")
+	var hand := Array(_main.deck.hand)
+	var damage := f.attack_damage
+	f.teleport_to(m.global_position + Vector2(-60, -14))
+	await _frames(1)
+	for i in 3:
+		await _press("fighter_interact")
+	_check(m.bubble.text == ProudMom.LINES[2] and not _main.has_node("ActBreak"), "her 3rd line: no break yet")
+	await _press("fighter_interact")
+	var b = _main.get_node_or_null("ActBreak")
+	_check(b != null and b.phase == ActBreak.Phase.FADE, "interact after the 3rd line -> the act break starts")
+	if b == null:
+		return
+	_check(b.layer > _main.get_node("Cards").layer, "drawn over the game and the cards")
+	var dark0: float = b.darkness()
+	var at := f.global_position
+	Input.action_press("fighter_right")
+	await _frames(30)
+	Input.action_release("fighter_right")
+	_check(f.global_position == at, "inputs blocked: the fighter does not move")
+	_check(b.darkness() > dark0 and b.darkness() < 1.0 and b.shown_text() == "", "fading to black, no text yet")
+	_main.start_act_break()
+	_check(_main.get_children().filter(func(n): return n is ActBreak).size() == 1, "only one break at a time")
+	var n := await _frames_until(func(): return b.phase == ActBreak.Phase.TYPE)
+	_check(n <= 40 and b.darkness() == 1.0, "black after 1 s")
+	await _frames(30)
+	var part: String = b.shown_text()
+	_check(part.length() > 3 and part.length() < ActBreak.TEXT.length() and ActBreak.TEXT.begins_with(part), "the text types in letter by letter ('%s')" % part)
+	_check(sfx.loop_name == "", "no kids yet while it types")
+	n = await _frames_until(func(): return b.phase == ActBreak.Phase.HOLD)
+	_check(n <= 120 and b.shown_text() == "Lascia che ti racconti...", "full text: 'Lascia che ti racconti...'")
+	await _frames(int(ActBreak.PLACEHOLDER_HOLD_TIME * 60) - 10)
+	_check(b.phase == ActBreak.Phase.HOLD and sfx.loop_name == "playground" and sfx._loop_player.playing, "it holds 2.5 s; kids playing far away fades in")
+	_check(sfx.is_muted() and is_equal_approx(sfx.volume(), 0.3) and sfx._loop_player.bus == "Master" and AudioServer.bus_count == 1,
+		"the playground sound is muted like every sound (Master bus, still muted at 30%)")
+	n = await _frames_until(func(): return b.phase == ActBreak.Phase.TITLE)
+	_check(n <= 80 and b.title_showing() and b.shown_text() == "" and ActBreak.TITLE == "ATTO II" and ActBreak.SUBTITLE == "L'Asilo",
+		"text fades, then 'ATTO II' + 'L'Asilo'")
+	_check(game.act == 1 and is_instance_valid(d), "still Act I under the title")
+	n = await _frames_until(func(): return current_scene != null and current_scene.scene_file_path == "res://scenes/level_2.tscn", 200)
+	_check(n >= 100 and n <= 140, "level 2 loads after the title's 2 s (%d frames)" % n)
+	_main = current_scene
+	if _main == null or _main.scene_file_path != "res://scenes/level_2.tscn":
+		return
+	await _frames(3)
+	var d2: Dictionary = _main.debug_state()
+	var dungeon2 = _main.get_node("Dungeon")
+	_check(game.act == 2 and dungeon2.act == 2 and _main.progress().act == 2, "act 2")
+	_check(dungeon2.floors == Level2Data.FLOORS and dungeon2.floor_index == 0 and _main.get_node("HUD/Floor").text == "L'Asilo", "the kindergarten's placeholder floor")
+	_check(dungeon2.room_at(_main.fighter.global_position) == "ingresso" and d2.mobs == 0, "she stands in the Ingresso; no mobs")
+	_check(Array(_main.deck.hand) == hand and _main.fighter.attack_damage == damage, "her cards and stats came along")
+	_check(not _main.has_node("ActBreak"), "the break is over")
+	at = _main.fighter.global_position
+	Input.action_press("fighter_right")
+	await _frames(20)
+	Input.action_release("fighter_right")
+	_check(_main.fighter.global_position.x > at.x + 20.0, "she can walk again")
+	await _frames(80)
+	_check(sfx.loop_name == "" and not sfx._loop_player.playing, "the playground sound fades out in the placeholder room")
+	_check(net.scene_for_act(2) == "res://scenes/level_2.tscn" and net.scene_for_act(1) == "res://scenes/level_1.tscn", "an online rejoin picks the scene by act")
+	await _load_level()
+	_check(game.act == 1, "loading level 1 again is act 1")
 
 func _test_front_door() -> void:
 	print("front door: shut while the Book Golem lives, opens after; outside the university")

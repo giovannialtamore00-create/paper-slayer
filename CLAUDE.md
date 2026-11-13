@@ -303,4 +303,12 @@
   (windows, sign), iron gate on the east wall, street beyond; no mobs, no loot; the door leads back in. Proud Mom moved
   there (by the gate, tile 33,16), gone from the Statue Gallery with her window; same 3 lines (the interact after the
   3rd still just closes: the act break is A2). `--floor=3 --showcase-mom` for a screenshot. 871 tests pass.
-  Waiting for the author's playtest. Next: A2 act break + Act II shell (needs the author's go to start).
+  A2 done (2026-11-13): act break (`scripts/story/act_break.gd`): interact after Mom's 3rd line (`ProudMom.story_told`)
+  -> fighter, dungeon and cards stop -> fade to black 1 s -> "Lascia che ti racconti..." typed -> holds 2.5 s while
+  `Sfx` loop "playground" fades in (`Sfx.start_loop()` / `stop_loop()`, made in code, Master bus, muted like the rest)
+  -> "ATTO II" + "L'Asilo" 2 s -> `scenes/level_2.tscn`. Level 2 = same scene as level 1 with `Dungeon.act = 2`
+  (floors from `scripts/level/level2_data.gd`: one placeholder Ingresso, no mobs). `Game.act` (shared API gained it),
+  saved in `main.progress()`; deck, mana, stats and gear come along (`main.go_to_act()`); an online rejoin loads the
+  act's scene (`Net.scene_for_act()`). Debug: `--act2`, `--act-break`, `--shot-frames=N`. Default font (no handwriting
+  font yet). Not tested online with two real games. 898 tests pass.
+  Next: A3 forget your cards (PAUSE: design decision; needs the author's go).

@@ -14,7 +14,9 @@ const PLACEHOLDER_STAIRS_COOLDOWN := 0.5   # seconds after arriving before stair
 const PLACEHOLDER_RESPAWN_DELAY := 1.2     # s lying on the floor before coming back
 const PLACEHOLDER_MOBS_RETURN_DELAY := 2.0 # s after a loot pile bursts before the room's dead mobs come back
 @export var fighter_path: NodePath = ^"../Fighter"
+@export var act := 1                        # 1 = the university (LevelData), 2 = the kindergarten (Level2Data)
 
+var floors: Array = LevelData.FLOORS        # this act's floors
 var fighter: Fighter
 var camera: Camera2D
 var floor_index := -1
@@ -26,23 +28,25 @@ var _stairs_cooldown := 0.0
 var _respawn_left := 0.0
 
 func _ready() -> void:
+	if act == 2:
+		floors = Level2Data.FLOORS
 	fighter = get_node(fighter_path)
 	fighter.died.connect(func(): _respawn_left = PLACEHOLDER_RESPAWN_DELAY)
 	camera = fighter.get_node_or_null("Camera")
 	var start_floor := 0
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--floor="):
-			start_floor = clampi(int(arg.trim_prefix("--floor=")), 0, LevelData.FLOORS.size() - 1)
+			start_floor = clampi(int(arg.trim_prefix("--floor=")), 0, floors.size() - 1)
 		elif arg.begins_with("--zoom=") and camera:
 			camera.zoom = Vector2.ONE * float(arg.trim_prefix("--zoom="))
 	if camera and camera.zoom == Vector2.ONE:
 		camera.zoom = Vector2.ONE * PLACEHOLDER_CAMERA_ZOOM
-	go_to_floor(start_floor, LevelData.FLOORS[0].start if start_floor == 0 else _arrival_on(start_floor))
+	go_to_floor(start_floor, floors[0].start if start_floor == 0 else _arrival_on(start_floor))
 
 ## First tile a fighter arrives on when coming to this floor by its first stairs (debug start).
 func _arrival_on(index: int) -> Vector2i:
-	var stair: Dictionary = LevelData.FLOORS[index].stairs[0]
-	var back: Dictionary = LevelData.FLOORS[stair.to]
+	var stair: Dictionary = floors[index].stairs[0]
+	var back: Dictionary = floors[stair.to]
 	for s in back.stairs:
 		if s.to == index:
 			return s.arrive
@@ -50,7 +54,7 @@ func _arrival_on(index: int) -> Vector2i:
 
 ## Where the fighter comes back on this floor (after a death or an online rejoin).
 func arrival_tile(index: int) -> Vector2i:
-	return LevelData.FLOORS[0].start if index == 0 else _arrival_on(index)
+	return floors[0].start if index == 0 else _arrival_on(index)
 
 func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 	if view:
@@ -59,7 +63,7 @@ func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 	floor_index = index
 	view = FloorView.new()
 	view.name = "Floor%d" % index
-	view.build(LevelData.FLOORS[index], cleared, looted)
+	view.build(floors[index], cleared, looted)
 	view.stairs_entered.connect(_on_stairs)
 	add_child(view)
 	_mobs_return.clear()
@@ -73,7 +77,7 @@ func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 	for room_id in view.piles:
 		view.piles[room_id].fighter = fighter
 		view.piles[room_id].smashed.connect(_on_pile_smashed.bind(room_id))
-	for r in LevelData.FLOORS[index].rooms:
+	for r in floors[index].rooms:
 		if r.has("unlock_when_cleared") and not r.unlock_when_cleared.all(is_floor_cleared):
 			view.lock_room(r.id)
 	fighter.teleport_to(FloorView.tile_center(arrive_tile))
@@ -91,8 +95,8 @@ func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 		camera.reset_smoothing()
 	var label := get_node_or_null("../HUD/Floor") as Label
 	if label:
-		label.text = LevelData.FLOORS[index].name
-	floor_changed.emit(index, LevelData.FLOORS[index].name)
+		label.text = floors[index].name
+	floor_changed.emit(index, floors[index].name)
 
 func _physics_process(delta: float) -> void:
 	_stairs_cooldown = maxf(_stairs_cooldown - delta, 0.0)
@@ -142,7 +146,7 @@ func _on_pile_smashed(rewards: int, room_id: String) -> void:
 
 ## True when every mob room of that floor has been cleared.
 func is_floor_cleared(index: int) -> bool:
-	for r in LevelData.FLOORS[index].rooms:
+	for r in floors[index].rooms:
 		if r.has("mobs") and not cleared.has(r.id):
 			return false
 	return true

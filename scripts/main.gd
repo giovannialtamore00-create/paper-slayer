@@ -31,11 +31,20 @@ func _ready() -> void:
 	_on_settings_changed()
 	Settings.changed.connect(_on_settings_changed)
 	var dungeon := get_node_or_null("Dungeon") as Dungeon
+	Game.act = dungeon.act if dungeon else 1
 	if dungeon:
 		dungeon.loot_smashed.connect(func(_room, rewards): hand_ui.show_loot(rewards))
+		dungeon.floor_changed.connect(func(_i, _n): _hook_story())
+		_hook_story()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):
 			_shot_path = arg.trim_prefix("--shot=")
+		elif arg.begins_with("--shot-frames="):      # screenshot: how many frames to wait first
+			_shot_frames = int(arg.trim_prefix("--shot-frames="))
+		elif arg == "--act-break":                   # debug: plays the Act I -> Act II break at once
+			start_act_break.call_deferred()
+		elif arg == "--act2" and Game.act == 1:      # debug: straight into Act II
+			go_to_act.call_deferred(2)
 		elif arg == "--showcase":
 			_show_new_cards()
 		elif arg == "--showcase-law":
@@ -178,12 +187,38 @@ func execute_command(cmd: Dictionary) -> void:
 ## so the Book Golem wakes at once.
 func go_to_boss() -> void:
 	var d := get_node_or_null("Dungeon") as Dungeon
-	if d == null:
+	if d == null or d.act != 1:
 		return
 	for fi in [1, 2]:
 		for r in LevelData.FLOORS[fi].rooms:
 			d.cleared[r.id] = true
 	d.go_to_floor(0, Vector2i(28, 16))
+
+## Story NPCs on the floor just built: the Proud Mom's last interact starts the act break.
+func _hook_story() -> void:
+	var d := get_node_or_null("Dungeon") as Dungeon
+	for npc in d.view.npcs:
+		if npc.has_signal("story_told") and not npc.story_told.is_connected(start_act_break):
+			npc.story_told.connect(start_act_break)
+
+## Act I -> Act II: black screen, typed text, act title (ActBreak), then level 2. Everything else stops meanwhile.
+func start_act_break() -> void:
+	if has_node("ActBreak"):
+		return
+	var b := ActBreak.new()
+	b.name = "ActBreak"
+	b.finished.connect(go_to_act.bind(2))
+	add_child(b)
+
+## Loads that act's level. The deck, mana and the fighter's stats and gear come along (the same way an online
+## rejoin restarts a game: progress()); the new act starts on its first floor with nothing cleared.
+func go_to_act(act: int) -> void:
+	var p := progress()
+	p.act = act
+	p.floor = 0
+	p.cleared = []
+	Net.resume_progress = p
+	get_tree().change_scene_to_file(Net.scene_for_act(act))
 
 ## Fire hit: the whole hand starts burning. Ice hit: one more card freezes.
 func _on_element_hit(element: String) -> void:
@@ -292,7 +327,7 @@ func progress() -> Dictionary:
 	var gear := f.equipment.duplicate()
 	var boots: bool = gear.get("boots") == "fast_boots"      # Fast Boost is timed: it ends too
 	gear.erase("boots")
-	return {"floor": _floor(), "cleared": d.cleared.keys() if d else [],
+	return {"act": Game.act, "floor": _floor(), "cleared": d.cleared.keys() if d else [],
 		"hp": f.max_health if f.dead else f.health, "max_hp": f.max_health,
 		"speed": f.move_speed - (CardLibrary.PLACEHOLDER_BOOTS_SPEED if boots else 0.0),
 		"damage": f.attack_damage - f.rage_bonus, "armor": f.damage_reduction, "equipment": gear,

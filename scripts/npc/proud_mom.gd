@@ -3,7 +3,10 @@ class_name ProudMom
 ## NPC (outside the university, by the gate): a mother seen from behind, looking at the street.
 ## Plays the sketch's idle loop (sketch 19, tools/bake_mobs.sh npc -> assets/mobs/proud_mom/). Solid (a wall to the
 ## fighter), never hit: not in group "enemies". Fighter close + interact (E / pad Select) -> LINES[0];
-## interact again -> next line; after the last -> quiet. Each line stays up PLACEHOLDER_TALK_TIME if nobody presses.
+## interact again -> next line; interact after the last -> `story_told` (the act break starts). Each line stays up
+## PLACEHOLDER_TALK_TIME if nobody presses; left alone, the dialogue starts over.
+
+signal story_told
 
 const PLACEHOLDER_ART_SCALE := 0.66
 const PLACEHOLDER_TALK_RANGE := 96.0       # px from the fighter
@@ -72,5 +75,6 @@ func talk() -> void:
 		line_index = -1
 		bubble.time_left = 0.0
 		bubble.queue_redraw()
+		story_told.emit()                    # main.gd starts the act break
 		return
 	bubble.say(LINES[line_index], PLACEHOLDER_TALK_TIME)

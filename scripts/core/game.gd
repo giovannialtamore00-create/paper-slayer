@@ -11,6 +11,7 @@ const PLACEHOLDER_MANA_REGEN_SECONDS := 1.0   # +1 mana every this many seconds 
 
 var mana: int = MAX_MANA
 var confidence := 0
+var act := 1                  # 1 = university, 2 = kindergarten; set by the level scene when it loads (main.gd)
 var _regen_timer := 0.0
 
 func _ready() -> void:

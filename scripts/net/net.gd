@@ -19,6 +19,7 @@ const ROLE_FIGHTER := "fighter"
 const ROLE_CARDS := "cards"
 const MENU_SCENE := "res://scenes/menu.tscn"
 const GAME_SCENE := "res://scenes/level_1.tscn"
+const ACT2_SCENE := "res://scenes/level_2.tscn"
 const PLACEHOLDER_INPUT_DELAY := 4      # ticks (1 tick = 1/60 s): input lag that hides the connection's delay
 const HASH_EVERY := 30                  # ticks between state checks
 const WAIT_SHOW := 0.35                 # s stuck before "Waiting for partner…" shows
@@ -161,7 +162,11 @@ func leave() -> void:
 func _begin_game() -> void:
 	_started = true
 	mode = Mode.ONLINE
-	get_tree().change_scene_to_file(GAME_SCENE)
+	var act: int = resume_progress.get("act", 1) if resume_progress is Dictionary else 1   # rejoin: back in the same act
+	get_tree().change_scene_to_file(scene_for_act(act))
+
+func scene_for_act(act: int) -> String:
+	return ACT2_SCENE if act == 2 else GAME_SCENE
 
 # ---------- game side ----------
 

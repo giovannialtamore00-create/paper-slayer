@@ -16,6 +16,13 @@ const INK := Color(0.13, 0.23, 0.55)
 var sounds: Dictionary = {}          # name -> AudioStreamWAV
 var played: Array[String] = []       # recent plays, for tests
 var board_name := ""                 # last sound played by the sound board (key 0)
+const PLACEHOLDER_LOOP_VOLUME := 0.35  # background loops are quiet next to the effects
+var loops: Dictionary = {}           # name -> looping AudioStreamWAV (background sound: "playground")
+var loop_name := ""                  # background sound playing now ("" = none)
+var _loop_player: AudioStreamPlayer
+var _loop_gain := 0.0                # 0..1 fade
+var _loop_target := 0.0
+var _loop_fade := 1.0                # s for a full fade
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
 var _board_index := -1
@@ -32,6 +39,9 @@ func _ready() -> void:
 		p.bus = "Master"
 		add_child(p)
 		_pool.append(p)
+	_loop_player = AudioStreamPlayer.new()
+	_loop_player.bus = "Master"
+	add_child(_loop_player)
 	_build_dial()
 	var settings := get_node_or_null("/root/Settings")   # loads before Sfx
 	if settings:
@@ -150,6 +160,25 @@ func play(sound: String, pitch := 1.0) -> void:
 	if played.size() > MAX_LOG:
 		played.remove_at(0)
 
+## Starts a looping background sound (from `loops`), fading in over `fade` s. One at a time.
+func start_loop(sound: String, fade := 1.0) -> void:
+	if not loops.has(sound):
+		push_warning("Sfx: no loop named " + sound)
+		return
+	if loop_name != sound:
+		_loop_player.stream = loops[sound]
+		_loop_gain = 0.0
+		_loop_player.volume_db = linear_to_db(0.0001)
+		_loop_player.play()
+	loop_name = sound
+	_loop_target = 1.0
+	_loop_fade = maxf(fade, 0.01)
+
+## Fades the background sound out over `fade` s, then stops it.
+func stop_loop(fade := 1.0) -> void:
+	_loop_target = 0.0
+	_loop_fade = maxf(fade, 0.01)
+
 func volume() -> float:
 	return db_to_linear(AudioServer.get_bus_volume_db(_master()))
 
@@ -229,6 +258,12 @@ func _poke_dial() -> void:
 		_dial.queue_redraw()
 
 func _process(delta: float) -> void:
+	if loop_name != "":
+		_loop_gain = move_toward(_loop_gain, _loop_target, delta / _loop_fade)
+		_loop_player.volume_db = linear_to_db(maxf(_loop_gain * PLACEHOLDER_LOOP_VOLUME, 0.0001))
+		if _loop_gain <= 0.0 and _loop_target <= 0.0:
+			_loop_player.stop()
+			loop_name = ""
 	if _dial_timer > 0.0:
 		_dial_timer -= delta
 		if _dial_timer <= 0.0:
@@ -274,6 +309,41 @@ func _build_sounds() -> void:
 	sounds["ding"] = _wav(_ding())
 	sounds["chime"] = _wav(_chime())
 	sounds["buzz"] = _wav(_buzz())
+	var playground := _wav(_playground())
+	playground.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	playground.loop_begin = 0
+	playground.loop_end = playground.data.size() / 2
+	loops["playground"] = playground
+
+## Kids playing far away (loop): a low murmur, a few short wobbling "giggle" blips, one slow swing creak.
+func _playground() -> PackedFloat32Array:
+	var seconds := 4.0
+	var b := _buf(seconds)
+	var n := b.size()
+	var lp := 0.0
+	var k := _lp_coef(450.0)
+	for i in n:                                    # murmur: filtered noise that swells twice per loop
+		lp += (_noise() - lp) * k
+		b[i] = lp * (0.9 + 0.5 * sin(TAU * 2.0 * i / n))
+	for g in 5:                                    # giggles: 2-3 quick high notes each
+		var start := _rng.randf_range(0.1, seconds - 0.8)
+		var freq := _rng.randf_range(900.0, 1500.0)
+		for note in _rng.randi_range(2, 3):
+			var note_len := int(0.09 * RATE)
+			var at := int((start + note * 0.13) * RATE)
+			var phase := 0.0
+			for i in note_len:
+				var x := float(i) / note_len
+				phase += TAU * freq * (1.0 - 0.1 * note) * (1.0 + 0.12 * sin(TAU * 18.0 * i / RATE)) / RATE
+				b[at + i] += sin(phase) * sin(PI * x) * 0.1
+	var creak_at := int(1.6 * RATE)                # swing creak: a slow rising-falling squeak
+	var creak_len := int(0.6 * RATE)
+	var cp := 0.0
+	for i in creak_len:
+		var x := float(i) / creak_len
+		cp += TAU * (300.0 + 90.0 * sin(PI * x)) / RATE
+		b[creak_at + i] += (sin(cp) + 0.4 * sin(cp * 3.0)) * sin(PI * x) * 0.05
+	return b
 
 func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:
 	var peak := 0.0001

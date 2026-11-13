@@ -20,6 +20,8 @@ var _t := 0.0
 var _font: Font = ThemeDB.fallback_font
 
 func _ready() -> void:
+	if "--act2" in OS.get_cmdline_user_args():        # debug: straight into Act II
+		get_tree().change_scene_to_file.call_deferred(Net.ACT2_SCENE)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = PaperUI.theme()
 	_main_box = VBoxContainer.new()

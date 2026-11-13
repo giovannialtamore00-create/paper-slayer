@@ -1,9 +1,12 @@
 class_name LevelData
 ## Level 1: University. Floor layouts in tiles (1 tile = TILE px). Read by Dungeon.
-## Floor 0 = ground (hall + auditorium for the boss), 1 = Law, 2 = History.
-## A floor = rooms + corridors (walkable rects), obstacles inside rooms (solid), stairs (walk on = change floor).
+## Floor 0 = ground (hall + auditorium for the boss), 1 = Law, 2 = History, 3 = outside the university.
+## A floor = rooms + corridors (walkable rects), obstacles inside rooms (solid), stairs (walk on = change floor;
+## dir "up" / "down" = stairs, "out" / "in" = the front door's threshold, not drawn).
 ## Room "cuts" are rects removed from the room rect, to give it its shape (L, cross, U, octagon...).
-## Obstacle kinds (drawn by FloorView): desk, bench, shelf, cabinet, column, pit, table, pedestal, tomb.
+## Obstacle kinds (drawn by FloorView): desk, bench, shelf, cabinet, column, pit, table, pedestal, tomb, lamp.
+## Floor "doors": FrontDoor [{"rect", "needs": room id that must be cleared (none = open), "swing": -1 up / 1 down}].
+## Floor "steps" (rects), "gates" (wall segments like windows), "street" (rect), "sign" ([text, tile]): drawing only.
 ## Room "mobs": [mob id, tile]. Walking into a room with mobs locks its doorways until they are all beaten.
 ## Room "unlock_when_cleared": [floor indexes]: doorways stay locked until every mob room on them is cleared.
 ## Floor "windows": wall segments in tile lines (Rect2i with width 0 = on a vertical wall, height 0 = horizontal), drawing only.
@@ -28,8 +31,10 @@ const FLOORS := [
 				"mobs": [["book_golem", Vector2i(28, 12)]],                            # the boss
 				"unlock_when_cleared": [1, 2]},                                       # opens once every Law and History room is cleared
 		],
-		"corridors": [Rect2i(10, 24, 36, 6), Rect2i(26, 23, 4, 1), Rect2i(46, 25, 3, 4)],
-		"stairs": [{"rect": Rect2i(46, 25, 3, 4), "dir": "up", "to": 1, "arrive": Vector2i(6, 18)}],
+		"corridors": [Rect2i(10, 24, 36, 6), Rect2i(26, 23, 4, 1), Rect2i(46, 25, 3, 4), Rect2i(26, 30, 4, 2)],
+		"stairs": [{"rect": Rect2i(46, 25, 3, 4), "dir": "up", "to": 1, "arrive": Vector2i(6, 18)},
+			{"rect": Rect2i(26, 31, 4, 1), "dir": "out", "to": 3, "arrive": Vector2i(20, 3)}],   # past the front door
+		"doors": [{"rect": Rect2i(26, 30, 4, 1), "needs": "auditorium", "swing": -1.0}],    # front door, hall's bottom wall
 		"dummies": [Vector2i(18, 25), Vector2i(20, 25), Vector2i(22, 25)],   # training dummies (not solid)
 	},
 	{
@@ -136,8 +141,27 @@ const FLOORS := [
 		"corridors": [Rect2i(4, 16, 50, 4), Rect2i(8, 15, 4, 1), Rect2i(39, 15, 4, 1),
 			Rect2i(20, 20, 4, 1), Rect2i(31, 20, 4, 1)],
 		"stairs": [{"rect": Rect2i(52, 16, 2, 4), "dir": "down", "to": 1, "arrive": Vector2i(50, 18)}],
-		"npcs": [["bidello", Vector2i(28, 18), 6, 48],   # sweeps the corridor back and forth (tiles x 6..48)
-			["proud_mom", Vector2i(50, 33)]],              # Statue Gallery, bottom-right corner, facing the window
-		"windows": [Rect2i(52, 30, 0, 3)],                 # east wall of the Statue Gallery, tiles y 30..32
+		"npcs": [["bidello", Vector2i(28, 18), 6, 48]],   # sweeps the corridor back and forth (tiles x 6..48)
+	},
+	{
+		"name": "Fuori dall'Università",                   # outside, reached through the front door once the golem is dead
+		"size": Vector2i(40, 20),
+		"rooms": [
+			{"id": "outside", "name": "Fuori dall'Università", "rect": Rect2i(5, 7, 30, 11),
+				"cuts": [],
+				"obstacles": [
+					["lamp", Rect2i(13, 8, 1, 1)], ["lamp", Rect2i(26, 8, 1, 1)],
+					["bench", Rect2i(8, 13, 4, 1)],
+				]},
+		],
+		"corridors": [Rect2i(18, 0, 4, 2), Rect2i(15, 2, 10, 5)],       # door, then landing (y 2..3) and steps (y 4..6)
+		"stairs": [{"rect": Rect2i(18, 0, 4, 1), "dir": "in", "to": 0, "arrive": Vector2i(28, 28)}],
+		"doors": [{"rect": Rect2i(18, 1, 4, 1), "swing": 1.0}],         # the same front door from outside, open
+		"steps": [Rect2i(15, 4, 10, 3)],
+		"windows": [Rect2i(6, 7, 3, 0), Rect2i(10, 7, 3, 0), Rect2i(27, 7, 3, 0), Rect2i(31, 7, 3, 0)],   # university front
+		"gates": [Rect2i(35, 13, 0, 3)],                                # east wall, tiles y 13..15
+		"street": Rect2i(37, -14, 3, 48),                               # the road past the gate
+		"sign": ["UNIVERSITÀ", Vector2i(20, -1)],
+		"npcs": [["proud_mom", Vector2i(33, 16)]],                      # by the gate, seen from behind, facing the street
 	},
 ]

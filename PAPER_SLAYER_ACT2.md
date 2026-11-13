@@ -218,9 +218,9 @@ Baule Mio-Mio's "Capriccio" attack and the Capriccio card share a name: the mob'
 
 ## 8. Milestones (one per session; each ends with headless tests + screenshot; commit `A<n>: <title>`)
 - **A0 Bring the branch up to date.** Built (2026-11-13): `act-2` holds main + `balance` (B1-B4, starter deck).
-- **A1 Front door + outside + Proud Mom moved.** Done when: tests show the door refuses with the bubble while the
-  golem lives and opens after (debug kill), the outside floor loads, Mom says her 3 lines there and is gone from the
-  Statue Gallery; screenshot of the outside.
+- **A1 Front door + outside + Proud Mom moved.** Built (2026-11-13). Claude's defaults (author may change): the gate
+  is on the yard's east wall with Mom beside it (same pose as by her old window), the street runs past it; you can walk
+  back into the university; the door's bubble is Italian only for now.
 - **A2 Act break + Act II shell.** Black screen, typed text, "playground" sound (muted by default, checked at volume 0),
   "ATTO II" title, `level_2.tscn` placeholder room, `Game.act`, `--act2` / `--act-break`. Done when: a test runs Mom's
   3rd line -> break -> level 2 loaded with act 2 (stepped frames, no real-time waits); screenshot of each card.

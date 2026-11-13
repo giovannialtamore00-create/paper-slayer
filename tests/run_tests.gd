@@ -69,6 +69,7 @@ func _run() -> void:
 	await _test_boss_core()
 	await _test_boss_spells()
 	await _test_boss_room()
+	await _test_front_door()
 	await _test_boss_clones()
 	await _test_loot_piles()
 	await _test_loot_rewards()
@@ -391,20 +392,25 @@ func _test_proud_mom() -> void:
 	var d := await _load_level()
 	d.go_to_floor(2, LevelData.FLOORS[1].stairs[1].arrive)
 	await _frames(2)
+	_check(not d.view.npcs.any(func(n): return n is ProudMom), "Proud Mom is gone from the History floor")
+	_check(not LevelData.FLOORS[2].has("windows"), "her window is gone from the Statue Gallery")
+	d.go_to_floor(3, d.arrival_tile(3))
+	await _frames(2)
 	var ms: Array = d.view.npcs.filter(func(n): return n is ProudMom)
-	_check(ms.size() == 1, "Proud Mom on the History floor (top floor)")
+	_check(ms.size() == 1, "Proud Mom is outside the university")
 	var m = ms[0]
 	var tile := FloorView.tile_at(m.global_position)
-	_check(d.view.room_at(m.global_position) == "hist_gallery" and tile == Vector2i(50, 33), "in the Statue Gallery, bottom-right corner")
-	var win: Rect2i = LevelData.FLOORS[2].windows[0]
-	_check(win.position.x == 52 and win.size.x == 0 and win.position.y <= 32 and win.end.y >= 31, "a window on the gallery's east wall, up-right of her")
-	_check(not d.view.floor_tiles.has(Vector2i(52, 31)) and d.view.floor_tiles.has(Vector2i(51, 31)), "the window sits on the wall line")
+	_check(d.view.room_at(m.global_position) == "outside" and tile == Vector2i(33, 16), "in the yard, by the east wall")
+	var gate: Rect2i = LevelData.FLOORS[3].gates[0]
+	_check(gate.position.x == 35 and gate.size.x == 0 and gate.position.y <= 15 and gate.end.y >= 14, "a gate on the yard's east wall, up-right of her")
+	_check(not d.view.floor_tiles.has(Vector2i(35, 14)) and d.view.floor_tiles.has(Vector2i(34, 14)), "the gate sits on the wall line")
+	_check(LevelData.FLOORS[3].street.position.x > gate.position.x, "the street runs past the gate")
 	_check(not m.is_in_group("enemies"), "not an enemy")
 	_check(m is PhysicsBody2D and m.collision_layer & 1, "solid")
 	var f0: Texture2D = m.sprite.texture
 	await _frames(10)
 	_check(m.sprite.texture != f0, "idle loop animates")
-	d.fighter.teleport_to(FloorView.tile_center(Vector2i(40, 26)))
+	d.fighter.teleport_to(FloorView.tile_center(Vector2i(10, 10)))
 	await _frames(1)
 	await _press("fighter_interact")
 	_check(not m.bubble.is_showing(), "no bubble when the fighter is far")
@@ -744,13 +750,17 @@ func _room_target(v: FloorView, room: Dictionary) -> Vector2i:
 func _test_level_layout() -> void:
 	print("level 1 layout")
 	var floors := LevelData.FLOORS
-	_check(floors.size() == 3, "3 floors")
-	_check(floors.map(func(f): return f.rooms.size()) == [1, 4, 4], "rooms per floor: 1, 4, 4")
+	_check(floors.size() == 4, "4 floors (ground, Law, History, outside)")
+	_check(floors.map(func(f): return f.rooms.size()) == [1, 4, 4, 1], "rooms per floor: 1, 4, 4, 1")
 	_check(floors[0].rooms[0].id == "auditorium", "ground floor room is the auditorium")
 	var patterns := {}
 	for i in floors.size():
 		var v := _floor_view(i)
-		var entry: Vector2i = floors[0].start if i == 0 else floors[i - 1].stairs.filter(func(s): return s.to == i)[0].arrive
+		var entry: Vector2i = floors[0].start
+		for fl in floors:
+			for s in fl.stairs:
+				if i > 0 and s.to == i:
+					entry = s.arrive
 		var reach := _reachable(v, entry)
 		_check(reach.size() == v.walkable.size(), "%s: every free tile reachable (%d/%d)" % [floors[i].name, reach.size(), v.walkable.size()])
 		for r in floors[i].rooms:
@@ -767,7 +777,7 @@ func _test_level_layout() -> void:
 			target.free()
 			_check(reach.has(s.rect.position), "%s stairs %s reachable" % [floors[i].name, s.dir])
 		v.free()
-	_check(patterns.size() == 9, "all 9 rooms have a different layout")
+	_check(patterns.size() == 10, "all 10 rooms have a different layout")
 
 ## Walks the fighter along a tile path (A*), steering with the real movement input.
 ## Stops early if the floor changes (stairs). Returns the rooms it passed through.
@@ -824,7 +834,7 @@ func _test_level_walkthrough() -> void:
 	_check(d.floor_index == 0 and FloorView.tile_at(d.fighter.global_position) == LevelData.FLOORS[0].start, "starts in the ground floor hall")
 	_clear_all_rooms(d)   # layout walk only: no locks, no mobs (fights are tested apart)
 	_check(d.camera != null and d.camera.is_current(), "camera follows the fighter")
-	var route := [[0, "up"], [1, "up"], [2, "down"], [1, "down"]]
+	var route := [[0, "up"], [1, "up"], [2, "down"], [1, "down"], [0, "out"], [3, "in"]]   # last two: through the open front door and back
 	for step in route:
 		var fi: int = step[0]
 		_check(d.floor_index == fi, "on %s" % LevelData.FLOORS[fi].name)
@@ -2336,6 +2346,74 @@ func _test_boss_room() -> void:
 	golem[0].take_fire_damage(99)
 	await _frames(int(BookGolem.DEATH_TIME * 60) + 4)
 	_check(not d.view.is_locked("auditorium") and d.cleared.has("auditorium"), "beating him opens the auditorium")
+
+# ---------- A1: front door, outside the university ----------
+
+func _test_front_door() -> void:
+	print("front door: shut while the Book Golem lives, opens after; outside the university")
+	var shut := _floor_view(0)
+	_check(shut.doors.size() == 1 and not shut.doors[0].is_open, "a fresh ground floor has its front door shut")
+	shut.free()
+	var d := await _load_level()
+	var f := d.fighter
+	f.damage_reduction = 99
+	for fi in [1, 2]:
+		for r in LevelData.FLOORS[fi].rooms:
+			d.cleared[r.id] = true
+	d.go_to_floor(0, LevelData.FLOORS[0].start)
+	await _frames(2)
+	var door = d.view.doors[0]
+	var out: Dictionary = LevelData.FLOORS[0].stairs.filter(func(s): return s.dir == "out")[0]
+	_check(door.rect == Rect2i(26, 30, 4, 1) and not d.view.floor_tiles.has(Vector2i(25, 30)) and d.view.floor_tiles.has(Vector2i(28, 29)), "double door in the middle of the hall's bottom wall")
+	_check(not door.is_open and not door.bubble.is_showing(), "shut and quiet with the golem alive (Law and History cleared)")
+	var door_top := FloorView.px(door.rect).position.y
+	# walking into it: bubble, pushed back, still inside
+	f.teleport_to(FloorView.tile_center(Vector2i(28, 28)))
+	await _frames(1)
+	Input.action_press("fighter_down")
+	var deepest := 0.0
+	for i in 40:
+		await physics_frame
+		deepest = maxf(deepest, f.global_position.y)
+	Input.action_release("fighter_down")
+	_check(door.bubble.is_showing() and door.bubble.text == "Non sei pronta per uscire.", "walking into it -> 'Non sei pronta per uscire.'")
+	_check(deepest <= door_top - Fighter.RADIUS + 1.0 and d.floor_index == 0, "the door stays shut: she never gets through")
+	await _frames(20)
+	_check(f.global_position.y < door_top - Fighter.RADIUS - FrontDoor.PLACEHOLDER_TOUCH_MARGIN, "she is pushed back from the door (%.0f px)" % (door_top - f.global_position.y))
+	await _frames(int(FrontDoor.PLACEHOLDER_BUBBLE_TIME * 60) + 5)
+	_check(not door.bubble.is_showing(), "the bubble closes after 2 s")
+	# interact next to it: bubble, no push
+	f.teleport_to(FloorView.tile_center(Vector2i(28, 28)))
+	await _frames(1)
+	var before := f.global_position
+	await _press("fighter_interact")
+	_check(door.bubble.is_showing() and f.global_position.distance_to(before) < 1.0, "interact next to it -> the same bubble, no push")
+	# debug kill of the golem
+	var opened := [0]
+	door.opened.connect(func(): opened[0] += 1)
+	var aud: Dictionary = LevelData.FLOORS[0].rooms[0]
+	await _walk(d, _room_target(d.view, aud), {})
+	var golem: Mob = d.view.living_mobs("auditorium")[0]
+	golem.take_fire_damage(99)
+	await _frames(int(BookGolem.DEATH_TIME * 60) + 4)
+	_check(d.cleared.has("auditorium") and door.is_open and opened[0] == 1, "the golem dies -> the door opens")
+	_check(not door.bubble.is_showing(), "the open door says nothing")
+	var ok := await _walk(d, out.rect.get_center(), {})
+	_check(ok and d.floor_index == 3 and LevelData.FLOORS[3].name == "Fuori dall'Università", "walking through it leads outside the university")
+	_check(FloorView.tile_at(f.global_position) == out.arrive and out.arrive == Vector2i(20, 3), "arrives at the top of the steps")
+	var steps: Rect2i = LevelData.FLOORS[3].steps[0]
+	_check(steps.position.y > out.arrive.y and d.view.floor_tiles.has(steps.position), "the steps lead down from there")
+	var kinds: Array = LevelData.FLOORS[3].rooms[0].obstacles.map(func(o): return o[0])
+	_check(kinds.count("lamp") == 2 and kinds.count("bench") == 1 and LevelData.FLOORS[3].gates.size() == 1, "two lamp posts, a bench, a gate")
+	_check(d.view.mobs_by_room.is_empty() and d.view.piles.is_empty(), "no mobs, no loot outside")
+	_check(d.view.doors.size() == 1 and d.view.doors[0].is_open, "the door behind her stays open")
+	var yard: Dictionary = LevelData.FLOORS[3].rooms[0]
+	ok = await _walk(d, _room_target(d.view, yard), {})
+	_check(ok and d.room_at(f.global_position) == "outside", "walked down the steps into the yard")
+	var back: Dictionary = LevelData.FLOORS[3].stairs[0]
+	await _walk(d, back.rect.get_center(), {})
+	_check(d.floor_index == 0 and FloorView.tile_at(f.global_position) == back.arrive, "the door leads back into the hall")
+	_check(d.view.doors[0].is_open, "the front door is still open from inside")
 
 func _test_boss_clones() -> void:
 	print("Book Golem: clones, teleport between them, phase 2")

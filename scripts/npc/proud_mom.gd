@@ -1,6 +1,6 @@
 extends StaticBody2D
 class_name ProudMom
-## NPC (History floor, Statue Gallery, bottom-right corner): a mother seen from behind, looking out of the window.
+## NPC (outside the university, by the gate): a mother seen from behind, looking at the street.
 ## Plays the sketch's idle loop (sketch 19, tools/bake_mobs.sh npc -> assets/mobs/proud_mom/). Solid (a wall to the
 ## fighter), never hit: not in group "enemies". Fighter close + interact (E / pad Select) -> LINES[0];
 ## interact again -> next line; after the last -> quiet. Each line stays up PLACEHOLDER_TALK_TIME if nobody presses.

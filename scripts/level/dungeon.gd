@@ -68,6 +68,8 @@ func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 			mob.defeated.connect(_on_mob_defeated)
 	for npc in view.npcs:
 		npc.fighter = fighter
+	for door in view.doors:
+		door.fighter = fighter
 	for room_id in view.piles:
 		view.piles[room_id].fighter = fighter
 		view.piles[room_id].smashed.connect(_on_pile_smashed.bind(room_id))
@@ -130,6 +132,7 @@ func _on_mob_defeated(mob: Mob) -> void:
 		return
 	cleared[mob.room_id] = true
 	view.unlock_room(mob.room_id)
+	view.open_doors(cleared)                 # the front door, once the Book Golem is beaten
 	room_cleared.emit(mob.room_id)
 
 func _on_pile_smashed(rewards: int, room_id: String) -> void:

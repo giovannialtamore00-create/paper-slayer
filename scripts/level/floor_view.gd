@@ -29,6 +29,7 @@ var erased := {}                  # obstacle Rect2i -> true once the Revisionist
 var npcs: Array = []              # HeadsetChick etc. ("npcs" in level_data)
 var piles := {}                   # room id -> its DocumentPile ("loot" in level_data)
 var no_lock := {}                 # room id -> true: mobs came back after its pile burst, doors stay open
+var doors: Array = []             # FrontDoor ("doors" in level_data)
 var _font: Font = ThemeDB.fallback_font
 
 static func make_mob(mob_id: String) -> Mob:
@@ -74,6 +75,11 @@ func build(floor_data: Dictionary, cleared := {}, looted := {}) -> void:
 	_add_wall_bodies()
 	for s in floor_data.stairs:
 		_add_stairs(s)
+	for d in floor_data.get("doors", []):
+		var door := FrontDoor.new()
+		door.setup(d, not d.has("needs") or cleared.has(d.needs))
+		add_child(door)
+		doors.append(door)
 	for t in floor_data.get("dummies", []):
 		var dummy := TrainingDummy.new()
 		dummy.position = tile_center(t)
@@ -166,6 +172,12 @@ func unlock_room(room_id: String) -> void:
 		barriers[room_id].queue_free()
 		barriers.erase(room_id)
 
+## Opens every door whose room (`needs`) is now cleared.
+func open_doors(cleared: Dictionary) -> void:
+	for door in doors:
+		if cleared.has(door.needs):
+			door.open()
+
 func _fill(rect: Rect2i, room_id: String) -> void:
 	for t in _tiles(rect):
 		floor_tiles[t] = true
@@ -213,7 +225,7 @@ func _add_body(rect: Rect2, circle := false) -> StaticBody2D:
 	return body
 
 func _add_obstacle_body(kind: String, rect: Rect2i) -> void:
-	var body := _add_body(px(rect), kind == "column" or kind == "pedestal")
+	var body := _add_body(px(rect), kind == "column" or kind == "pedestal" or kind == "lamp")
 	if kind in LOW:
 		body.collision_layer = Fighter.LAYER_LOW      # a roll goes under it; everything else bumps into it
 	obstacle_bodies[rect] = body
@@ -326,11 +338,22 @@ func _draw() -> void:
 		draw_line(Vector2(b.position.x, y), Vector2(b.end.x, y), LINE, 1.0)
 		y += 32.0
 	_draw_void_hatching()
+	if data.has("street"):
+		_draw_street(px(data.street))
+	for s in data.get("steps", []):
+		_draw_steps(px(s))
 	_draw_walls()
 	for w in data.get("windows", []):
 		_draw_window(w)
+	for g in data.get("gates", []):
+		_draw_gate(g)
+	if data.has("sign"):
+		var at := Vector2(data.sign[1]) * T
+		draw_string(_font, at + Vector2(-200, -10), data.sign[0], HORIZONTAL_ALIGNMENT_CENTER, 400, 30, INK)
+		_ink_line(at + Vector2(-110, -2), at + Vector2(110, -2), INK, 2.0)
 	for s in data.stairs:
-		_draw_stairs(s)
+		if s.dir == "up" or s.dir == "down":   # "out" / "in" = the front door's threshold: nothing to draw
+			_draw_stairs(s)
 	for r in data.rooms:
 		for o in r.obstacles:
 			if erased.has(o[1]):
@@ -390,6 +413,43 @@ func _draw_window(w: Rect2i) -> void:
 		_ink_line(Vector2(r.position.x - 4, r.end.y + 4), Vector2(r.end.x + 4, r.end.y + 4), INK, 2.0)
 	# light streaks on the glass
 	_ink_line(r.position + Vector2(3, 10), r.position + Vector2(10, 3), Color(1, 1, 1, 0.9), 2.0)
+
+## Wide stone steps going down the page: one tread line every third of a tile, a rail on each side.
+func _draw_steps(r: Rect2) -> void:
+	draw_rect(r, STONE)
+	var yy := r.position.y
+	while yy <= r.end.y + 0.5:
+		_ink_line(Vector2(r.position.x, yy), Vector2(r.end.x, yy), INK if yy == r.position.y else INK_SOFT, 1.5)
+		yy += T / 3.0
+	for x in [r.position.x + 6.0, r.end.x - 6.0]:
+		_ink_line(Vector2(x, r.position.y), Vector2(x, r.end.y), INK, 2.0)
+
+## An iron gate set in a vertical wall line: two posts, two rails, bars between them.
+func _draw_gate(g: Rect2i) -> void:
+	var a := Vector2(g.position) * T
+	var b := Vector2(g.end) * T
+	draw_rect(Rect2(a - Vector2(8, 0), Vector2(16, b.y - a.y)), PAPER)
+	for x in [a.x - 5.0, a.x + 5.0]:
+		_ink_line(Vector2(x, a.y), Vector2(x, b.y), INK, 2.0)
+	var yy := a.y + 8.0
+	while yy < b.y - 4.0:
+		draw_line(Vector2(a.x - 9, yy), Vector2(a.x + 9, yy), INK, 1.6, true)
+		draw_circle(Vector2(a.x + 9, yy), 1.8, INK)                       # spear tips, toward the street
+		yy += 10.0
+	for p in [a, b]:
+		draw_rect(Rect2(p - Vector2(8, 8), Vector2(16, 16)), STONE)
+		_ink_rect(Rect2(p - Vector2(8, 8), Vector2(16, 16)), INK, 2.2)
+
+## The road outside: two kerb lines and a dashed middle line, running down the page.
+func _draw_street(r: Rect2) -> void:
+	draw_rect(r, Color(0.55, 0.55, 0.6, 0.12))
+	_ink_line(r.position, Vector2(r.position.x, r.end.y), INK, 2.0)
+	_ink_line(Vector2(r.end.x, r.position.y), r.end, INK, 2.0)
+	var yy := r.position.y + 10.0
+	var mid := r.get_center().x
+	while yy < r.end.y - 30.0:
+		draw_line(Vector2(mid, yy), Vector2(mid, yy + 30.0), INK_SOFT, 3.0)
+		yy += 60.0
 
 func _draw_stairs(s: Dictionary) -> void:
 	var r := px(s.rect)
@@ -552,6 +612,18 @@ func _draw_obstacle(kind: String, r: Rect2) -> void:
 			for k in 8:                                   # fluting
 				var a := TAU * k / 8.0
 				draw_line(r.get_center() + Vector2(cos(a), sin(a)) * T * 0.3, r.get_center() + Vector2(cos(a), sin(a)) * T * 0.4, INK_SOFT, 1.0)
+		"lamp":
+			# street lamp from above: a soft pool of light, the post's base, the lantern's cross
+			var lc := r.get_center()
+			draw_circle(lc, T * 0.95, Color(0.98, 0.86, 0.35, 0.16))
+			draw_circle(lc, T * 0.6, Color(0.98, 0.86, 0.35, 0.2))
+			draw_circle(lc + Vector2(4, 5), T * 0.3, SHADOW)
+			draw_circle(lc, T * 0.3, METAL)
+			_ink_circle(lc, T * 0.3, INK, 2.5)
+			_ink_circle(lc, T * 0.12, INK, 1.5)
+			for k in 4:
+				var la := TAU * k / 4.0 + PI * 0.25
+				draw_line(lc + Vector2(cos(la), sin(la)) * T * 0.14, lc + Vector2(cos(la), sin(la)) * T * 0.28, INK, 1.5, true)
 		"pedestal":
 			_prop_shadow(r.grow(-6))
 			draw_rect(r.grow(-6), STONE)

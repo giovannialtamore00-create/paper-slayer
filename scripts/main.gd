@@ -58,7 +58,7 @@ func _ready() -> void:
 			spawn_debug_mob.call_deferred("frost_imp")
 		elif arg == "--showcase-bidello":            # screenshot (with --floor=2): the Bidello saying his line
 			_show_bidello.call_deferred()
-		elif arg == "--showcase-mom":                # screenshot (with --floor=2): the Proud Mom by her window
+		elif arg == "--showcase-mom":                # screenshot (with --floor=3): the Proud Mom by the gate
 			_show_proud_mom.call_deferred()
 		elif arg == "--showcase-gear":               # screenshot: gummy sword, boots, Mudino, Palla ombra ring, 2 timed effects
 			for id in ["gummy_sword", "fast_boost", "mudino", "palla_ombra", "devastazione", "rilassamento"]:

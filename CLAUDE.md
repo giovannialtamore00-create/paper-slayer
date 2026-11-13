@@ -296,4 +296,11 @@
   birthday party instead of a boss, Act III stub; Mio-Mio a normal enemy, all Act II mobs stronger).
   To do, not built yet (author, 2026-11-13): add History cards to Act I (needs the author's card ideas).
   A0 done (2026-11-13): `act-2` now holds main + `balance` (B1-B4, starter deck). Nothing of Act II built yet.
-  Next: A1 front door + outside + Proud Mom moved (needs the author's go to start).
+  A1 done (2026-11-13): front door (`scripts/level/front_door.gd`, floor `"doors"` in `level_data.gd`): double door in
+  the middle of the ground hall's bottom wall; shut while the Book Golem lives (walk into it -> bubble "Non sei pronta
+  per uscire." 2 s + pushed back; interact next to it -> bubble only), opens when the auditorium is cleared. Past it
+  floor 3 "Fuori dall'Università" (`--floor=3`): landing, steps, yard with 2 lamp posts and a bench, university front
+  (windows, sign), iron gate on the east wall, street beyond; no mobs, no loot; the door leads back in. Proud Mom moved
+  there (by the gate, tile 33,16), gone from the Statue Gallery with her window; same 3 lines (the interact after the
+  3rd still just closes: the act break is A2). `--floor=3 --showcase-mom` for a screenshot. 871 tests pass.
+  Waiting for the author's playtest. Next: A2 act break + Act II shell (needs the author's go to start).

@@ -122,6 +122,15 @@ const ABILITY_OF := {"palla_ombra": "palla_ombra", "rotolata": "rotolata", "lanc
 ## the heal it replaced). Every other card only comes as a reward.
 const PLACEHOLDER_STARTING_DECK := ["panino", "panino", "rage", "rage", "shield", "shield", "greed", "fast_boost",
 	"rotolata", "palla_ombra", "martellone", "palline_carta"]
+
+## Act I themed cards (Law; History cards join here when they exist). Act II forgets these (all but one the card
+## player picks); every other card is generic and stays. Starter cards are always generic (Panino is a Law card).
+static func act1_ids() -> Array:
+	return LAW_CARDS.keys().filter(func(id): return id not in PLACEHOLDER_STARTING_DECK)
+
+static func is_generic(id: String) -> bool:
+	return id not in act1_ids()
+
 const MIN_COST := 3   # BALANCE §4: every card costs 3..10
 const MAX_COST := 10
 

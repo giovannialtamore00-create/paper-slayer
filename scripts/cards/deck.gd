@@ -67,6 +67,26 @@ func add_card(id: String) -> void:
 	draw_pile.insert(rng.randi_range(0, draw_pile.size()), id)
 	changed.emit()
 
+## Every card owned right now (deck, hand, played; burned ones are gone).
+func owned() -> Array:
+	return Array(draw_pile) + Array(hand) + Array(played)
+
+## Act II start: the cards in `forgotten` leave for good, except one copy of `keep` ("" = none). Every other card
+## owned goes back in the deck, shuffled, and a new hand is drawn.
+func forget(forgotten: Array, keep: String) -> void:
+	var all := owned()
+	var kept := all.filter(func(id): return id not in forgotten)
+	if keep != "" and keep in all:
+		kept.append(keep)
+	draw_pile.assign(kept)
+	hand.clear()
+	hand_state.clear()
+	played.clear()
+	free_cards = 0
+	_shuffle(draw_pile)
+	draw(STARTING_HAND)
+	changed.emit()
+
 ## Loot pile rewards: n more picks of "1 of 2 cards". Pool = card ids the offers come from.
 func add_rewards(n: int, pool: Array) -> void:
 	if n <= 0:

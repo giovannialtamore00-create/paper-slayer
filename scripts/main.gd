@@ -43,6 +43,10 @@ func _ready() -> void:
 			_shot_frames = int(arg.trim_prefix("--shot-frames="))
 		elif arg == "--act-break":                   # debug: plays the Act I -> Act II break at once
 			start_act_break.call_deferred()
+		elif arg == "--forget-cards":                # debug / screenshot: a played-through deck at the "remember one" pick
+			for id in CardLibrary.act1_ids():
+				deck.add_card(id)
+			_show_forget_pick.call_deferred()
 		elif arg == "--act2" and Game.act == 1:      # debug: straight into Act II
 			go_to_act.call_deferred(2)
 		elif arg == "--showcase":
@@ -172,6 +176,9 @@ func execute_command(cmd: Dictionary) -> void:
 	if cmd.has("reward"):
 		deck.choose_reward(cmd.reward)
 		return
+	if cmd.has("remember"):
+		forget_cards(cmd.remember)
+		return
 	match cmd.get("debug", ""):
 		"add_card": deck.add_card(cmd.id)
 		"mana": Game.add_mana(-3)
@@ -207,16 +214,58 @@ func start_act_break() -> void:
 		return
 	var b := ActBreak.new()
 	b.name = "ActBreak"
-	b.finished.connect(go_to_act.bind(2))
+	b.finished.connect(start_forget_cards)
 	add_child(b)
+
+## After the act title: the card player forgets the Act I cards and keeps one (ForgetCards panel, over the black
+## screen). Owning none skips the panel. Then level 2.
+func start_forget_cards() -> void:
+	if has_node("ForgetCards"):
+		return
+	if ForgetCards.options(deck).is_empty():
+		forget_cards("")
+		return
+	var panel := ForgetCards.new()
+	panel.name = "ForgetCards"
+	panel.setup(deck)
+	panel.picked.connect(_on_card_remembered)
+	add_child(panel)
+
+func _on_card_remembered(id: String) -> void:
+	if Net.running:
+		Net.queue_command({"remember": id})      # both games forget at the same tick
+	else:
+		forget_cards(id)
+
+## Act I cards leave the deck except one copy of `keep` ("" = none), mana is full again, gear is gone (new body),
+## and Act II loads.
+func forget_cards(keep: String) -> void:
+	deck.forget(CardLibrary.act1_ids(), keep)
+	Game.add_mana(Game.MAX_MANA - Game.mana)
+	go_to_act(2, true)
+
+func _show_forget_pick() -> void:
+	start_forget_cards()
+	var panel := get_node("ForgetCards") as ForgetCards
+	panel.phase = ForgetCards.Phase.PICK
+	panel.focus = 2
 
 ## Loads that act's level. The deck, mana and the fighter's stats and gear come along (the same way an online
 ## rejoin restarts a game: progress()); the new act starts on its first floor with nothing cleared.
-func go_to_act(act: int) -> void:
+## `new_body`: weapons, ability buttons, passives and pets stay behind (stats and worn gear are kept).
+func go_to_act(act: int, new_body := false) -> void:
 	var p := progress()
 	p.act = act
 	p.floor = 0
 	p.cleared = []
+	if new_body:
+		p.weapons = []
+		p.passives = []
+		p.abilities = []
+		p.quake = false
+		p.pets = 0
+		p.weapon_uses = {}
+		p.ability_uses = {}
 	Net.resume_progress = p
 	get_tree().change_scene_to_file(Net.scene_for_act(act))
 

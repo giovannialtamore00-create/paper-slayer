@@ -71,6 +71,7 @@ func _run() -> void:
 	await _test_boss_room()
 	await _test_front_door()
 	await _test_act_break()
+	await _test_forget_cards()
 	await _test_boss_clones()
 	await _test_loot_piles()
 	await _test_loot_rewards()
@@ -2374,7 +2375,8 @@ func _test_act_break() -> void:
 	var f := d.fighter
 	f.attack_damage += 2
 	_main.deck.add_card("martellone")
-	var hand := Array(_main.deck.hand)
+	var cards: Array = _main.deck.owned()
+	cards.sort()
 	var damage := f.attack_damage
 	f.teleport_to(m.global_position + Vector2(-60, -14))
 	await _frames(1)
@@ -2423,7 +2425,10 @@ func _test_act_break() -> void:
 	_check(game.act == 2 and dungeon2.act == 2 and _main.progress().act == 2, "act 2")
 	_check(dungeon2.floors == Level2Data.FLOORS and dungeon2.floor_index == 0 and _main.get_node("HUD/Floor").text == "L'Asilo", "the kindergarten's placeholder floor")
 	_check(dungeon2.room_at(_main.fighter.global_position) == "ingresso" and d2.mobs == 0, "she stands in the Ingresso; no mobs")
-	_check(Array(_main.deck.hand) == hand and _main.fighter.attack_damage == damage, "her cards and stats came along")
+	var cards2: Array = _main.deck.owned()
+	cards2.sort()
+	_check(cards2 == cards and cards.size() == 13 and _main.fighter.attack_damage == damage,
+		"no Act I card owned: no pick, her generic cards (13) and stats came along")
 	_check(not _main.has_node("ActBreak"), "the break is over")
 	at = _main.fighter.global_position
 	Input.action_press("fighter_right")
@@ -2435,6 +2440,96 @@ func _test_act_break() -> void:
 	_check(net.scene_for_act(2) == "res://scenes/level_2.tscn" and net.scene_for_act(1) == "res://scenes/level_1.tscn", "an online rejoin picks the scene by act")
 	await _load_level()
 	_check(game.act == 1, "loading level 1 again is act 1")
+
+func _test_forget_cards() -> void:
+	print("forget your cards: Act I cards fade, the card player remembers one, gear stays behind")
+	var game = root.get_node("Game")
+	var act1: Array = CardLibrary.act1_ids()
+	var starter: Array = CardLibrary.PLACEHOLDER_STARTING_DECK.duplicate()
+	starter.sort()
+	_check(act1.size() == 10 and "sentenza" in act1 and not CardLibrary.is_generic("sentenza"), "Act I cards = the 10 Law cards outside the starter deck")
+	_check(CardLibrary.is_generic("panino") and CardLibrary.is_generic("martellone") and CardLibrary.is_generic("stagista")
+		and CardLibrary.is_generic("lancio_martello"), "starter, hammer and follower cards are generic")
+	var deck_script = load("res://scripts/cards/deck.gd")       # loaded here, never named: see CLAUDE.md test rule
+	var panel_script = load("res://scripts/story/forget_cards.gd")
+	var deck = deck_script.new()
+	deck.setup(CardLibrary.PLACEHOLDER_STARTING_DECK, 1, 5)
+	for id in act1:
+		deck.add_card(id)
+		deck.add_card(id)
+	deck.add_card("mudino")
+	deck.played.append(deck.hand.pop_back())
+	_check(deck.owned().size() == 33, "a full Act I deck: 12 starter + 20 Law + 1 found generic card")
+	_check(panel_script.options(deck) == act1, "the pick offers one of each Act I card owned")
+	deck.forget(act1, "sentenza")
+	var left: Array = deck.owned()
+	left.sort()
+	var want: Array = starter + ["mudino", "sentenza"]
+	want.sort()
+	_check(left == want, "33 cards -> 14: the 12 starter cards, the generic Mudino and one Sentenza")
+	_check(deck.hand.size() == 4 and deck.played.is_empty() and deck.hand_state.size() == 4, "new hand of 4, nothing played")
+	var plain = deck_script.new()
+	plain.setup(CardLibrary.PLACEHOLDER_STARTING_DECK, 1, 5)
+	_check(panel_script.options(plain).is_empty(), "no Act I card -> nothing to pick (the panel is skipped)")
+	plain.forget(act1, "")
+	_check(plain.owned().size() == 12, "the starter deck stays 12")
+	# the whole flow in the game
+	var d := await _load_level()
+	current_scene = _main
+	var f := d.fighter
+	for id in ["cavillo", "cavillo", "sentenza", "obiezione"]:
+		_main.deck.add_card(id)
+	for id in ["martellone", "palla_ombra", "richiamo", "mudino"]:
+		CardLibrary.apply(id, {"fighter": f})
+	f.attack_damage += 2
+	var damage := f.attack_damage
+	game.spend_mana(9)
+	_check(f.weapons[1] == "martellone" and "palla_ombra" in f.ability_buttons and f.passives.size() == 1, "she has a weapon, an ability and a passive")
+	_main.start_act_break()
+	var n := await _frames_until(func(): return _main.has_node("ForgetCards"), 900)
+	var p = _main.get_node_or_null("ForgetCards")
+	_check(p != null and game.act == 1, "after the act title the forget panel opens (still Act I)")
+	if p == null:
+		return
+	_check(p.layer > _main.get_node("ActBreak").layer and p.shown.size() == 16 and p.choices == ["cavillo", "obiezione", "sentenza"],
+		"over the black screen: all 16 cards shown, 3 different Act I cards to pick from")
+	var law_i: int = p.shown.find("cavillo")
+	_check(p.phase == panel_script.Phase.INTRO and p.card_alpha(law_i) == 1.0, "first every card is shown")
+	_check(not p.confirm(0), "no pick while the cards are still fading")
+	n = await _frames_until(func(): return p.phase == panel_script.Phase.FADING)
+	await _frames(12)
+	var a: float = p.card_alpha(law_i)
+	_check(a > 0.0 and a < 1.0 and p.card_alpha(p.shown.find("sentenza")) == 1.0 and p.card_alpha(p.shown.find("panino")) == 1.0,
+		"the Act I cards fade one by one, generic cards stay")
+	n = await _frames_until(func(): return p.phase == panel_script.Phase.PICK)
+	_check(n <= 200 and p.card_alpha(law_i) == 0.0 and p.card_alpha(p.shown.find("panino")) == 1.0, "all 4 faded -> the pick")
+	await _frames(120)
+	_check(p.phase == panel_script.Phase.PICK and current_scene == _main, "no timer: it waits for the card player")
+	await _press("cards_right")
+	await _press("cards_right")
+	_check(p.focus == 2, "left / right moves over the cards")
+	_check(p.choice_at(p.choice_rect(1).get_center()) == 1 and p.choice_at(Vector2(5, 5)) == -1, "a click finds the card under it")
+	var picks := []
+	p.picked.connect(func(id): picks.append(id))
+	await _press("cards_play")
+	_check(picks == ["sentenza"], "play picks the card under the cursor, once")
+	n = await _frames_until(func(): return current_scene != null and current_scene.scene_file_path == "res://scenes/level_2.tscn", 200)
+	_main = current_scene
+	if _main == null or _main.scene_file_path != "res://scenes/level_2.tscn":
+		_check(false, "level 2 loads after the pick")
+		return
+	await _frames(3)
+	left = _main.deck.owned()
+	left.sort()
+	want = starter + ["sentenza"]
+	want.sort()
+	_check(game.act == 2 and left == want, "Act II deck = 12 starter + the remembered Sentenza (13)")
+	_check(_main.deck.hand.size() == 4 and game.mana == game.MAX_MANA, "new hand of 4, mana full")
+	var f2 = _main.fighter
+	_check(Array(f2.weapons) == ["scissors", "", ""] and Array(f2.ability_buttons) == ["", "", "", ""] and f2.passives.is_empty()
+		and not f2.has_node("Hammer"), "gear slots empty: weapon, ability and passive gone")
+	_check(_main.get_children().filter(func(c): return c is Mudino).is_empty() and f2.attack_damage == damage, "no pet; her stats stay")
+	await _load_level()
 
 func _test_front_door() -> void:
 	print("front door: shut while the Book Golem lives, opens after; outside the university")
@@ -2531,6 +2626,9 @@ func _test_boss_clones() -> void:
 	var k2: GolemClone = g.living_clones()[0]
 	var p_golem := g.global_position
 	var p_clone := k2.global_position
+	var spots := {}                       # he picks any living clone at random: remember where each stood
+	for k in g.living_clones():
+		spots[k] = k.global_position
 	g.active = true
 	g._start_teleport()
 	await _frames(2)
@@ -2538,6 +2636,10 @@ func _test_boss_clones() -> void:
 	g.take_damage(10)
 	_check(not g.can_be_hit() and g.hp == hp0, "can't be hit while vanished into pages")
 	await _frames(int(BookGolem.PLACEHOLDER_TELEPORT_TIME * 60) + 2)
+	for k in spots:
+		if is_instance_valid(k) and k.home.distance_to(p_golem) < 1.0:
+			k2 = k
+			p_clone = spots[k]
 	_check(g.teleports == 1 and g.global_position.distance_to(p_clone) < GolemClone.PLACEHOLDER_DRIFT * 2.5 and k2.home.distance_to(p_golem) < 1.0, "comes back where the clone was, the clone takes his place")
 	await _frames(int(BookGolem.PLACEHOLDER_TELEPORT_TIME * 60) + 2)
 	_check(g.state == "hover" and g.can_be_hit(), "back in the fight")

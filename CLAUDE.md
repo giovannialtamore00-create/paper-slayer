@@ -311,4 +311,11 @@
   saved in `main.progress()`; deck, mana, stats and gear come along (`main.go_to_act()`); an online rejoin loads the
   act's scene (`Net.scene_for_act()`). Debug: `--act2`, `--act-break`, `--shot-frames=N`. Default font (no handwriting
   font yet). Not tested online with two real games. 898 tests pass.
-  Next: A3 forget your cards (PAUSE: design decision; needs the author's go).
+  A3 done (2026-11-14): forget your cards (`scripts/story/forget_cards.gd`, after the act title, before level 2).
+  Author's rule: generic cards stay, Act I cards (`CardLibrary.act1_ids()` = Law cards outside the starter deck) are
+  forgotten except one B picks; no Act I card owned -> panel skipped. `Deck.forget()`, `Deck.owned()`,
+  `CardLibrary.is_generic()`; weapons, abilities, passives and pets cleared (`go_to_act(2, true)`), stats kept. Cards
+  on any canvas: `CardHandUI.paint_card()` (static; keeps textures in a static cache or they draw white). Online: pick
+  = command `{"remember": id}`. Screenshot: `res://scenes/level_1.tscn -- --forget-cards`. 921 tests pass. Not tested
+  online with two real games.
+  Next: A4 Bimba + Pastellone + pop-up (PAUSE: author OKs the look).

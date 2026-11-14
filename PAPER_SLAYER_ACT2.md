@@ -63,17 +63,20 @@ The author makes the NPCs: leave NPC spots empty. Everything else below is Claud
   the scissors so the controls stay the same: swipe, swipe, Scarabocchio spin (spin still costs the combo mana).
   Blunt: less damage than scissors (`PLACEHOLDER_CRAYON_DAMAGE`), more knockback; trails are red scribbles, the
   spin leaves a scribble ring that fades. It still hits loot piles. Scissors never come back in Act II.
-- **Forgetting the cards** (author's brief 2; `scripts/story/forget_cards.gd`, runs right after the act break and
-  before the scissors pop-up; game paused, online: both see it, only B chooses):
-  1. Narration panel: "Hai dimenticato le tue carte..." / "You forgot your cards..." (placeholder text). B's hand and
-     deck are shown as frame-A cards and fade to blank paper one by one.
-  2. Only the Law and History cards B owns stay (one of each kind, no duplicates): "Ne ricordi solo una." / "You
-     remember only one." B picks 1 (click / stick + confirm). No timer. B owns none -> this step is skipped.
-  3. New deck = the generic starter deck (`CardLibrary.PLACEHOLDER_STARTING_DECK`, 12 cards, from branch `balance`
-     B4) + the remembered card. Hand redrawn from it. Mana back to full.
-  "Law or History card" = any card not in the generic starter list (`CardLibrary.is_generic(id)`); today that is the
-  Law cards, the hammer set and the follower cards. Equipped weapons, ability buttons, the passive and the follower
-  are cleared too (new body).
+- **Forgetting the cards** (built in A3; `scripts/story/forget_cards.gd`, runs right after the act title, still in
+  the Act I scene, before level 2 loads; game stopped, online: both see it, only B chooses).
+  Author's rule (2026-11-14): "out of his deck only starter cards and generic cards remain and he must choose one
+  of the specific Act 1 cards to keep".
+  1. "Hai dimenticato le tue carte..." / "You forgot your cards..." (placeholder text). Every card B owns (deck,
+     hand, played) is shown as a frame-A card; the Act I cards fade to blank paper one by one, the generic stay.
+  2. "Ne ricordi solo una." / "You remember only one.": the Act I cards B owned, one of each, in a row. B picks 1
+     (left / right + play, or click). No timer. B owns none -> the whole panel is skipped.
+  3. New deck = every generic card B owned (not reset to the starter 12: generic cards found in Act I stay) + one
+     copy of the remembered card, shuffled; new hand of 4; mana full.
+  "Act I card" = `CardLibrary.act1_ids()`: the Law cards that are not in the starter deck (History cards join when
+  they exist). Claude's default (author may change): the hammer set, the follower cards and the author's 5 cards
+  count as generic and stay. Weapons, ability buttons, passives and pets are cleared (new body); stats and worn
+  gear (Gummy Sword, boots) are kept. Debug / screenshot: `res://scenes/level_1.tscn -- --forget-cards`.
 
 ## 3. Level 2 layout (`scenes/level_2.tscn`, data in `scripts/level/level2_data.gd`, same format as level_data)
 Same principles as Act I: rooms lock with mobs until cleared, one loot pile per room ("Mucchio di Giocattoli",
@@ -223,9 +226,7 @@ Baule Mio-Mio's "Capriccio" attack and the Capriccio card share a name: the mob'
   back into the university; the door's bubble is Italian only for now.
 - **A2 Act break + Act II shell.** Built (2026-11-13). Claude's defaults (author may change): Italian text only, default
   font, the deck and gear come along into Act II until A3 / A4 take them away.
-- **A3 Forget your cards (PAUSE: design decision).** Panel, pick 1 Law/History card, deck = generic starter + it,
-  gear cleared. Done when: tests show a full Act I deck -> 13 cards (12 starter + the pick), the skip with no
-  Law/History card, and gear slots empty; screenshot of the pick screen with frame-A cards.
+- **A3 Forget your cards.** Built (2026-11-14), see section 2. Not tested online with two real games.
 - **A4 Bimba + Pastellone + pop-up (PAUSE: author OKs the look).** Bake K15, sprite swap by act, crayon combo,
   scissors gone, pop-up. Done when: tests show slot 1 = Pastellone in act 2, scissors in act 1, combo hits; screenshot.
 - **A5 Kindergarten layout.** Indoors (Ingresso, Aula dei Colori, Bagno, Mensa, Nanna, Sala Giochi) + playground
@@ -254,8 +255,8 @@ cards) goes into `main.progress()` for rejoin.
 - **To do, not built yet (author, 2026-11-13): add History cards to Act I.** None exist today (only Law cards);
   needs the author's card ideas in `PAPER_SLAYER_CARDS.md`. Until then the "remember 1 card" pick shows Law cards.
 - Party guests: only the Act II mobs + Mio-Mio (plan), or the Act I mobs and the Book Golem too?
-- "Remember 1 card": the plan counts the hammer set and follower cards as rememberable too (anything not in the
-  generic starter). Only strictly Law / History cards instead?
+- "Remember 1 card" (A3 built): are the hammer set (Lancio, Richiamo, Terremoto) and the follower cards (Stagista,
+  Ruggito, Incoraggiamento) generic (now: yes, they stay in the deck) or Act I cards (forgotten / pickable)?
 - With every mob a mini boss, do rooms keep 5 mobs (plan) or fewer?
 - The starter deck list is still Claude's placeholder from balance B4 (Panino x2, Rage x2, Shield x2, Greed, Fast
   Boost, Rotolata, Palla ombra, Martellone, Palline di carta).

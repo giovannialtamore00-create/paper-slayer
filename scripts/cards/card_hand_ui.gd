@@ -38,7 +38,7 @@ var _font: Font = ThemeDB.fallback_font
 
 const REWARD_SCALE := 0.7
 const PLACEHOLDER_LOOT_POPUP_TIME := 1.6
-var _art_cache := {}         # card id -> texture
+static var _art_cache := {}  # card id -> texture
 
 func setup(d: Deck, f: Fighter) -> void:
 	deck = d
@@ -561,29 +561,43 @@ func _draw_card(rect: Rect2, id: String, is_selected: bool, reward := false) -> 
 	var free := deck.free_cards > 0 and not reward     # Cavillo: next card costs 0
 	var shown_cost: int = 0 if free else data.cost
 	var affordable := reward or free or Game.can_pay(data.cost)
-	draw_texture_rect(_art(id), Rect2(rect.position + Vector2(4, 5), rect.size), false, Color(0, 0, 0, 0.18))
-	# the card art (frame A + icon, no text) is 240x340 units; everything on top is placed in those units
-	var s := rect.size.x / ART_SIZE.x
-	draw_texture_rect(_art(id), rect, false, Color.WHITE if affordable else Color(0.72, 0.72, 0.72))
+	paint_card(self, rect, id, shown_cost, affordable)
 	if is_selected:
 		draw_rect(rect.grow(2), INK, false, 3.0)
 	if aiming and is_selected:
 		draw_rect(rect.grow(4), Color(0.95, 0.6, 0.1), false, 3.0)
+
+## One card in the game's format (frame A art + cost, name, description) drawn on any canvas; `alpha` fades it.
+static func paint_card(ci: CanvasItem, rect: Rect2, id: String, shown_cost: int, affordable := true, alpha := 1.0) -> void:
+	var data := CardLibrary.card(id)
+	var font: Font = ThemeDB.fallback_font
+	if not _art_cache.has(id):               # kept loaded: a texture dropped before the frame renders draws white
+		_art_cache[id] = load("res://assets/cards/%s.png" % id)
+	var art: Texture2D = _art_cache[id]
+	var ink := Color(INK, alpha)
+	ci.draw_texture_rect(art, Rect2(rect.position + Vector2(4, 5), rect.size), false, Color(0, 0, 0, 0.18 * alpha))
+	# the card art (frame A + icon, no text) is 240x340 units; everything on top is placed in those units
+	var s := rect.size.x / ART_SIZE.x
+	ci.draw_texture_rect(art, rect, false, Color(1, 1, 1, alpha) if affordable else Color(0.72, 0.72, 0.72, alpha))
 	# cost: the badge is in the art, grey it out when unaffordable, then the number
 	var cc := rect.position + Vector2(40, 44) * s
 	if not affordable:
-		draw_circle(cc, 23 * s, Color(0.6, 0.6, 0.6, 0.85))
-	_draw_bold(str(shown_cost), cc + Vector2(-20, 9) * s, 40 * s, int(26 * s), Color.WHITE, Color(0.17, 0.29, 0.54))
+		ci.draw_circle(cc, 23 * s, Color(0.6, 0.6, 0.6, 0.85 * alpha))
+	var cost_pos := cc + Vector2(-20, 9) * s
+	ci.draw_string_outline(font, cost_pos, str(shown_cost), HORIZONTAL_ALIGNMENT_CENTER, 40 * s, int(26 * s), 3, ink)
+	ci.draw_string(font, cost_pos, str(shown_cost), HORIZONTAL_ALIGNMENT_CENTER, 40 * s, int(26 * s), Color(1, 1, 1, alpha))
 	# name on the ribbon
 	var name_w := 150.0 * s
 	var name_size := int(21 * s)
-	while name_size > 8 and _font.get_string_size(data.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > name_w:
+	while name_size > 8 and font.get_string_size(data.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > name_w:
 		name_size -= 1
-	_draw_bold(data.name, rect.position + Vector2(45, 166) * s, name_w, name_size, INK)
+	var name_pos := rect.position + Vector2(45, 166) * s
+	ci.draw_string_outline(font, name_pos, data.name, HORIZONTAL_ALIGNMENT_CENTER, name_w, name_size, 3, ink)
+	ci.draw_string(font, name_pos, data.name, HORIZONTAL_ALIGNMENT_CENTER, name_w, name_size, ink)
 	# description in the text box
 	var text_pos := rect.position + Vector2(42, 202) * s
-	draw_multiline_string_outline(_font, text_pos, data.text, HORIZONTAL_ALIGNMENT_LEFT, 158.0 * s, int(21 * s), 5, 1, INK)
-	draw_multiline_string(_font, text_pos, data.text, HORIZONTAL_ALIGNMENT_LEFT, 158.0 * s, int(21 * s), 5, INK)
+	ci.draw_multiline_string_outline(font, text_pos, data.text, HORIZONTAL_ALIGNMENT_LEFT, 158.0 * s, int(21 * s), 5, 1, ink)
+	ci.draw_multiline_string(font, text_pos, data.text, HORIZONTAL_ALIGNMENT_LEFT, 158.0 * s, int(21 * s), 5, ink)
 
 ## Text with a thin outline of its own colour = looks bold. Outline colour defaults to the text colour.
 func _draw_bold(text: String, pos: Vector2, width: float, size: int, color: Color, outline := Color(0, 0, 0, 0)) -> void:

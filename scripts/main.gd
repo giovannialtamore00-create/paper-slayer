@@ -21,7 +21,9 @@ func _ready() -> void:
 	deck.setup(CardLibrary.PLACEHOLDER_STARTING_DECK, 1, Net.next_seed() if Net.online else -1)
 	hand_ui.setup(deck, fighter)
 	fighter.element_hit.connect(_on_element_hit)
+	var intro := false
 	if Net.resume_progress != null:
+		intro = Net.resume_progress.get("intro", false)
 		apply_progress(Net.resume_progress)
 		Net.resume_progress = null
 	fighter.health_changed.connect(_on_health_changed)
@@ -32,6 +34,9 @@ func _ready() -> void:
 	Settings.changed.connect(_on_settings_changed)
 	var dungeon := get_node_or_null("Dungeon") as Dungeon
 	Game.act = dungeon.act if dungeon else 1
+	fighter.set_act(Game.act)                        # Act II: Bimba with the Pastellone in slot 1
+	if intro and Game.act == 2:
+		show_scissors_popup()
 	if dungeon:
 		dungeon.loot_smashed.connect(func(_room, rewards): hand_ui.show_loot(rewards))
 		dungeon.floor_changed.connect(func(_i, _n): _hook_story())
@@ -49,6 +54,8 @@ func _ready() -> void:
 			_show_forget_pick.call_deferred()
 		elif arg == "--act2" and Game.act == 1:      # debug: straight into Act II
 			go_to_act.call_deferred(2)
+		elif arg == "--showcase-crayon":             # screenshot (level_2.tscn): Bimba mid-swipe inside a scribble ring
+			_show_crayon.call_deferred()
 		elif arg == "--showcase":
 			_show_new_cards()
 		elif arg == "--showcase-law":
@@ -90,7 +97,7 @@ func _on_settings_changed() -> void:
 
 const SLOT_KEYS := ["J", "K", "L"]              # attack slots (pad Square, Triangle, Circle)
 const ABILITY_KEYS := ["U", "I", "O", "P"]       # ability buttons (pad L2, R2, L1, R1)
-const ITEM_NAMES := {"scissors": "Scissors", "martellone": "Martellone", "palline": "Palline di carta",
+const ITEM_NAMES := {"scissors": "Scissors", "pastellone": "Pastellone", "martellone": "Martellone", "palline": "Palline di carta",
 	"gummy_sword": "Gummy Sword", "fast_boots": "Fast Boots"}
 
 ## HUD top left, under the floor name: stats and gear on one line, what each button does on the next.
@@ -179,6 +186,9 @@ func execute_command(cmd: Dictionary) -> void:
 	if cmd.has("remember"):
 		forget_cards(cmd.remember)
 		return
+	if cmd.has("popup"):
+		close_scissors_popup()
+		return
 	match cmd.get("debug", ""):
 		"add_card": deck.add_card(cmd.id)
 		"mana": Game.add_mana(-3)
@@ -255,6 +265,7 @@ func _show_forget_pick() -> void:
 ## `new_body`: weapons, ability buttons, passives and pets stay behind (stats and worn gear are kept).
 func go_to_act(act: int, new_body := false) -> void:
 	var p := progress()
+	p.intro = true                                  # the act opens with its pop-up (not saved: a rejoin skips it)
 	p.act = act
 	p.floor = 0
 	p.cleared = []
@@ -268,6 +279,27 @@ func go_to_act(act: int, new_body := false) -> void:
 		p.ability_uses = {}
 	Net.resume_progress = p
 	get_tree().change_scene_to_file(Net.scene_for_act(act))
+
+## Act II start: "scissors are too sharp, take this instead" (ScissorsPopup). The game under it waits.
+func show_scissors_popup() -> void:
+	if has_node("ScissorsPopup"):
+		return
+	var popup := ScissorsPopup.new()
+	popup.name = "ScissorsPopup"
+	popup.dismissed.connect(_on_popup_dismissed)
+	add_child(popup)
+
+func _on_popup_dismissed() -> void:
+	if Net.running:
+		Net.queue_command({"popup": "close"})      # both games go on at the same tick
+	else:
+		close_scissors_popup()
+
+func close_scissors_popup() -> void:
+	var popup := get_node_or_null("ScissorsPopup") as ScissorsPopup
+	if popup:
+		popup.name = "ScissorsPopup_closed"
+		popup.close()
 
 ## Fire hit: the whole hand starts burning. Ice hit: one more card freezes.
 func _on_element_hit(element: String) -> void:
@@ -283,6 +315,10 @@ func _show_bidello() -> void:
 		if npc is Bidello:
 			fighter.teleport_to(npc.global_position + Vector2(-70, 0))
 			npc.talk()
+
+func _show_crayon() -> void:
+	fighter._spawn_trail(CutTrail.Kind.SPIN, fighter.global_position, fighter.global_position + fighter.facing, 3)
+	fighter.attack()
 
 func _show_proud_mom() -> void:
 	var dungeon := get_node_or_null("Dungeon") as Dungeon

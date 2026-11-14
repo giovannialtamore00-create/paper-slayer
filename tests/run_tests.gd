@@ -72,6 +72,7 @@ func _run() -> void:
 	await _test_front_door()
 	await _test_act_break()
 	await _test_forget_cards()
+	await _test_act2_start()
 	await _test_boss_clones()
 	await _test_loot_piles()
 	await _test_loot_rewards()
@@ -2430,6 +2431,8 @@ func _test_act_break() -> void:
 	_check(cards2 == cards and cards.size() == 13 and _main.fighter.attack_damage == damage,
 		"no Act I card owned: no pick, her generic cards (13) and stats came along")
 	_check(not _main.has_node("ActBreak"), "the break is over")
+	_main.close_scissors_popup()                 # Act II opens with the scissors pop-up (tested in _test_act2_start)
+	await _frames(2)
 	at = _main.fighter.global_position
 	Input.action_press("fighter_right")
 	await _frames(20)
@@ -2526,10 +2529,101 @@ func _test_forget_cards() -> void:
 	_check(game.act == 2 and left == want, "Act II deck = 12 starter + the remembered Sentenza (13)")
 	_check(_main.deck.hand.size() == 4 and game.mana == game.MAX_MANA, "new hand of 4, mana full")
 	var f2 = _main.fighter
-	_check(Array(f2.weapons) == ["scissors", "", ""] and Array(f2.ability_buttons) == ["", "", "", ""] and f2.passives.is_empty()
-		and not f2.has_node("Hammer"), "gear slots empty: weapon, ability and passive gone")
+	_check(Array(f2.weapons) == ["pastellone", "", ""] and Array(f2.ability_buttons) == ["", "", "", ""] and f2.passives.is_empty()
+		and not f2.has_node("Hammer"), "gear slots empty: weapon, ability and passive gone (slot 1 = Pastellone)")
 	_check(_main.get_children().filter(func(c): return c is Mudino).is_empty() and f2.attack_damage == damage, "no pet; her stats stay")
 	await _load_level()
+
+func _test_act2_start() -> void:
+	print("Act II start: Bimba, Pastellone in slot 1, scissors pop-up, crayon combo")
+	await _load_level()
+	var game = root.get_node("Game")
+	var sfx = root.get_node("Sfx")
+	var f1 = _main.fighter
+	_check(game.act == 1 and f1.hero == "pigtails" and Array(f1.weapons) == ["scissors", "", ""] and not f1.has_crayon(),
+		"Act I: Pigtails, scissors in slot 1")
+	var act1_main := _main
+	_main.go_to_act(2, true)
+	await _frames_until(func(): return current_scene != null and current_scene.scene_file_path == "res://scenes/level_2.tscn", 200)
+	_main = current_scene
+	act1_main.queue_free()                       # the test added it by hand, so the scene change left it running
+	if _main == null or _main.scene_file_path != "res://scenes/level_2.tscn":
+		_check(false, "level 2 loads")
+		return
+	await _frames(3)
+	var f = _main.fighter
+	_check(game.act == 2 and f.hero == "bimba" and f.sprite.texture.resource_path.contains("/hero/bimba/"), "Act II: the Bimba sprite")
+	for set_id in ["idle", "walk", "attack"]:
+		var s: Dictionary = f._hero_frames.get(set_id, {})
+		_check(not s.is_empty() and s.frames.size() > 0 and s.frames.all(func(t): return t != null), "Bimba %s frames load" % set_id)
+	_check(Array(f.weapons) == ["pastellone", "", ""] and f.weapon_action("pastellone") == "fighter_attack_1"
+		and f.weapon_action("scissors") == "", "slot 1 (Square / J) = Pastellone, the scissors are gone")
+	_check(f.collision_mask == (Fighter.LAYER_WALLS | Fighter.LAYER_LOW) and f.max_health == Fighter.PLACEHOLDER_MAX_HEALTH, "collision and stats unchanged")
+	# the pop-up
+	var popup = _main.get_node_or_null("ScissorsPopup")
+	_check(popup != null, "the scissors pop-up opens at the very start")
+	if popup == null:
+		return
+	_check(not _main.progress().has("intro"), "an online rejoin does not show it again")
+	var at: Vector2 = f.global_position
+	Input.action_press("fighter_right")
+	await _frames(10)
+	Input.action_release("fighter_right")
+	_check(f.global_position == at, "the game waits under the pop-up")
+	_check(not popup.can_close() and not popup.ask_close(), "a button does nothing before the second line is shown")
+	var n := await _frames_until(func(): return popup.can_close())
+	_check(n <= 80, "then 'Prendi questo invece.' and the Pastellone appear")
+	await _frames(120)
+	_check(is_instance_valid(popup) and _main.has_node("ScissorsPopup"), "no timer: it waits for a button")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_H
+	key.pressed = true
+	Input.parse_input_event(key)
+	await _frames(3)
+	_check(not _main.has_node("ScissorsPopup"), "any button closes it")
+	at = f.global_position
+	Input.action_press("fighter_right")
+	await _frames(10)
+	Input.action_release("fighter_right")
+	_check(f.global_position.x > at.x + 10.0 and f.hero_anim == "walk", "the game goes on: she walks")
+	await _frames(5)
+	# crayon combo: swipe, swipe, scarabocchio
+	var c: Vector2 = f.global_position
+	f.facing = Vector2.RIGHT
+	var front := _enemy_at(c + Vector2(45, 0))
+	var behind := _enemy_at(c + Vector2(-60, 0))
+	var mob := FloorView.make_mob("goblin_judges")
+	_main.get_node("Dungeon").view.add_child(mob)
+	mob.global_position = c + Vector2(40, 10)
+	var mob_at: Vector2 = mob.global_position
+	var mob_hp: int = mob.health
+	game.reset()
+	sfx.played.clear()
+	await _press("fighter_attack_1")
+	_check(f.combo_step == 1 and front.hits == 1 and behind.hits == 0, "swipe 1 hits in front only")
+	_check(front.damage_taken == f.attack_damage - Fighter.PLACEHOLDER_ATTACK_DAMAGE + Fighter.PLACEHOLDER_CRAYON_DAMAGE
+		and mob.health == mob_hp - front.damage_taken, "it deals the Pastellone's damage")
+	_check(mob.global_position.distance_to(c) > mob_at.distance_to(c) + Fighter.PLACEHOLDER_CRAYON_PUSH * 0.5, "and shoves the mob away")
+	var trails: Array = f.get_children().filter(func(t): return t is CutTrail)
+	_check(trails.size() == 1 and trails[0].crayon, "the swipe leaves a red scribble")
+	_check("scribble" in sfx.played and not "snip" in sfx.played, "it sounds like a crayon, not scissors (%s)" % [sfx.played])
+	await _frames(10)
+	await _press("fighter_attack_1")
+	_check(f.combo_step == 2 and front.hits == 2, "swipe 2 continues the combo")
+	await _frames(10)
+	await _press("fighter_attack_1")
+	_check(f.combo_step == 3 and front.hits == 3 and behind.hits == 1, "third press = Scarabocchio spin, hits all around")
+	_check(game.mana == game.MAX_MANA - 2 * Fighter.PLACEHOLDER_ACTION_MANA - Fighter.PLACEHOLDER_SPIN_MANA, "same mana as the scissor combo (mana=%d)" % game.mana)
+	var ring: Array = f.get_children().filter(func(t): return t is CutTrail and t.kind == CutTrail.Kind.SPIN)
+	_check(ring.size() == 1 and ring[0].crayon and ring[0].life == CutTrail.PLACEHOLDER_SCRIBBLE_RING_LIFE and ring[0].life > CutTrail.LIFE,
+		"the spin leaves a scribble ring that fades slowly")
+	for i in 30:
+		f.use_weapon("pastellone")
+	f.break_weapon("pastellone")
+	_check(f.weapons[0] == "pastellone", "the Pastellone never breaks")
+	await _load_level()
+	_check(game.act == 1 and _main.fighter.hero == "pigtails" and _main.fighter.weapons[0] == "scissors" and not _main.has_node("ScissorsPopup"),
+		"back in Act I: Pigtails with the scissors, no pop-up")
 
 func _test_front_door() -> void:
 	print("front door: shut while the Book Golem lives, opens after; outside the university")

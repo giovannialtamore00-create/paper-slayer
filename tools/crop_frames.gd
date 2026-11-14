@@ -36,6 +36,9 @@ const HERO_ANCHORS := {
 	"pigtails/idle": Vector2(160, 330),
 	"pigtails/walk": Vector2(160, 330),
 	"pigtails/attack": Vector2(160, 330),
+	"bimba/idle": Vector2(240, 330),      # Act II hero (tools/bake_bimba.sh)
+	"bimba/walk": Vector2(240, 330),
+	"bimba/attack": Vector2(240, 330),
 }
 ## Small sprites (tools/bake_sprites.sh), under assets/sprites/. Anchor = feet, or the grip for the sword.
 const SPRITE_ANCHORS := {

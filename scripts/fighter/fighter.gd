@@ -57,6 +57,10 @@ const COMBO_LENGTH := 3
 const RADIUS := 18.0
 const INK := Color(0.17, 0.29, 0.54)
 const HERO := "pigtails"                      # hero sketch shown (assets/hero/<HERO>/)
+const HEROES := {1: "pigtails", 2: "bimba"}   # hero sketch of each act (set_act)
+const BASIC_WEAPONS := {1: "scissors", 2: "pastellone"}   # slot 1 of each act: never breaks, same combo
+const PLACEHOLDER_CRAYON_DAMAGE := 1          # Pastellone base damage (scissors: PLACEHOLDER_ATTACK_DAMAGE); buffs add on top
+const PLACEHOLDER_CRAYON_PUSH := 40.0         # px every enemy a Pastellone swing hits is shoved away (scissors: none)
 const PLACEHOLDER_HERO_SCALE := 0.66          # baked frames are half the sketch's size; mobs use ~0.6-0.66
 const HERO_PIVOT := 30.0                      # px above the feet: she rolls / spins around this point
 
@@ -103,6 +107,7 @@ var _roll_dir := Vector2.RIGHT
 var _roll_hit := {}              # enemies already hurt by this roll
 var body: Node2D                 # mirrored / turned holder of the hero sprite
 var sprite: Sprite2D
+var hero := HERO                 # hero sketch shown now (set_act)
 var hero_anim := "idle"          # frame set shown: idle, walk, attack
 var _hero_frames := {}           # set id -> {frames, anchor, fps}
 var _anim_t := 0.0
@@ -118,13 +123,32 @@ func _ready() -> void:
 	sprite.centered = false
 	sprite.position = Vector2(0, HERO_PIVOT / PLACEHOLDER_HERO_SCALE)   # feet back on the fighter's position
 	body.add_child(sprite)
+	_load_hero()
+
+func _load_hero() -> void:
 	for set_id in ["idle", "walk", "attack"]:
 		_hero_frames[set_id] = _load_hero_set(set_id)
 	_show_hero(0.0)
 
-## One baked frame set of the hero sketch (tools/bake_hero.sh): {frames, anchor, fps}.
+## The act's body and slot-1 weapon: Act I = Pigtails with the scissors, Act II = Bimba with the Pastellone.
+## Collision, stats and the other slots are untouched.
+func set_act(act: int) -> void:
+	weapons[0] = BASIC_WEAPONS.get(act, "scissors")
+	var h: String = HEROES.get(act, HERO)
+	if h != hero:
+		hero = h
+		_load_hero()
+
+## The weapon in slot 1 (Square / J): "scissors" or "pastellone".
+func basic_weapon() -> String:
+	return weapons[0]
+
+func has_crayon() -> bool:
+	return weapons[0] == "pastellone"
+
+## One baked frame set of the hero sketch (tools/bake_hero.sh, bake_bimba.sh): {frames, anchor, fps}.
 func _load_hero_set(set_id: String) -> Dictionary:
-	var dir := "res://assets/hero/%s/%s/" % [HERO, set_id]
+	var dir := "res://assets/hero/%s/%s/" % [hero, set_id]
 	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "meta.json"))
 	var frames: Array[Texture2D] = []
 	for i in int(meta.frames):
@@ -172,7 +196,7 @@ func _physics_process(delta: float) -> void:
 		facing = dir.normalized()
 	if FighterInput.pressed("fighter_dash"):
 		dash(dir)
-	var scissors := weapon_action("scissors")
+	var scissors := weapon_action(basic_weapon())     # slot 1: scissors, or the Pastellone in Act II
 	if scissors != "" and FighterInput.pressed(scissors):
 		var pile := pile_in_reach()
 		if pile:
@@ -308,10 +332,16 @@ func attack() -> void:
 	var spin := combo_step == COMBO_LENGTH
 	_swing_left = PLACEHOLDER_SPIN_TIME if spin else PLACEHOLDER_SNIP_TIME
 	var hits := 0
+	var crayon := has_crayon()
+	# The Pastellone is blunt: its own base damage instead of the scissors', and it shoves what it hits.
+	var damage := attack_damage - PLACEHOLDER_ATTACK_DAMAGE + PLACEHOLDER_CRAYON_DAMAGE if crayon else attack_damage
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e is Node2D and e.has_method("take_damage") and _in_reach(e.global_position - global_position, spin):
-			e.take_damage(attack_damage * next_hit_multiplier)
+			var away: Vector2 = e.global_position - global_position
+			e.take_damage(maxi(damage, 0) * next_hit_multiplier)
 			hits += 1
+			if crayon and e is CharacterBody2D and is_instance_valid(e) and not e.is_queued_for_deletion():
+				e.move_and_collide((away.normalized() if away != Vector2.ZERO else facing) * PLACEHOLDER_CRAYON_PUSH)
 	if hits > 0 and next_hit_multiplier != 1:
 		next_hit_multiplier = 1
 	_spawn_trail(CutTrail.Kind.SPIN if spin else CutTrail.Kind.SNIP, global_position, global_position + facing, combo_step)
@@ -376,7 +406,7 @@ func dash(direction := Vector2.ZERO) -> bool:
 
 func _spawn_trail(kind: CutTrail.Kind, from: Vector2, to: Vector2, step := 0) -> void:
 	var t := CutTrail.new()
-	t.setup(kind, from, to, step)
+	t.setup(kind, from, to, step, has_crayon() and kind != CutTrail.Kind.DASH)
 	add_child(t)
 
 func _draw() -> void:
@@ -523,7 +553,7 @@ func use_weapon(weapon_id: String) -> void:
 
 func break_weapon(weapon_id: String) -> void:
 	var i := weapons.find(weapon_id)
-	if i < 0 or weapon_id == "scissors":
+	if i < 0 or weapon_id in BASIC_WEAPONS.values():
 		return
 	weapons[i] = ""
 	weapon_uses.erase(weapon_id)

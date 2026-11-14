@@ -97,7 +97,7 @@ func _hook(node: Node) -> void:
 		"FloorView":
 			node.stairs_entered.connect(func(_s): play("flip", 0.7))
 		"Fighter":
-			node.snipped.connect(_on_snipped)
+			node.snipped.connect(_on_snipped.bind(node))
 			node.dashed.connect(func(_d): play("whoosh"))
 			node.rolled.connect(func(_d): play("whoosh", 0.7))
 			node.damaged.connect(func(_a): play("hit"))
@@ -125,7 +125,12 @@ func _on_mob_acted(event_name: String, mob: Node) -> void:
 	var s: Array = MOB_SOUNDS.get("%s:%s" % [mob.mob_id, event_name], ["pop", 1.0])
 	play(s[0], s[1])
 
-func _on_snipped(step: int, hits: int) -> void:
+func _on_snipped(step: int, hits: int, fighter: Node) -> void:
+	if fighter.has_crayon():       # Act II: the Pastellone scribbles and thumps instead of cutting
+		play("scribble", 0.9 if step >= 3 else 1.2 + 0.1 * step)
+		if hits > 0:
+			play("hit", 0.8)
+		return
 	if step >= 3:
 		play("swish", 0.85)   # spin cut
 	else:

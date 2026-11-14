@@ -318,4 +318,14 @@
   on any canvas: `CardHandUI.paint_card()` (static; keeps textures in a static cache or they draw white). Online: pick
   = command `{"remember": id}`. Screenshot: `res://scenes/level_1.tscn -- --forget-cards`. 921 tests pass. Not tested
   online with two real games.
-  Next: A4 Bimba + Pastellone + pop-up (PAUSE: author OKs the look).
+  A4 done (2026-11-15, PAUSE: author OKs the look): `Fighter.set_act(act)` (main.gd calls it) picks the body and
+  slot 1: Act II = Bimba (`bash tools/bake_bimba.sh`, then `tools/crop_frames.gd` + `--import` -> `assets/hero/bimba/`;
+  K15's legs got their own groups for the walk cycle) with the Pastellone (`Fighter.BASIC_WEAPONS`, `basic_weapon()`,
+  `has_crayon()`): same combo and mana, never breaks, `PLACEHOLDER_CRAYON_DAMAGE` (1 = same as scissors for now),
+  shoves what it hits (`PLACEHOLDER_CRAYON_PUSH`), red scribble trails and a slow-fading spin ring (`CutTrail.crayon`),
+  sounds scribble + hit. Pop-up `scripts/story/scissors_popup.gd`: shown when `go_to_act()` loads Act II (progress
+  key `intro`, not saved: a rejoin skips it), game stopped under it, any button closes it once both lines show;
+  online: command `{"popup": "close"}`. Fighter API only gained things. Screenshots: `res://scenes/level_1.tscn --
+  --act2 --shot-frames=130` (pop-up), `res://scenes/level_2.tscn -- --showcase-crayon --shot-frames=6`. 947 tests
+  pass. Not tested online with two real games.
+  Next: A5 Kindergarten layout.

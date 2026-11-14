@@ -227,8 +227,10 @@ Baule Mio-Mio's "Capriccio" attack and the Capriccio card share a name: the mob'
 - **A2 Act break + Act II shell.** Built (2026-11-13). Claude's defaults (author may change): Italian text only, default
   font, the deck and gear come along into Act II until A3 / A4 take them away.
 - **A3 Forget your cards.** Built (2026-11-14), see section 2. Not tested online with two real games.
-- **A4 Bimba + Pastellone + pop-up (PAUSE: author OKs the look).** Bake K15, sprite swap by act, crayon combo,
-  scissors gone, pop-up. Done when: tests show slot 1 = Pastellone in act 2, scissors in act 1, combo hits; screenshot.
+- **A4 Bimba + Pastellone + pop-up (PAUSE: author OKs the look).** Built (2026-11-15), see section 2. Claude's
+  defaults (author may change): the pop-up shows line 1, then line 2 + the crayon after 1.2 s, and only then a button
+  closes it; Italian text only; the Pastellone shoves every mob it hits 40 px; its sounds are "scribble" + "hit".
+  Not tested online with two real games.
 - **A5 Kindergarten layout.** Indoors (Ingresso, Aula dei Colori, Bagno, Mensa, Nanna, Sala Giochi) + playground
   with its 4 sub-areas, props, road tiles, puddles, sand, slide, toy piles, gates, room order. No mobs. Done when:
   the walk test visits every room and sub-area through every doorway; screenshots of both floors.
@@ -258,6 +260,8 @@ cards) goes into `main.progress()` for rejoin.
 - "Remember 1 card" (A3 built): are the hammer set (Lancio, Richiamo, Terremoto) and the follower cards (Stagista,
   Ruggito, Incoraggiamento) generic (now: yes, they stay in the deck) or Act I cards (forgotten / pickable)?
 - With every mob a mini boss, do rooms keep 5 mobs (plan) or fewer?
+- Pastellone damage (A4 built): the plan says "less than scissors", but scissors deal 1 and damage is whole numbers,
+  so `PLACEHOLDER_CRAYON_DAMAGE` is 1 too (same as scissors) until the author sets the numbers.
 - The starter deck list is still Claude's placeholder from balance B4 (Panino x2, Rage x2, Shield x2, Greed, Fast
   Boost, Rotolata, Palla ombra, Martellone, Palline di carta).
 - Who speaks in the party dialogue (an NPC the author makes, the mobs, a narrator)? Needed to place them in the room.

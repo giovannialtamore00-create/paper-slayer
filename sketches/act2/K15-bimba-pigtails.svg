@@ -77,11 +77,18 @@
         <g transform="translate(24 -70)"><g class="tailR"><path d="M0,0 Q18,2 16,16 Q14,26 6,30 Q8,20 2,10 Z" fill="#7a4a2a"/></g></g>
       </g>
       <!-- short legs, red shoes -->
+      <!-- each leg in its own group (hip at 0,0) so the bake can add a walk cycle; the sketch itself does not move them -->
       <g filter="url(#wobble)" stroke-linecap="round">
-        <path d="M-7,-14 L-7,-3 M7,-14 L7,-3" stroke="#f6d2b0" stroke-width="6"/>
-        <path d="M-7,-14 L-7,-3 M7,-14 L7,-3" stroke="#1f1d24" stroke-width="1.2" opacity=".6"/>
-        <ellipse cx="-8" cy="-1" rx="7" ry="4" fill="#d6443a" stroke="#1f1d24" stroke-width="2"/>
-        <ellipse cx="9" cy="-1" rx="7" ry="4" fill="#d6443a" stroke="#1f1d24" stroke-width="2"/>
+        <g transform="translate(-7 -14)"><g class="legB">
+          <path d="M0,0 L0,11" stroke="#f6d2b0" stroke-width="6"/>
+          <path d="M0,0 L0,11" stroke="#1f1d24" stroke-width="1.2" opacity=".6"/>
+          <ellipse cx="-1" cy="13" rx="7" ry="4" fill="#d6443a" stroke="#1f1d24" stroke-width="2"/>
+        </g></g>
+        <g transform="translate(7 -14)"><g class="legF">
+          <path d="M0,0 L0,11" stroke="#f6d2b0" stroke-width="6"/>
+          <path d="M0,0 L0,11" stroke="#1f1d24" stroke-width="1.2" opacity=".6"/>
+          <ellipse cx="2" cy="13" rx="7" ry="4" fill="#d6443a" stroke="#1f1d24" stroke-width="2"/>
+        </g></g>
       </g>
       <!-- smock -->
       <path d="M-20,-12 L-16,-40 Q0,-46 16,-40 L20,-12 Z" fill="url(#check)" stroke="#1f1d24" stroke-width="2.5" stroke-linejoin="round" filter="url(#wobble)"/>

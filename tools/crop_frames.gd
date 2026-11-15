@@ -30,6 +30,27 @@ const ANCHORS := {
 	"book_golem/idle": Vector2(300, 372),        # boss sets (tools/bake_boss.sh); anchor = tornado tip
 	"book_golem/cast": Vector2(300, 372),
 	"book_golem/teleport": Vector2(300, 372),
+	# Act II kindergarten (tools/bake_kindergarten.sh, sketches/act2/K01-K13); anchor = ground point
+	"wind_up_car": Vector2(150, 336),
+	"block_tower": Vector2(192, 332),
+	"torn_teddy": Vector2(180, 332),
+	"rubber_duck": Vector2(190, 330),
+	"bubble_bottle": Vector2(160, 332),
+	"soap_bubble": Vector2(232, 234),     # centre
+	"glue_bottle": Vector2(196, 332),
+	"glue_puddle": Vector2(436, 330),     # centre
+	"play_dough": Vector2(150, 332),
+	"dough_half": Vector2(140, 332),
+	"worms": Vector2(150, 334),           # hole centre
+	"dirt_clod": Vector2(160, 276),       # centre
+	"worm_hole": Vector2(150, 334),       # centre
+	"big_worm": Vector2(220, 332),        # middle of the body
+	"snail": Vector2(140, 332),
+	"dandelion": Vector2(170, 332),
+	"seed": Vector2(184, 192),
+	"sand_bucket": Vector2(150, 332),
+	"sand_castle": Vector2(380, 333),
+	"toy_chest": Vector2(160, 332),
 }
 ## The hero's frame sets (tools/bake_hero.sh), under assets/hero/. Anchor = between her feet.
 const HERO_ANCHORS := {

@@ -237,7 +237,7 @@ Baule Mio-Mio's "Capriccio" attack and the Capriccio card share a name: the mob'
   the front door answers "Sei ancora troppo piccola." (author's line, 2026-11-15); each sub-area has 1-2 gaps in its
   hedge; the slide runs left to right in 0.45 s; a puddle slide lasts about 70 px; toy piles still give the Act I
   reward offer until A10; worm holes come with the Lombrichi (A8); no worm holes, castles or NPCs placed.
-- **A6 Mob art.** Author approved the K01-K13 sketches as they are (2026-11-15); not baked yet. Bake + crop -> `assets/mobs/`.
+- **A6 Mob art.** Built (2026-11-15); see Status in CLAUDE.md for the frame-set names.
 - **A7 Indoor mobs** K01-K07 + bubbles + soggy cards + glue. Done when: each mob's signature has a test; rooms lock
   and clear; every mob shows its bubble.
 - **A8 Playground mobs** K08-K12 + bubbles + split / sprout / castle / puck rules. Same Done check.

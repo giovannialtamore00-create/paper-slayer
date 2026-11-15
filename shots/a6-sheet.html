@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><body style="margin:8px;background:#fbf8ee;font:12px sans-serif">
+<script>
+const mobs = ["wind_up_car","block_tower","torn_teddy","rubber_duck","bubble_bottle","glue_bottle","play_dough","worms","big_worm","snail","dandelion","sand_bucket","toy_chest"];
+const stills = ["soap_bubble","glue_puddle","dough_half","dirt_clod","worm_hole","seed","sand_castle"];
+const frames = [0, 6, 12, 17, 20, 23, 26, 30, 36, 42];
+let h = "";
+for (const m of mobs) {
+  h += `<div style="display:flex;align-items:flex-end;gap:6px;border-bottom:1px solid #ccc"><b style="width:90px">${m}</b>`;
+  for (const f of frames) h += `<img style="outline:1px dotted #aaa" src="../assets/mobs/${m}/frame_${String(f).padStart(2, "0")}.png">`;
+  h += "</div>";
+}
+h += `<div style="display:flex;align-items:flex-end;gap:14px">`;
+for (const s of stills) h += `<span>${s}<br><img style="outline:1px dotted #aaa" src="../assets/mobs/${s}/frame_00.png"></span>`;
+document.body.innerHTML += h + "</div>";
+</script>

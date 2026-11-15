@@ -90,6 +90,7 @@ func _run() -> void:
 	await _test_online_rejoin_as_guest()
 	await _test_online_rejoin_from_menu()
 	_test_menu_scene()
+	_test_kindergarten_art()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -999,6 +1000,27 @@ func _test_mob_attacks() -> void:
 	await _frames(int(AppealGhost.PLACEHOLDER_APPEAL_TIME * 60) + 2)
 	mob.take_damage(99)
 	_check(beaten[0], "second defeat is final")
+
+# ---------- A6: kindergarten mob art (K01-K13, tools/bake_kindergarten.sh) ----------
+
+const KINDERGARTEN_MOB_IDS := ["wind_up_car", "block_tower", "torn_teddy", "rubber_duck", "bubble_bottle",
+	"glue_bottle", "play_dough", "worms", "big_worm", "snail", "dandelion", "sand_bucket", "toy_chest"]
+const KINDERGARTEN_PROP_IDS := ["soap_bubble", "glue_puddle", "dough_half", "dirt_clod", "worm_hole", "seed",
+	"sand_castle"]
+
+func _test_kindergarten_art() -> void:
+	print("Kindergarten mob art")
+	for id in KINDERGARTEN_MOB_IDS:
+		var meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/mobs/%s/meta.json" % id))
+		_check(meta != null and int(meta.frames) == 48, "%s: 48 frames" % id)
+		var ok := true
+		for i in 48:
+			ok = ok and load("res://assets/mobs/%s/frame_%02d.png" % [id, i]) is Texture2D
+		_check(ok, "%s: every frame loads" % id)
+		_check(meta != null and meta.size[0] > 20 and meta.size[1] > 20, "%s: frames are not empty" % id)
+	for id in KINDERGARTEN_PROP_IDS:
+		var tex = load("res://assets/mobs/%s/frame_00.png" % id)
+		_check(tex is Texture2D and tex.get_width() > 8 and tex.get_height() > 8, "%s sprite loads, not empty" % id)
 
 # ---------- M5: History mobs ----------
 

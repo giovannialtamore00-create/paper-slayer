@@ -342,4 +342,12 @@
   `res://scenes/level_2.tscn -- --at=31,8 --zoom=0.36` and `-- --floor=1 --at=42,18 --zoom=0.27`. 1028 tests pass
   (real walk through all 11 rooms and 16 doorways). The kindergarten's front door says "Sei ancora troppo piccola."
   (author's line; door `"line"` in the level data). 1029 tests pass.
-  Next: A6 Mob art: bake K01-K13 (sketches approved by the author 2026-11-15, not baked yet).
+- A6 mob art done: K01-K13 baked (`bash tools/bake_kindergarten.sh [set names]`, all = ~7 min; then
+  `tools/crop_frames.gd` + `--import`) -> `assets/mobs/`: `wind_up_car`, `block_tower`, `torn_teddy`, `rubber_duck`,
+  `bubble_bottle`, `glue_bottle`, `play_dough`, `worms` (one worm; the game picks the hole), `big_worm`, `snail`,
+  `dandelion`, `sand_bucket`, `toy_chest` (48 frames each, one 4 s loop). Stills: `soap_bubble`, `glue_puddle`,
+  `dough_half`, `dirt_clod`, `worm_hole`, `seed`, `sand_castle`. Baked out (the game moves / draws them): each mob's
+  travel (drive, lunge, slide, shell run, bucket leap), the tower's warning line, the duck's jet + soggy card, the
+  bucket's landing shadow, the chest's target card + stolen loot, the big worm's cut (second face). Art only: no mob
+  scripts, not in any room. Contact sheet: `shots/a6-sheet.html`. 1075 tests pass.
+  Next: A7 Indoor mobs (K01-K07).

@@ -21,6 +21,7 @@ const PLACEHOLDER_TALK_RANGE := 110.0      # px from the door's middle for inter
 var rect: Rect2i                             # door tiles
 var needs := ""                              # room id that must be cleared ("" = always open)
 var swing := -1.0                            # the open leaves fold up (-1) or down (+1) the page
+var line := REFUSE_LINE                      # what the shut door says (door "line" in the level data)
 var is_open := false
 var fighter: Fighter                         # set by the Dungeon after the floor is built
 var bubble: SpeechBubble
@@ -30,6 +31,7 @@ func setup(door: Dictionary, open_now: bool) -> void:
 	rect = door.rect
 	needs = door.get("needs", "")
 	swing = door.get("swing", -1.0)
+	line = door.get("line", REFUSE_LINE)
 	is_open = open_now
 	position = FloorView.px(rect).get_center()
 	z_index = 2
@@ -67,7 +69,7 @@ func _physics_process(_delta: float) -> void:
 ## The door says no; `shove` pushes the fighter away from it.
 func refuse(shove: bool) -> void:
 	if not bubble.is_showing():
-		bubble.say(REFUSE_LINE, PLACEHOLDER_BUBBLE_TIME)
+		bubble.say(line, PLACEHOLDER_BUBBLE_TIME)
 	if shove and fighter:
 		fighter.knockback(Vector2(0, swing) * PLACEHOLDER_PUSH_BACK)
 	refused.emit()

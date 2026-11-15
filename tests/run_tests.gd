@@ -2666,6 +2666,8 @@ func _test_level2_walkthrough() -> void:
 	await _frames(20)
 	Input.action_release("fighter_down")
 	_check(not front.is_open and front.bubble.is_showing() and d.room_at(d.fighter.global_position) == "ingresso", "the front door stays shut")
+	_check(front.bubble.text == "Sei ancora troppo piccola." and d.view.doors[0].line == FrontDoor.REFUSE_LINE,
+		"it says 'Sei ancora troppo piccola.' (bubble: %s)" % front.bubble.text)
 
 func _test_level2_ground() -> void:
 	print("level 2 ground: sand, puddles, slide")

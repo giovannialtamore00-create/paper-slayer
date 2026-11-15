@@ -90,7 +90,8 @@ const FLOORS := [
 			Rect2i(54, 33, 4, 2)],                                                  # playground door + threshold
 		"stairs": [{"rect": Rect2i(54, 34, 4, 1), "dir": "out", "to": 1, "arrive": Vector2i(42, 3)}],
 		"doors": [{"rect": Rect2i(54, 33, 4, 1), "needs": "sala_giochi", "swing": -1.0},   # to the playground
-			{"rect": Rect2i(9, 33, 4, 1), "needs": "nobody_leaves", "swing": -1.0}],        # front door: never opens
+			{"rect": Rect2i(9, 33, 4, 1), "needs": "nobody_leaves", "swing": -1.0,          # front door: never opens
+				"line": "Sei ancora troppo piccola."}],                                   # author's line (2026-11-15)
 		"decor": [
 			["drawing", Vector2i(5, 15)], ["drawing", Vector2i(16, 15)], ["drawing", Vector2i(23, 15)],
 			["drawing", Vector2i(36, 15)], ["drawing", Vector2i(43, 15)], ["drawing", Vector2i(56, 15)],

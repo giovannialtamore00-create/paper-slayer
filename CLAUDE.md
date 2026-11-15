@@ -340,5 +340,6 @@
   `Dungeon.slid`). Toy piles = `DocumentPile.toys` (same rules; still give the Act I reward offer until A10).
   Fighter API only gained: `ground_factor`, `slippery`. Debug: `--at=X,Y` start tile. Screenshots:
   `res://scenes/level_2.tscn -- --at=31,8 --zoom=0.36` and `-- --floor=1 --at=42,18 --zoom=0.27`. 1028 tests pass
-  (real walk through all 11 rooms and 16 doorways).
-  Next: A6 Mob art (PAUSE: author approves or redraws the K01-K13 sketches first).
+  (real walk through all 11 rooms and 16 doorways). The kindergarten's front door says "Sei ancora troppo piccola."
+  (author's line; door `"line"` in the level data). 1029 tests pass.
+  Next: A6 Mob art: bake K01-K13 (sketches approved by the author 2026-11-15, not baked yet).

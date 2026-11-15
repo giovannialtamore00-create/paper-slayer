@@ -9,6 +9,7 @@ class_name Deck
 
 signal changed
 signal card_burned(id: String)
+signal card_played(id: String)
 
 enum PlayResult { PLAYED, NOT_ENOUGH_MANA, INVALID, FROZEN }
 enum DrawResult { DRAWN, HAND_FULL, DECK_EMPTY, NOT_ENOUGH_MANA }
@@ -19,10 +20,12 @@ const MAX_HAND := 5                       # no draw or return goes past this
 const PLACEHOLDER_DRAW_COST := 3          # mana for B's paid draw (BALANCE §3)
 const PLACEHOLDER_BURN_TIME := 5.0        # s a burning card can still be played
 const PLACEHOLDER_FREEZE_TIME := 8.0      # s a frozen card stays frozen
+const PLACEHOLDER_SOGGY_TIME := 6.0       # s a soggy card (Bagnata) stays wet
+const PLACEHOLDER_SOGGY_COST := 1         # extra mana a soggy card costs
 
 var draw_pile: Array[String] = []
 var hand: Array[String] = []
-var hand_state: Array = []                # per hand card: {"burn": s left (0 = not burning), "frozen": s left}
+var hand_state: Array = []                # per hand card: {"burn": s left (0 = not burning), "frozen": s left, "soggy": s left}
 var burned: Array[String] = []            # cards lost to fire, gone for good
 var played: Array[String] = []           # played cards, oldest first
 var free_cards := 0                       # Cavillo: the next card(s) cost 0 mana
@@ -138,7 +141,7 @@ func play(index: int, ctx: Dictionary) -> PlayResult:
 	if CardLibrary.refusal(id, ctx) != "":
 		return PlayResult.INVALID
 	var free := free_cards > 0
-	if not free and not Game.spend_mana(CardLibrary.play_cost(id, ctx)):
+	if not free and not Game.spend_mana(CardLibrary.play_cost(id, ctx) + soggy_cost(index)):
 		return PlayResult.NOT_ENOUGH_MANA
 	if free:
 		free_cards -= 1
@@ -146,6 +149,7 @@ func play(index: int, ctx: Dictionary) -> PlayResult:
 	hand_state.remove_at(index)
 	CardLibrary.apply(id, ctx)
 	played.append(id)
+	card_played.emit(id)
 	changed.emit()
 	return PlayResult.PLAYED
 
@@ -188,12 +192,41 @@ func freeze_random_card() -> int:
 	changed.emit()
 	return i
 
-## Runs the timers: frozen cards thaw, burning cards burn away when their time is up.
+## Water hit (Paperella): one random card that isn't soggy yet gets soggy (Bagnata): it costs more mana until it
+## dries. Returns its index, or -1.
+func soak_random_card() -> int:
+	_sync_state()
+	var options := []
+	for i in hand.size():
+		if not is_soggy(i):
+			options.append(i)
+	if options.is_empty():
+		return -1
+	var i: int = options[rng.randi_range(0, options.size() - 1)]
+	hand_state[i].soggy = PLACEHOLDER_SOGGY_TIME
+	changed.emit()
+	return i
+
+func is_soggy(i: int) -> bool:
+	return soggy_left(i) > 0.0
+
+func soggy_left(i: int) -> float:
+	_sync_state()
+	return hand_state[i].get("soggy", 0.0) if i >= 0 and i < hand_state.size() else 0.0
+
+## Extra mana hand[i] costs right now (soggy).
+func soggy_cost(i: int) -> int:
+	return PLACEHOLDER_SOGGY_COST if is_soggy(i) else 0
+
+## Runs the timers: frozen cards thaw, soggy cards dry, burning cards burn away when their time is up.
 func tick(delta: float) -> void:
 	_sync_state()
 	var any := false
 	for i in range(hand.size() - 1, -1, -1):
 		var s: Dictionary = hand_state[i]
+		if s.get("soggy", 0.0) > 0.0:
+			s.soggy = maxf(s.soggy - delta, 0.0)
+			any = true
 		if s.frozen > 0.0:
 			s.frozen = maxf(s.frozen - delta, 0.0)
 			any = true
@@ -223,7 +256,7 @@ func burn_left(i: int) -> float:
 	return maxf(hand_state[i].burn, 0.0) if i >= 0 and i < hand_state.size() else 0.0
 
 func _fresh_state() -> Dictionary:
-	return {"burn": 0.0, "frozen": 0.0}
+	return {"burn": 0.0, "frozen": 0.0, "soggy": 0.0}
 
 ## The hand was replaced from outside (hand.assign in showcases/tests): start every card clean.
 func _sync_state() -> void:

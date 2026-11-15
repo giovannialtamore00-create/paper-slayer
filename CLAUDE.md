@@ -350,4 +350,17 @@
   travel (drive, lunge, slide, shell run, bucket leap), the tower's warning line, the duck's jet + soggy card, the
   bucket's landing shadow, the chest's target card + stolen loot, the big worm's cut (second face). Art only: no mob
   scripts, not in any room. Contact sheet: `shots/a6-sheet.html`. 1075 tests pass.
-  Next: A7 Indoor mobs (K01-K07).
+- A7 indoor mobs done (2026-11-15; `scripts/mobs/`, each file's top comment has its rules): `wind_up_car` (K01, in
+  no room until A8 / A9: only drives on `"roads"`), `block_tower`, `torn_teddy`, `rubber_duck` (only moves on
+  `"puddles"`), `bubble_bottle` + `soap_bubble.gd`, `glue_bottle` + `glue_puddle.gd`, `play_dough`. Rooms (5 each):
+  Aula 2 Colla 2 Plastilina 1 Torre; Bagno 3 Paperella 2 Bolle; Mensa 2 Torre, Plastilina, Paperella, Colla; Nanna
+  3 Peluche 2 Bolle; the Sala Giochi (no mobs until A9) opens when the 4 are cleared. Act II mobs: health x
+  `Mob.PLACEHOLDER_ACT2_MOB_HEALTH_MULT` (1.5), damage +1 category (`Mob.act2_health()` / `act2_damage()`).
+  Soggy cards: a "water" element hit (`Fighter.take_element_hit`) -> `Deck.soak_random_card()`, +1 mana for 6 s,
+  blue dripping card. `Mob.loop_hold` pauses a sketch loop on a frame (drive, hug). `FloorView.adopt_mob()` adds a
+  mob born mid-fight to the room (Plastilina's half). `Deck.card_played` signal (a card frees her from the hug).
+  Fighter API only gained: `glue_factor`, `silenced`. Debug: `--spawn=<mob id>`, `--showcase-soggy`. Screenshots
+  (add `--fixed-fps 60` so frames = game time): `res://scenes/level_2.tscn -- --at=31,7 --zoom=0.75
+  --shot-frames=128` (Bagno; Aula 12,9, Mensa 50,9, Nanna 30,25; car: `--at=47,27 --spawn=wind_up_car`).
+  1179 tests pass. Not tested online with two real games. Sounds for the new mobs come in A12 (they pop for now).
+  Next: A8 Playground mobs (K08-K12).

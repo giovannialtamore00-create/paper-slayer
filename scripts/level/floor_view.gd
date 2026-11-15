@@ -4,6 +4,7 @@ class_name FloorView
 ## collisions, stair triggers, and the ballpoint-pen drawing (blue ink on paper, mostly empty).
 
 signal stairs_entered(stair: Dictionary)
+signal mob_adopted(mob: Mob)                # a mob joined a room mid-fight (adopt_mob)
 
 const T := LevelData.TILE
 const PAPER := Color(0.97, 0.95, 0.89)
@@ -51,6 +52,13 @@ static func make_mob(mob_id: String) -> Mob:
 		"book_golem": return BookGolem.new()
 		"ember_imp": return EmberImp.new()
 		"frost_imp": return FrostImp.new()
+		"wind_up_car": return WindUpCar.new()
+		"block_tower": return BlockTower.new()
+		"torn_teddy": return TornTeddy.new()
+		"rubber_duck": return RubberDuck.new()
+		"bubble_bottle": return BubbleBottle.new()
+		"glue_bottle": return GlueBottle.new()
+		"play_dough": return PlayDough.new()
 	push_error("Unknown mob id: %s" % mob_id)
 	return null
 
@@ -135,6 +143,17 @@ func _spawn_mob(r: Dictionary, i: int) -> Mob:
 	mobs_by_room[r.id].append(mob)
 	add_child(mob)
 	return mob
+
+## A mob born in the middle of a fight (the Plastilina's second half) joins the room's mobs: the room is
+## cleared only when it is beaten too. Not from the room's "mobs" list (spawn_index -1).
+func adopt_mob(mob: Mob, room_id: String) -> void:
+	mob.room_id = room_id
+	if not mobs_by_room.has(room_id):
+		mobs_by_room[room_id] = []
+	mob.tree_exiting.connect(func(): mobs_by_room[room_id].erase(mob))
+	mobs_by_room[room_id].append(mob)
+	add_child(mob)
+	mob_adopted.emit(mob)
 
 ## After a loot pile bursts: the room's dead mobs come back (living ones stay). Returns the new mobs.
 ## The doors don't lock for them (fight or flee).

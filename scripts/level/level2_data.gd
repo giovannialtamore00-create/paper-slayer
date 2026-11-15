@@ -1,7 +1,8 @@
 class_name Level2Data
 ## Level 2: the kindergarten (Act II). Same format as LevelData, read by Dungeon when its `act` is 2.
 ## Floor 0 = "Dentro" (indoors), 1 = "Il Cortile" (playground), joined by a door (stairs "out" / "in").
-## No mobs yet (milestones A7-A9 add "mobs" to the rooms; a room without mobs counts as done for gates).
+## Mobs: the 4 indoor rooms (A7). Sala Giochi and the playground get theirs in A8-A9; a room without mobs
+## counts as done for gates.
 ## Extra keys, on top of LevelData's:
 ## Floor "outdoor": true = hedges instead of walls. Floor "loot": "toys" = loot piles are toy piles.
 ## Floor "decor": [kind, tile] drawing only (drawing / hooks on a corridor wall, mobile on the floor).
@@ -30,6 +31,8 @@ const FLOORS := [
 					["paint", Rect2i(4, 12, 1, 1)], ["paint", Rect2i(19, 8, 1, 1)], ["paint", Rect2i(11, 8, 1, 1)],
 				],
 				"loot": Vector2i(19, 2),
+				"mobs": [["glue_bottle", Vector2i(8, 4)], ["glue_bottle", Vector2i(17, 4)], ["play_dough", Vector2i(10, 9)],
+					["play_dough", Vector2i(13, 11)], ["block_tower", Vector2i(12, 5)]],
 				"npcs": []},
 			{"id": "bagno", "name": "Bagno", "rect": Rect2i(23, 1, 16, 13),
 				"cuts": [],
@@ -40,6 +43,8 @@ const FLOORS := [
 				],
 				"puddles": [Rect2i(26, 5, 4, 3), Rect2i(33, 6, 4, 3), Rect2i(25, 9, 3, 2), Rect2i(31, 10, 2, 2)],
 				"loot": Vector2i(37, 12),
+				"mobs": [["rubber_duck", Vector2i(27, 6)], ["rubber_duck", Vector2i(35, 7)], ["rubber_duck", Vector2i(26, 9)],   # on puddles
+					["bubble_bottle", Vector2i(30, 3)], ["bubble_bottle", Vector2i(37, 5)]],
 				"npcs": []},
 			{"id": "mensa", "name": "Mensa", "rect": Rect2i(41, 1, 19, 13),
 				"cuts": [],
@@ -51,6 +56,8 @@ const FLOORS := [
 				],
 				"puddles": [Rect2i(49, 6, 3, 2), Rect2i(56, 7, 2, 2), Rect2i(44, 12, 3, 1)],   # juice spills
 				"loot": Vector2i(58, 2),
+				"mobs": [["block_tower", Vector2i(50, 3)], ["block_tower", Vector2i(45, 7)], ["play_dough", Vector2i(54, 7)],
+					["rubber_duck", Vector2i(50, 6)], ["glue_bottle", Vector2i(58, 11)]],   # the duck sits on a juice spill
 				"npcs": []},
 			{"id": "ingresso", "name": "Ingresso", "rect": Rect2i(3, 20, 16, 13),      # empty and safe; the party is here (A11)
 				"cuts": [],
@@ -69,6 +76,8 @@ const FLOORS := [
 					["cot", Rect2i(23, 30, 1, 2)], ["cot", Rect2i(26, 30, 1, 2)], ["cot", Rect2i(29, 30, 1, 2)], ["cot", Rect2i(33, 30, 1, 2)],
 				],
 				"loot": Vector2i(37, 31),
+				"mobs": [["torn_teddy", Vector2i(24, 25)], ["torn_teddy", Vector2i(31, 24)], ["torn_teddy", Vector2i(35, 28)],
+					["bubble_bottle", Vector2i(31, 29)], ["bubble_bottle", Vector2i(22, 28)]],
 				"npcs": []},
 			{"id": "sala_giochi", "name": "Sala Giochi", "rect": Rect2i(41, 20, 19, 13),
 				"cuts": [],

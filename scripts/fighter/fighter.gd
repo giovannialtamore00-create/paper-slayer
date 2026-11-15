@@ -79,6 +79,8 @@ var passive_slots := 1                   # passives: 1 slot by default, up to 3
 var passives: Array[String] = []
 var move_factor := 1.0                   # speed multiplier set by a weapon (hammer wind-up)
 var ground_factor := 1.0                 # walking speed multiplier set by the floor (sand); dash and roll ignore it
+var glue_factor := 1.0                   # set by the floor (glue puddles): below 1 = stuck, slow walk and no dash
+var silenced := false                    # trapped in a soap bubble: no weapon or ability button works
 var slippery := false                    # set by the floor (puddles): she slides a bit after she stops walking
 const PLACEHOLDER_SLIP := 700.0          # px/s lost per second while sliding on a puddle (lower = longer slide)
 var _slip := Vector2.ZERO
@@ -215,7 +217,7 @@ func _physics_process(delta: float) -> void:
 		velocity = _dash_dir * (PLACEHOLDER_DASH_DISTANCE / PLACEHOLDER_DASH_TIME) * (step / delta)
 		_dash_left -= delta
 	else:
-		velocity = dir * move_speed * move_factor * ground_factor * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
+		velocity = dir * move_speed * move_factor * ground_factor * glue_factor * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
 		if slippery and dir == Vector2.ZERO and not rooted:
 			_slip = _slip.move_toward(Vector2.ZERO, PLACEHOLDER_SLIP * delta)
 			velocity = _slip
@@ -398,7 +400,7 @@ func _in_reach(to: Vector2, spin: bool) -> bool:
 
 ## Quick burst in `direction` (facing if zero). Cancels any attack. Stops at walls. False if on cooldown.
 func dash(direction := Vector2.ZERO) -> bool:
-	if dead or rooted or is_dashing() or is_rolling() or _dash_cooldown > 0.0 \
+	if dead or rooted or glue_factor < 1.0 or is_dashing() or is_rolling() or _dash_cooldown > 0.0 \
 			or not pay_mana(PLACEHOLDER_ACTION_MANA):
 		return false
 	_swing_left = 0.0
@@ -479,6 +481,8 @@ func push(offset: Vector2) -> void:
 func revive() -> void:
 	dead = false
 	rooted = false
+	silenced = false
+	glue_factor = 1.0
 	_knockback = Vector2.ZERO
 	_swing_left = 0.0
 	_combo_left = 0.0
@@ -517,12 +521,12 @@ func equip_weapon(weapon_id: String) -> bool:
 ## Input action of the attack slot holding this weapon, or "" if not equipped.
 func weapon_action(weapon_id: String) -> String:
 	var i := weapons.find(weapon_id)
-	return "fighter_attack_%d" % (i + 1) if i >= 0 else ""
+	return "fighter_attack_%d" % (i + 1) if i >= 0 and not silenced else ""
 
 ## Input action of the ability button holding this ability, or "" if it has none.
 func ability_action(ability_id: String) -> String:
 	var i := ability_buttons.find(ability_id)
-	return "fighter_ability_%d" % (i + 1) if i >= 0 else ""
+	return "fighter_ability_%d" % (i + 1) if i >= 0 and not silenced else ""
 
 ## Switches a passive on (B plays the card, the fighter uses it). False if already on or no free slot.
 func add_passive(passive_id: String) -> bool:

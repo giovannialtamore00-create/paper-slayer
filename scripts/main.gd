@@ -76,6 +76,11 @@ func _ready() -> void:
 			deck.tick(3.0)                            # 2 s left: shows the char creeping up
 			spawn_debug_mob.call_deferred("ember_imp")
 			spawn_debug_mob.call_deferred("frost_imp")
+		elif arg.begins_with("--spawn="):            # debug / screenshot: that mob appears near the fighter, attacking
+			spawn_debug_mob.call_deferred(arg.trim_prefix("--spawn="))
+		elif arg == "--showcase-soggy":              # screenshot: two soggy cards in hand
+			deck.soak_random_card()
+			deck.soak_random_card()
 		elif arg == "--showcase-bidello":            # screenshot (with --floor=2): the Bidello saying his line
 			_show_bidello.call_deferred()
 		elif arg == "--showcase-mom":                # screenshot (with --floor=3): the Proud Mom by the gate
@@ -307,6 +312,8 @@ func _on_element_hit(element: String) -> void:
 		deck.ignite_hand()
 	elif element == "ice":
 		deck.freeze_random_card()
+	elif element == "water":                         # the Paperella's jet: one card gets soggy
+		deck.soak_random_card()
 
 ## Debug: a placeholder fire / ice mob appears near the fighter and attacks at once (not part of any room).
 func _show_bidello() -> void:

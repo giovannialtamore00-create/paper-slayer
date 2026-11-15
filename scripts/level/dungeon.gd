@@ -78,6 +78,7 @@ func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 	_end_slide()
 	view.build(floors[index], _done_rooms(), looted)
 	view.stairs_entered.connect(_on_stairs)
+	view.mob_adopted.connect(func(mob: Mob): mob.defeated.connect(_on_mob_defeated))
 	add_child(view)
 	_mobs_return.clear()
 	for room_id in view.mobs_by_room:
@@ -186,7 +187,7 @@ func _gate_shut(r: Dictionary) -> bool:
 		return true
 	return r.has("unlock_when_rooms") and not r.unlock_when_rooms.all(room_done)
 
-## Sand slows her walk, puddles make her slip, the slide's ladder tile sends her down the slide.
+## Sand slows her walk, puddles make her slip, glue holds her, the slide's ladder tile sends her down the slide.
 func _ground_effects(delta: float) -> void:
 	if view == null or fighter.dead:
 		return
@@ -199,6 +200,7 @@ func _ground_effects(delta: float) -> void:
 	var t := FloorView.tile_at(fighter.global_position)
 	fighter.ground_factor = PLACEHOLDER_SAND_SLOW if view.sand_tiles.has(t) else 1.0
 	fighter.slippery = view.puddle_tiles.has(t)
+	fighter.glue_factor = GluePuddle.factor_at(get_tree(), fighter.global_position)
 	if view.slides.has(t) and not fighter.rooted:
 		_slide_from = fighter.global_position
 		_slide_to = FloorView.tile_center(view.slides[t])

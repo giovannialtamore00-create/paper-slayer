@@ -12,6 +12,15 @@ signal acted(event_name: String)         # an attack event of the loop fired (so
 const LOOP := 4.0                        # s, one sketch loop = one attack cycle
 const INK := Color(0.13, 0.23, 0.55)
 const PLACEHOLDER_HIT_FLASH := 0.15      # s
+## Act II: every mob is a mini boss, one number for all of them (author balances).
+const PLACEHOLDER_ACT2_MOB_HEALTH_MULT := 1.5
+const PLACEHOLDER_ACT2_MOB_DAMAGE_STEP := 1   # damage categories up
+
+static func act2_health(base: int) -> int:
+	return ceili(base * PLACEHOLDER_ACT2_MOB_HEALTH_MULT)
+
+static func act2_damage(base: int) -> int:
+	return mini(base + PLACEHOLDER_ACT2_MOB_DAMAGE_STEP, Damage.HEAVY)
 
 var mob_id := ""
 var max_health := 4
@@ -30,6 +39,7 @@ var room_id := ""
 var spawn_index := -1                    # its entry in the room's "mobs" list (-1 = not from the list)
 var target: Fighter
 var loop_t := 0.0
+var loop_hold := false                   # the loop waits on this frame (a drive, a hug) while the mob still moves
 var frozen_left := 0.0                   # s (Ordine, Campanella)
 var strike_left := 0.0                   # s (Sciopero)
 var scare_left := 0.0                    # s (Ruggito)
@@ -133,7 +143,8 @@ func _physics_process(delta: float) -> void:
 		_show_frame()
 		return
 	var before := loop_t
-	loop_t += delta
+	if not loop_hold:
+		loop_t += delta
 	if loop_t >= LOOP:
 		loop_t -= LOOP
 		before = -0.001

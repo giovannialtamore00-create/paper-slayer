@@ -2,7 +2,7 @@
 
 Status: plan written 2026-11-07 by Claude from the author's brief, reworked 2026-11-13 for the author's brief 2
 (forget your cards, 13 found cards, cafeteria + big playground, birthday party instead of a boss, Act III stub);
-A0-A5 built (section 8). Branch `act-2`, folder
+A0-A7 built (section 8). Branch `act-2`, folder
 `C:/Users/giova/Papers Slayers-branches/Papers Slayers-act2` (from main 4fde6a4).
 Sketches: `sketches/act2/index.html` (K01-K15, 4 s loops). All numbers are `PLACEHOLDER_*`.
 **Author's brief** (decided): exit door opens only after the boss; Proud Mom moves outside; her 3 lines -> black
@@ -238,8 +238,14 @@ Baule Mio-Mio's "Capriccio" attack and the Capriccio card share a name: the mob'
   hedge; the slide runs left to right in 0.45 s; a puddle slide lasts about 70 px; toy piles still give the Act I
   reward offer until A10; worm holes come with the Lombrichi (A8); no worm holes, castles or NPCs placed.
 - **A6 Mob art.** Built (2026-11-15); see Status in CLAUDE.md for the frame-set names.
-- **A7 Indoor mobs** K01-K07 + bubbles + soggy cards + glue. Done when: each mob's signature has a test; rooms lock
-  and clear; every mob shows its bubble.
+- **A7 Indoor mobs** K01-K07 + bubbles + soggy cards + glue. Built (2026-11-15); see Status in CLAUDE.md. Claude's
+  defaults (author may change): the Macchinina is built but in no room until A8 / A9 (its rooms are the Sala Giochi
+  and the Pista); the Torre gets smaller with each block lost (the art has no block-by-block version), min 1 block;
+  the Peluche holds until she escapes (no time limit), also freed when it is frozen, on strike, scared or beaten;
+  the glue does no damage; a soap bubble pops by itself after 6 s, on walls and when its Flacone is beaten, and
+  anything that hits enemies pops it (B's cards too); a Plastilina that merged back never splits again, and the
+  `dough_half` still is unused (halves are the animated blob, smaller); soggy marks end on an online rejoin like
+  burning / frozen ones. Bubbles are Italian only for now.
 - **A8 Playground mobs** K08-K12 + bubbles + split / sprout / castle / puck rules. Same Done check.
 - **A9 Baule Mio-Mio + Sala Giochi (PAUSE).** Normal enemy: steal order, give-back, death returns everything;
   clearing the room opens the playground door. Done when: tests cover each steal kind and the return; online rejoin
@@ -263,6 +269,8 @@ cards) goes into `main.progress()` for rejoin.
 - "Remember 1 card" (A3 built): are the hammer set (Lancio, Richiamo, Terremoto) and the follower cards (Stagista,
   Ruggito, Incoraggiamento) generic (now: yes, they stay in the deck) or Act I cards (forgotten / pickable)?
 - With every mob a mini boss, do rooms keep 5 mobs (plan) or fewer?
+- A7 (built): should the Peluche's hug end by itself after some seconds? Should the glue hurt? Does a soap bubble
+  trap her if a Peluche already holds her (now: no, it drifts through)?
 - Pastellone damage (A4 built): the plan says "less than scissors", but scissors deal 1 and damage is whole numbers,
   so `PLACEHOLDER_CRAYON_DAMAGE` is 1 too (same as scissors) until the author sets the numbers.
 - The starter deck list is still Claude's placeholder from balance B4 (Panino x2, Rage x2, Shield x2, Greed, Fast

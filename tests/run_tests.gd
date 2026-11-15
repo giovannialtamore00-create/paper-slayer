@@ -77,6 +77,13 @@ func _run() -> void:
 	await _test_level2_walkthrough()
 	await _test_level2_ground()
 	await _test_level2_gates()
+	_test_kinder_spawns()
+	await _test_soggy_cards()
+	await _test_kinder_car_tower()
+	await _test_kinder_teddy()
+	await _test_kinder_duck_bubbles()
+	await _test_kinder_glue_dough()
+	await _test_kinder_rooms()
 	await _test_boss_clones()
 	await _test_loot_piles()
 	await _test_loot_rewards()
@@ -866,7 +873,7 @@ func _test_level_walkthrough() -> void:
 
 ## Marks every mob room cleared and rebuilds the current floor (doors open, no mobs).
 func _clear_all_rooms(d: Dungeon) -> void:
-	for fl in LevelData.FLOORS:
+	for fl in d.floors:
 		for r in fl.rooms:
 			if r.has("mobs"):
 				d.cleared[r.id] = true
@@ -1843,6 +1850,11 @@ func _test_damage_categories() -> void:
 		["Book Golem: lightning rune", LightningRune.PLACEHOLDER_DAMAGE],
 		["Book Golem: page storm", PageStorm.PLACEHOLDER_DAMAGE],
 		["Book Golem clone: fireball", GolemClone.PLACEHOLDER_FIREBALL_DAMAGE],
+		["Macchinina: run over", Mob.act2_damage(WindUpCar.PLACEHOLDER_ZOOM_DAMAGE)],
+		["Torre: topple", Mob.act2_damage(BlockTower.PLACEHOLDER_TOPPLE_DAMAGE)],
+		["Peluche: squeeze", Mob.act2_damage(TornTeddy.PLACEHOLDER_SQUEEZE_DAMAGE)],
+		["Paperella: water jet", Mob.act2_damage(RubberDuck.PLACEHOLDER_JET_DAMAGE)],
+		["Plastilina: bump", Mob.act2_damage(PlayDough.PLACEHOLDER_BUMP_DAMAGE)],
 	]
 	for a in attacks:
 		_check(Damage.category(a[1]) != "", "%s = %s (%d)" % [a[0], Damage.category(a[1]), a[1]])
@@ -2453,7 +2465,7 @@ func _test_act_break() -> void:
 	var dungeon2 = _main.get_node("Dungeon")
 	_check(game.act == 2 and dungeon2.act == 2 and _main.progress().act == 2, "act 2")
 	_check(dungeon2.floors == Level2Data.FLOORS and dungeon2.floor_index == 0 and _main.get_node("HUD/Floor").text == "Dentro", "the kindergarten's indoor floor")
-	_check(dungeon2.room_at(_main.fighter.global_position) == "ingresso" and d2.mobs == 0, "she stands in the Ingresso; no mobs")
+	_check(dungeon2.room_at(_main.fighter.global_position) == "ingresso" and d2.mobs == 20, "she stands in the Ingresso; the 4 rooms' mobs wait (%d)" % d2.mobs)
 	var cards2: Array = _main.deck.owned()
 	cards2.sort()
 	_check(cards2 == cards and cards.size() == 13 and _main.fighter.attack_damage == damage,
@@ -2611,9 +2623,10 @@ func _test_level2_layout() -> void:
 		var reach := _reachable(v, entry)
 		free.append(v.walkable.size())
 		_check(reach.size() == v.walkable.size(), "%s: every free tile reachable (%d/%d)" % [floors[i].name, reach.size(), v.walkable.size()])
-		_check(floors[i].npcs.is_empty() and v.npcs.is_empty() and v.mobs_by_room.is_empty(), "%s: no mobs, NPC spots left empty" % floors[i].name)
+		_check(floors[i].npcs.is_empty() and v.npcs.is_empty() and v.mobs_by_room.size() == (4 if i == 0 else 0),
+			"%s: %s, NPC spots left empty" % [floors[i].name, "mobs in the 4 indoor rooms" if i == 0 else "no mobs yet"])
 		for r in floors[i].rooms:
-			var ok: bool = r.obstacles.size() > 0 and not r.has("mobs") and r.npcs.is_empty()
+			var ok: bool = r.obstacles.size() > 0 and r.has("mobs") == (r.id in ["aula", "bagno", "mensa", "nanna"]) and r.npcs.is_empty()
 			for o in r.obstacles:
 				for t in v._tiles(o[1]):
 					ok = ok and v.room_of.get(t, "") == r.id
@@ -2651,8 +2664,10 @@ func _test_level2_walkthrough() -> void:
 	var floors := Level2Data.FLOORS
 	var visited := {}
 	_check(d.floor_index == 0 and d.room_at(d.fighter.global_position) == "ingresso", "starts in the Ingresso")
+	_clear_all_rooms(d)                              # the walk is about the layout: every room already beaten
+	await _frames(2)
 	_check(d.view.barriers.is_empty() and d.view.doors[0].is_open and not d.view.doors[1].is_open,
-		"no mobs yet: nothing locked, the playground door is open, the front door is shut")
+		"all rooms beaten: nothing locked, the playground door is open, the front door is shut")
 	var doorways := 0
 	for step in [[0, "out"], [1, "in"]]:
 		var fi: int = step[0]
@@ -2694,6 +2709,8 @@ func _test_level2_walkthrough() -> void:
 func _test_level2_ground() -> void:
 	print("level 2 ground: sand, puddles, slide")
 	var d := await _load_level2()
+	_clear_all_rooms(d)                              # no mobs in the way
+	await _frames(2)
 	var f := d.fighter
 	var events := {"slid": 0}
 	d.slid.connect(func(): events.slid += 1)
@@ -2747,8 +2764,9 @@ func _test_level2_ground() -> void:
 func _test_level2_gates() -> void:
 	print("level 2 room order (stand-in mobs)")
 	var d := await _load_level2()
-	_check(d.room_done("aula") and d.room_done("sala_giochi") and not d.room_done("nobody_leaves"), "a room with no mobs counts as done")
-	# stand-in mobs (one per indoor room) to check the order the real mobs will follow from A7
+	_check(not d.room_done("aula") and d.room_done("sala_giochi") and not d.room_done("nobody_leaves"),
+		"a room with no mobs counts as done, one with mobs does not")
+	# stand-in mobs (one per indoor room, the Sala Giochi too) to check the order
 	var floors: Array = Level2Data.FLOORS.duplicate(true)
 	var spots := {"aula": Vector2i(10, 5), "bagno": Vector2i(30, 8), "mensa": Vector2i(50, 8), "nanna": Vector2i(30, 23), "sala_giochi": Vector2i(48, 27)}
 	for r in floors[0].rooms:
@@ -2778,6 +2796,379 @@ func _test_level2_gates() -> void:
 	d.go_to_floor(0, floors[0].start)
 	await _frames(2)
 	_check(d.view.doors[0].is_open and not d.view.is_locked("sala_giochi") and d.view.mobs_by_room.is_empty(), "it all stays open after the floor rebuilds")
+	root.get_node("Game").act = 1
+
+# ---------- A7: indoor kindergarten mobs ----------
+
+const INDOOR_KINDER_MOBS := ["wind_up_car", "block_tower", "torn_teddy", "rubber_duck", "bubble_bottle", "glue_bottle", "play_dough"]
+const KINDER_LINES := {"wind_up_car": "BRUM BRUM!", "block_tower": "A, B, C... CADE!", "torn_teddy": "ABBRACCIONE!",
+	"rubber_duck": "QUA QUA!", "bubble_bottle": "PLOP PLOP!", "glue_bottle": "NON TI STACCHI PIÙ!", "play_dough": "UNO, ANZI DUE!"}
+
+func _test_kinder_spawns() -> void:
+	print("A7: indoor kindergarten mobs and their rooms")
+	for id in INDOOR_KINDER_MOBS:
+		var m := FloorView.make_mob(id)
+		_check(m != null and m.mob_id == id and m.bubble_text == KINDER_LINES[id] and m.max_health > 0, "%s can be spawned, says %s" % [id, KINDER_LINES[id]])
+		if m:
+			m.free()
+	_check(Mob.act2_health(10) == 15 and Mob.act2_damage(Damage.SMALL) == Damage.MEDIUM and Mob.act2_damage(Damage.HEAVY) == Damage.HEAVY,
+		"Act II mobs: health x1.5, damage one category up")
+	var want := {"aula": {"glue_bottle": 2, "play_dough": 2, "block_tower": 1}, "bagno": {"rubber_duck": 3, "bubble_bottle": 2},
+		"mensa": {"block_tower": 2, "play_dough": 1, "rubber_duck": 1, "glue_bottle": 1}, "nanna": {"torn_teddy": 3, "bubble_bottle": 2}}
+	var v := FloorView.new()
+	v.build(Level2Data.FLOORS[0])
+	for r in Level2Data.FLOORS[0].rooms:
+		if not want.has(r.id):
+			continue
+		var got := {}
+		var ok := true
+		for m in r.mobs:
+			got[m[0]] = got.get(m[0], 0) + 1
+			ok = ok and v.walkable.has(m[1]) and v.room_of.get(m[1], "") == r.id and (m[0] != "rubber_duck" or v.puddle_tiles.has(m[1]))
+		_check(got == want[r.id] and v.living_mobs(r.id).size() == 5, "%s: its 5 mobs as planned (%s)" % [r.name, got])
+		_check(ok, "%s: mobs stand on free tiles inside the room, ducks on puddles" % r.name)
+	v.free()
+
+func _kinder_duel(id: String, mob_tile: Vector2i, fighter_tile: Vector2i) -> Array:
+	var d := await _load_level2()
+	_clear_all_rooms(d)
+	d.fighter.teleport_to(FloorView.tile_center(fighter_tile))
+	await _frames(2)
+	var mob := FloorView.make_mob(id)
+	mob.position = FloorView.tile_center(mob_tile)
+	d.view.add_child(mob)
+	await _frames(1)
+	mob.activate(d.fighter)
+	return [d, mob]
+
+func _test_soggy_cards() -> void:
+	print("A7: water hit: a card gets soggy (+1 mana)")
+	var c := await _cards(["heal", "rage", "shield"])
+	var f: Fighter = c.f
+	var deck = c.deck
+	var wet := func(): return range(deck.hand.size()).filter(func(i): return deck.is_soggy(i))
+	f.take_element_hit(1, "water")
+	_check(wet.call().size() == 1 and f.health == f.max_health - 1, "one card soggy, damage dealt")
+	var i0: int = wet.call()[0]
+	var id0: String = deck.hand[i0]
+	_check(deck.soggy_cost(i0) == 1 and absf(deck.soggy_left(i0) - 6.0) < 0.01, "it costs +1 for 6 s")
+	deck.tick(2.0)
+	f.take_element_hit(1, "water")
+	_check(wet.call().size() == 2 and absf(deck.soggy_left(i0) - 4.0) < 0.01, "a second hit soaks another card, each on its own timer")
+	var mana0: int = c.game.mana
+	var r = deck.play(i0, {"fighter": f})
+	_check(r == 0 and c.game.mana == mana0 - CardLibrary.cost(id0) - 1, "a soggy card costs 1 more mana (%d instead of %d)" % [mana0 - c.game.mana, CardLibrary.cost(id0)])
+	deck.tick(6.1)
+	_check(wet.call().is_empty(), "soggy cards dry")
+	f.block_hits = 1
+	f.take_element_hit(1, "water")
+	_check(wet.call().is_empty(), "a blocked hit soaks nothing")
+	f.take_element_hit(1, "water")
+	deck.free_cards = 1
+	mana0 = c.game.mana
+	r = deck.play(wet.call()[0], {"fighter": f})
+	_check(r == 0 and c.game.mana == mana0, "Cavillo's free card stays free even soggy")
+
+func _test_kinder_car_tower() -> void:
+	print("A7: Macchinina and Torre (sketch timing)")
+	# Macchinina: winds up, zooms down the road lane, runs her over, spins out at the corner, dazed.
+	var duel := await _kinder_duel("wind_up_car", Vector2i(45, 24), Vector2i(49, 24))
+	var d: Dungeon = duel[0]
+	var car: WindUpCar = duel[1]
+	var f := d.fighter
+	var x0 := f.global_position.x
+	var p0 := car.global_position
+	await _frames(90)
+	_check(car.zooms == 0 and car.global_position.distance_to(p0) < 1.0 and f.health == f.max_health, "the Macchinina winds up first: no drive, no damage")
+	var on_road := [true]
+	var watch := func() -> bool:
+		on_road[0] = on_road[0] and d.view.is_road(FloorView.tile_at(car.global_position))
+		return car.spin_outs >= 1
+	await _frames_until(watch, 120)
+	_check(car.zooms == 1 and f.health == f.max_health - Mob.act2_damage(WindUpCar.PLACEHOLDER_ZOOM_DAMAGE), "it zooms and runs her over (%d)" % f.health)
+	_check(f.global_position.x > x0 + 20.0, "and pushes her (%.0f px)" % (f.global_position.x - x0))
+	_check(car.is_dazed() and FloorView.tile_at(car.global_position) == Vector2i(51, 24), "it spins out at the lane's corner (%s)" % FloorView.tile_at(car.global_position))
+	_check(car.bubble.text == KINDER_LINES.wind_up_car, "it says BRUM BRUM!")
+	var hp := car.health
+	p0 = car.global_position
+	await _frames(60)
+	car.take_damage(1)
+	_check(car.is_dazed() and car.health == hp - 1 and car.global_position.distance_to(p0) < 1.0, "dazed: it sits still, free hits")
+	await _frames(40)
+	_check(not car.is_dazed(), "the daze ends after 1.5 s")
+	f.max_health = 1000
+	f.heal_full()
+	var never := func() -> bool:
+		on_road[0] = on_road[0] and d.view.is_road(FloorView.tile_at(car.global_position))
+		return false
+	await _frames_until(never, 700)
+	_check(on_road[0] and car.zooms >= 3, "it only ever drives on road tiles (%d drives)" % car.zooms)
+	# Torre: warning line, topples flat on her, each hit knocks a block off.
+	duel = await _kinder_duel("block_tower", Vector2i(20, 16), Vector2i(21, 16))
+	d = duel[0]
+	var tower: BlockTower = duel[1]
+	f = d.fighter
+	x0 = f.global_position.x
+	await _frames(100)
+	_check(tower.topples == 0 and f.health == f.max_health, "the Torre warns first: no damage yet")
+	await _frames(12)
+	_check(tower.topples == 1 and f.health == f.max_health - Mob.act2_damage(BlockTower.PLACEHOLDER_TOPPLE_DAMAGE), "it topples on her (%d)" % f.health)
+	_check(f.global_position.x > x0 + 20.0 and is_equal_approx(tower._fall(), 1.0), "she is pushed along the line, the tower lies flat")
+	_check(tower.bubble.text == KINDER_LINES.block_tower and tower.bubble.is_showing(), "it says A, B, C... CADE!")
+	var len4 := tower.line_length()
+	tower.take_damage(1)
+	_check(tower.blocks == 3 and tower.line_length() < len4, "a hit knocks a block off: shorter line (%.0f -> %.0f px)" % [len4, tower.line_length()])
+	for i in 4:
+		tower.take_damage(1)
+	_check(tower.blocks == 1 and tower.health == tower.max_health - 5, "it keeps its last block")
+	duel = await _kinder_duel("block_tower", Vector2i(20, 16), Vector2i(22, 16))
+	tower = duel[1]
+	f = duel[0].fighter
+	tower.speed = 0.0
+	f.teleport_to(tower.global_position + Vector2(100, 0))
+	for i in 3:
+		tower.take_damage(1)
+	await _frames(115)
+	_check(tower.topples == 1 and f.health == f.max_health and BlockTower.PLACEHOLDER_LINE_LENGTH + BlockTower.PLACEHOLDER_LINE_WIDTH > 100.0,
+		"a 1-block tower falls short of her at 100 px (a full one would reach)")
+	root.get_node("Game").act = 1
+
+func _test_kinder_teddy() -> void:
+	print("A7: Peluche (hug, mash or card to escape, dash avoids)")
+	var duel := await _kinder_duel("torn_teddy", Vector2i(20, 16), Vector2i(22, 16))
+	var teddy: TornTeddy = duel[1]
+	var f: Fighter = duel[0].fighter
+	await _frames(95)
+	_check(not teddy.holding and f.health == f.max_health, "arms open first: no hug yet")
+	await _frames_until(func(): return teddy.holding, 40)
+	_check(teddy.holding and f.rooted and teddy.bubble.text == KINDER_LINES.torn_teddy, "the lunge catches her: held, ABBRACCIONE!")
+	await _frames(65)
+	_check(teddy.squeezes >= 2 and f.health == f.max_health - teddy.squeezes * Mob.act2_damage(TornTeddy.PLACEHOLDER_SQUEEZE_DAMAGE),
+		"squeezed every 0.5 s (%d squeezes, health %d)" % [teddy.squeezes, f.health])
+	Input.action_press("fighter_right")
+	await _frames(4)
+	_check(f.velocity.length() < 1.0, "she can't walk away")
+	Input.action_release("fighter_right")
+	for i in TornTeddy.PLACEHOLDER_MASH_TO_ESCAPE:
+		_check(teddy.holding, "still held after %d presses" % i)
+		Input.action_press("fighter_attack_1")
+		await _frames(2)
+		Input.action_release("fighter_attack_1")
+		await _frames(2)
+	_check(not teddy.holding and not f.rooted, "5 attack presses: she is free")
+	# Player B plays any card: free at once
+	duel = await _kinder_duel("torn_teddy", Vector2i(20, 16), Vector2i(22, 16))
+	teddy = duel[1]
+	f = duel[0].fighter
+	await _frames_until(func(): return teddy.holding, 140)
+	var deck = _main.deck
+	deck.hand.assign(["rage"])
+	var r = deck.play(0, {"fighter": f})
+	_check(r == 0 and not teddy.holding and not f.rooted, "Player B plays a card: she is free")
+	# killed while it hugs: she is free
+	await _frames_until(func(): return teddy.holding, 300)
+	_check(teddy.holding, "it catches her again on its next lunge")
+	teddy.take_damage(99999)
+	await _frames(2)
+	_check(not f.rooted, "the teddy beaten mid-hug: she is free")
+	# a dash avoids the lunge
+	duel = await _kinder_duel("torn_teddy", Vector2i(20, 16), Vector2i(22, 16))
+	teddy = duel[1]
+	f = duel[0].fighter
+	await _frames(100)
+	f.dash(Vector2.RIGHT)
+	await _frames(45)
+	_check(teddy.lunges == 1 and not teddy.holding and not f.rooted and f.health == f.max_health, "a dash avoids the hug")
+	root.get_node("Game").act = 1
+
+func _test_kinder_duck_bubbles() -> void:
+	print("A7: Paperella (jet, soggy card, puddles only) and Flacone (bubbles)")
+	var duel := await _kinder_duel("rubber_duck", Vector2i(27, 6), Vector2i(33, 6))
+	var d: Dungeon = duel[0]
+	var duck: RubberDuck = duel[1]
+	var f := d.fighter
+	var deck = _main.deck
+	deck.hand.assign(["rage", "rage", "rage"])
+	var wet := func(): return range(deck.hand.size()).filter(func(i): return deck.is_soggy(i))
+	await _frames(100)
+	_check(f.health == f.max_health and wet.call().is_empty(), "the Paperella puffs up first: nothing yet")
+	await _frames(30)
+	_check(duck.squirts == 1 and f.health == f.max_health - Mob.act2_damage(RubberDuck.PLACEHOLDER_JET_DAMAGE), "its jet hits her (%d)" % f.health)
+	_check(wet.call().size() == 1 and duck.bubble.text == KINDER_LINES.rubber_duck, "one card in B's hand is soggy, QUA QUA!")
+	f.max_health = 1000
+	f.heal_full()
+	f.teleport_to(FloorView.tile_center(Vector2i(35, 12)))
+	var on_puddle := [true]
+	var p0 := duck.global_position
+	var far := [0.0]
+	var never := func() -> bool:
+		on_puddle[0] = on_puddle[0] and d.view.puddle_tiles.has(FloorView.tile_at(duck.global_position))
+		far[0] = maxf(far[0], duck.global_position.distance_to(p0))
+		return false
+	await _frames_until(never, 480)
+	_check(on_puddle[0] and far[0] > 10.0, "8 s chasing her: it moves (%.0f px) but never leaves its puddle" % far[0])
+	duel = await _kinder_duel("rubber_duck", Vector2i(27, 6), Vector2i(33, 6))
+	duck = duel[1]
+	f = duel[0].fighter
+	deck = _main.deck
+	await _frames(108)
+	f.teleport_to(f.global_position + Vector2(0, 150))
+	await _frames(60)
+	_check(duck.squirts == 1 and f.health == f.max_health and wet.call().is_empty(), "stepping off the line dodges the jet")
+	# Flacone: 3 bubbles, a touch traps her 1.5 s
+	duel = await _kinder_duel("bubble_bottle", Vector2i(20, 16), Vector2i(24, 16))
+	d = duel[0]
+	var bottle: BubbleBottle = duel[1]
+	f = d.fighter
+	await _frames(125)
+	var bubbles := d.view.get_children().filter(func(n): return n is SoapBubble)
+	_check(bottle.blown == 3 and bubbles.size() == 3 and bottle.bubble.text == KINDER_LINES.bubble_bottle, "the Flacone blows 3 bubbles, PLOP PLOP!")
+	_check(f.health == f.max_health and not f.silenced, "they are slow: nothing yet")
+	await _frames_until(func(): return f.silenced, 240)
+	_check(f.silenced and f.rooted and f.weapon_action("pastellone") == "", "a bubble touches her: trapped")
+	var p := f.global_position
+	Input.action_press("fighter_attack_1")
+	Input.action_press("fighter_right")
+	await _frames(6)
+	Input.action_release("fighter_attack_1")
+	Input.action_release("fighter_right")
+	_check(not f.is_attacking() and f.combo_step == 0 and f.global_position.distance_to(p) < 1.0 and not f.dash(Vector2.RIGHT), "inside she can't attack, walk or dash")
+	var n := await _frames_until(func(): return not f.silenced, 120)
+	_check(n >= 70 and n <= 90 and not f.rooted and f.weapon_action("pastellone") == "fighter_attack_1" and f.health == f.max_health,
+		"it pops after 1.5 s and she is free, unhurt (%d frames)" % (n + 6))
+	# an attack or a dash pops a bubble
+	duel = await _kinder_duel("bubble_bottle", Vector2i(8, 16), Vector2i(24, 16))
+	duel[1].strike(60.0)
+	d = duel[0]
+	f = d.fighter
+	var b := SoapBubble.new()
+	b.setup(f, Vector2.ZERO)
+	b.position = f.global_position + Vector2(50, 0)
+	d.view.add_child(b)
+	await _frames(2)
+	_check(is_instance_valid(b) and not f.silenced, "a bubble 50 px away does not touch her")
+	f.facing = Vector2.RIGHT
+	f.attack()
+	await _frames(2)
+	_check(not is_instance_valid(b) and not f.silenced, "an attack pops it")
+	b = SoapBubble.new()
+	b.setup(f, Vector2.ZERO)
+	b.position = f.global_position + Vector2(80, 0)
+	d.view.add_child(b)
+	await _frames(1)
+	f.dash(Vector2.RIGHT)
+	await _frames(14)
+	_check(not is_instance_valid(b) and not f.silenced and not f.rooted, "a dash through it pops it")
+	root.get_node("Game").act = 1
+
+func _test_kinder_glue_dough() -> void:
+	print("A7: Colla (glue puddle) and Plastilina (bump, split, merge)")
+	var duel := await _kinder_duel("glue_bottle", Vector2i(20, 16), Vector2i(24, 16))
+	var d: Dungeon = duel[0]
+	var glue: GlueBottle = duel[1]
+	var f := d.fighter
+	var spot := f.global_position
+	var puddles := func(): return d.view.get_children().filter(func(n): return n is GluePuddle)
+	await _frames(100)
+	_check(puddles.call().is_empty() and glue._spot.distance_to(spot) < 1.0, "the Colla aims at where she stands (shadow), no glue yet")
+	await _frames(15)
+	var ps: Array = puddles.call()
+	_check(glue.puddles == 1 and ps.size() == 1 and ps[0].global_position.distance_to(spot) < 1.0 and f.health == f.max_health,
+		"the glue lands there and does not hurt")
+	_check(glue.bubble.text == KINDER_LINES.glue_bottle, "it says NON TI STACCHI PIÙ!")
+	await _frames(2)
+	_check(is_equal_approx(f.glue_factor, GluePuddle.PLACEHOLDER_SLOW) and not f.dash(Vector2.RIGHT), "in the glue she can't dash")
+	Input.action_press("fighter_right")
+	await _frames(6)
+	_check(absf(f.velocity.x - f.move_speed * GluePuddle.PLACEHOLDER_SLOW) < 1.0, "and walks at x0.3 (%.0f px/s)" % f.velocity.x)
+	await _frames(40)
+	Input.action_release("fighter_right")
+	await _frames(2)
+	_check(is_equal_approx(f.glue_factor, 1.0) and f.dash(Vector2.RIGHT), "out of the puddle she walks and dashes again")
+	var first_id: int = ps[0].get_instance_id()
+	var n := await _frames_until(func(): return not is_instance_id_valid(first_id), 520)
+	_check(n > 380 and n < 500, "the puddle dries after 8 s (%d frames more)" % n)
+	# Plastilina: slides under her, pops up
+	duel = await _kinder_duel("play_dough", Vector2i(20, 16), Vector2i(23, 16))
+	d = duel[0]
+	var dough: PlayDough = duel[1]
+	f = d.fighter
+	await _frames(100)
+	_check(dough.global_position.distance_to(f.global_position) < 30.0 and f.health == f.max_health, "the Plastilina slides under her as a pancake")
+	await _frames(25)
+	_check(dough.bumps == 1 and f.health == f.max_health - Mob.act2_damage(PlayDough.PLACEHOLDER_BUMP_DAMAGE), "it pops up: bump (%d)" % f.health)
+	_check(dough.global_position.distance_to(f.global_position) > 20.0 and dough.bubble.text == KINDER_LINES.play_dough, "she is pushed off, UNO, ANZI DUE!")
+	# the combo's last hit splits it
+	duel = await _kinder_duel("play_dough", Vector2i(21, 16), Vector2i(20, 16))
+	d = duel[0]
+	dough = duel[1]
+	f = d.fighter
+	f.max_health = 1000
+	f.heal_full()
+	var taken := [0]
+	dough.hurt.connect(func(a): taken[0] += a)
+	var doughs := func(): return d.view.get_children().filter(func(m): return m is PlayDough and not m.is_queued_for_deletion())
+	f.facing = Vector2.RIGHT
+	Input.action_press("fighter_right")
+	for i in 2:
+		f.attack()
+		await _frames_until(func(): return not f.is_attacking(), 30)
+		await _frames(2)
+	_check(doughs.call().size() == 1, "two snips do not split it")
+	f.attack()
+	await _frames_until(func(): return not f.is_attacking(), 30)
+	Input.action_release("fighter_right")
+	var halves: Array = doughs.call()
+	_check(halves.size() == 2 and halves.all(func(h): return h.is_half and not h.can_split), "the combo's last hit splits it in 2 halves that never split again")
+	if halves.size() != 2:
+		return
+	var total: int = halves[0].health + halves[1].health
+	_check(total == dough.max_health * 2 - taken[0] and absi(halves[0].health - halves[1].health) <= 1,
+		"each half has half its health (%d + %d)" % [halves[0].health, halves[1].health])
+	_check(halves[0].global_position.distance_to(halves[1].global_position) > 30.0, "they jump apart")
+	# left alone, the halves crawl together and merge back
+	n = await _frames_until(func(): return doughs.call().size() == 1, 1500)
+	var one: Array = doughs.call()
+	_check(one.size() == 1 and not one[0].is_half and not one[0].can_split and one[0].merges == 1 and one[0].health == total,
+		"touching for 1 s they merge back into one, health added up (%d frames)" % n)
+	root.get_node("Game").act = 1
+
+func _test_kinder_rooms() -> void:
+	print("A7: indoor rooms lock, every mob shows its bubble, clearing them opens the Sala Giochi")
+	var d := await _load_level2()
+	var f := d.fighter
+	f.max_health = 100000
+	f.heal_full()
+	var rooms: Array = Level2Data.FLOORS[0].rooms.filter(func(r): return r.has("mobs"))
+	_check(d.view.is_locked("sala_giochi") and rooms.size() == 4 and rooms.all(func(r): return not d.view.is_locked(r.id)),
+		"start: the 4 rooms are open, the Sala Giochi is locked")
+	for k in rooms.size():
+		var r: Dictionary = rooms[k]
+		var said := {}
+		var mobs: Array = d.view.living_mobs(r.id)
+		for m in mobs:
+			m.bubble.spoke.connect(func(line): said[m] = line)
+		f.teleport_to(FloorView.tile_center(_room_target(d.view, r)))
+		await _frames(3)
+		_check(d.view.is_locked(r.id) and mobs.size() == 5 and mobs.all(func(m): return m.active), "%s: walking in locks it and wakes its 5 mobs" % r.name)
+		await _frames(250)
+		_check(mobs.all(func(m): return said.get(m, "") == KINDER_LINES[m.mob_id]), "%s: every mob shows its bubble" % r.name)
+		if r.id == "aula":
+			var dough: PlayDough = mobs.filter(func(m): return m is PlayDough)[0]
+			dough._split()
+			await _frames(1)
+			var half := dough.partner
+			_check(d.view.living_mobs("aula").size() == 6 and half.room_id == "aula", "a split half joins the room's mobs")
+			for m in d.view.living_mobs("aula"):
+				if m != half:
+					m.take_damage(99999)
+			await _frames(2)
+			_check(not d.cleared.has("aula") and d.view.is_locked("aula"), "the room stays locked while a half lives")
+		for m in d.view.living_mobs(r.id):
+			m.take_damage(99999)
+		await _frames(4)
+		_check(d.cleared.has(r.id) and not d.view.is_locked(r.id) and not f.rooted and not f.silenced, "%s cleared: doors open, she is free" % r.name)
+		_check(d.view.is_locked("sala_giochi") == (k < 3), "Sala Giochi %s" % ("still locked" if k < 3 else "opens"))
 	root.get_node("Game").act = 1
 
 func _test_act2_start() -> void:

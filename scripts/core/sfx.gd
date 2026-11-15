@@ -73,7 +73,7 @@ const MOB_SOUNDS := {
 	"revisionist:erase": ["scribble", 1.4], "emperor_bust:summon": ["pop", 0.6],
 	"ember_imp:shoot": ["whoosh", 1.5], "frost_imp:shoot": ["ding", 2.0],
 }
-const MOB_SILENT_EVENTS := ["stop"]   # pencil knight's charge end: the charge sound is enough
+const MOB_SILENT_EVENTS := ["stop", "aim"]   # a charge's end, and Act II mobs picking their spot: no sound of their own
 
 ## Gives sounds to game objects as they appear, through their own signals.
 func _hook(node: Node) -> void:
@@ -142,6 +142,8 @@ func _on_snipped(step: int, hits: int, fighter: Node) -> void:
 func _on_element_hit(element: String) -> void:
 	if element == "fire":
 		play("crumple", 0.7)   # cards catch fire
+	elif element == "water":
+		play("pop", 0.5)       # a card gets soggy
 	else:
 		play("ding", 1.8)      # a card freezes
 

@@ -517,7 +517,9 @@ func _draw_card_at(i: int) -> void:
 		rect.position.x += sin(_shake[i] * 70.0) * 7.0
 	if _dragging and i == _press_index:
 		rect.position = _mouse_pos - CARD_SIZE * 0.5
-	_draw_card(rect, deck.hand[i], i == selected and reward_focus < 0)
+	_draw_card(rect, deck.hand[i], i == selected and reward_focus < 0, false, deck.soggy_cost(i))
+	if deck.is_soggy(i):
+		_draw_soggy(rect, deck.soggy_left(i))
 	if deck.is_frozen(i):
 		_draw_frozen(rect, deck.frozen_left(i))
 	if deck.burn_left(i) > 0.0:
@@ -555,12 +557,25 @@ func _draw_frozen(rect: Rect2, left: float) -> void:
 	draw_arc(c, 22, 0, TAU, 24, ice, 2.5)
 	_draw_bold("%d" % ceili(left), c + Vector2(-25, 11), 50, 30, ice)
 
-## `reward`: a loot offer, not a hand card (true cost, never greyed).
-func _draw_card(rect: Rect2, id: String, is_selected: bool, reward := false) -> void:
+## Soggy (Bagnata): a wet blue wash with drips running down, and the seconds until it dries. Its cost shows +1.
+func _draw_soggy(rect: Rect2, left: float) -> void:
+	var water := Color(0.2, 0.5, 0.9)
+	draw_rect(rect, Color(0.35, 0.62, 0.95, 0.28))
+	var t := Time.get_ticks_msec() * 0.001
+	for k in 5:
+		var x := rect.position.x + rect.size.x * (0.14 + 0.18 * k)
+		var y := rect.position.y + fmod(t * 60.0 + k * 53.0, rect.size.y - 16.0)
+		draw_line(Vector2(x, y), Vector2(x, y + 9), water, 2.5)
+		draw_circle(Vector2(x, y + 11), 3.5, water)
+	draw_rect(rect, water, false, 3.0)
+	_draw_bold("%d" % ceili(left), rect.position + Vector2(rect.size.x - 34, 26), 30, 22, water, Color.WHITE)
+
+## `reward`: a loot offer, not a hand card (true cost, never greyed). `extra`: mana added to its cost (soggy).
+func _draw_card(rect: Rect2, id: String, is_selected: bool, reward := false, extra := 0) -> void:
 	var data := CardLibrary.card(id)
 	var free := deck.free_cards > 0 and not reward     # Cavillo: next card costs 0
-	var shown_cost: int = 0 if free else data.cost
-	var affordable := reward or free or Game.can_pay(data.cost)
+	var shown_cost: int = 0 if free else data.cost + extra
+	var affordable := reward or free or Game.can_pay(data.cost + extra)
 	paint_card(self, rect, id, shown_cost, affordable)
 	if is_selected:
 		draw_rect(rect.grow(2), INK, false, 3.0)

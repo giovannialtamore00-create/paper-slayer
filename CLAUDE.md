@@ -295,6 +295,8 @@
   Reworked 2026-11-13 for the author's brief 2 (forget your cards, 13 found cards, cafeteria + big playground,
   birthday party instead of a boss, Act III stub; Mio-Mio a normal enemy, all Act II mobs stronger).
   To do, not built yet (author, 2026-11-13): add History cards to Act I (needs the author's card ideas).
+  To do, not built yet (author, 2026-11-15): the Torre has block-by-block sketches when it shrinks (now the whole
+  tower is drawn smaller); see `PAPER_SLAYER_ACT2.md` section 9.
   A0 done (2026-11-13): `act-2` now holds main + `balance` (B1-B4, starter deck). Nothing of Act II built yet.
   A1 done (2026-11-13): front door (`scripts/level/front_door.gd`, floor `"doors"` in `level_data.gd`): double door in
   the middle of the ground hall's bottom wall; shut while the Book Golem lives (walk into it -> bubble "Non sei pronta
@@ -363,4 +365,15 @@
   (add `--fixed-fps 60` so frames = game time): `res://scenes/level_2.tscn -- --at=31,7 --zoom=0.75
   --shot-frames=128` (Bagno; Aula 12,9, Mensa 50,9, Nanna 30,25; car: `--at=47,27 --spawn=wind_up_car`).
   1179 tests pass. Not tested online with two real games. Sounds for the new mobs come in A12 (they pop for now).
-  Next: A8 Playground mobs (K08-K12).
+- A8 playground mobs done (2026-11-15; `scripts/mobs/`, each file's top comment has its rules): `worms` (K08, +
+  `worm_hole.gd`, `dirt_clod.gd`; hit only while out, holes flower when it is beaten), `big_worm` (K09, `segments`;
+  a hit on a middle segment cuts it, the art is cropped with `Sprite2D.region_rect`, 2-segment minis flee),
+  `snail` (K10, + `slime_blob.gd` group "slime" = slippery; hidden shell hit -> puck that hurts other mobs),
+  `dandelion` (K11, + `dandelion_seed.gd`; seeds landed on grass sprout a mini after 10 s, max 2,
+  `FloorView.ground_at()`), `sand_bucket` (K12, + `sand_castle.gd`: solid, 2 hits, max 3 per bucket). Areas (5
+  each): Pista 3 Macchinina, Torre, Peluche; Prato 2 Lombrichi, 2 Soffione, Lombricone; Sabbiera 3 Secchiello,
+  Lombrichi, Soffione; Orto 3 Lumaca, Lombricone, Lombrichi. Tests kill these mobs with `execute()` (hidden,
+  airborne and underground mobs ignore `take_damage`). Screenshots: `res://scenes/level_2.tscn -- --floor=1
+  --at=64,14 --zoom=0.6 --shot-frames=40` (Prato; Sabbiera 20,40, Orto 62,39, Pista 20,11). 1274 tests pass. Not
+  tested online with two real games. Sounds come in A12. Open questions: `PAPER_SLAYER_ACT2.md` section 9.
+  Next: A9 Baule Mio-Mio + Sala Giochi (PAUSE).

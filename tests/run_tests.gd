@@ -84,6 +84,13 @@ func _run() -> void:
 	await _test_kinder_duck_bubbles()
 	await _test_kinder_glue_dough()
 	await _test_kinder_rooms()
+	_test_playground_spawns()
+	await _test_playground_worms()
+	await _test_playground_big_worm()
+	await _test_playground_snail()
+	await _test_playground_dandelion()
+	await _test_playground_bucket()
+	await _test_playground_rooms()
 	await _test_boss_clones()
 	await _test_loot_piles()
 	await _test_loot_rewards()
@@ -2623,10 +2630,10 @@ func _test_level2_layout() -> void:
 		var reach := _reachable(v, entry)
 		free.append(v.walkable.size())
 		_check(reach.size() == v.walkable.size(), "%s: every free tile reachable (%d/%d)" % [floors[i].name, reach.size(), v.walkable.size()])
-		_check(floors[i].npcs.is_empty() and v.npcs.is_empty() and v.mobs_by_room.size() == (4 if i == 0 else 0),
-			"%s: %s, NPC spots left empty" % [floors[i].name, "mobs in the 4 indoor rooms" if i == 0 else "no mobs yet"])
+		_check(floors[i].npcs.is_empty() and v.npcs.is_empty() and v.mobs_by_room.size() == 4,
+			"%s: %s, NPC spots left empty" % [floors[i].name, "mobs in the 4 indoor rooms" if i == 0 else "mobs in the 4 playground areas"])
 		for r in floors[i].rooms:
-			var ok: bool = r.obstacles.size() > 0 and r.has("mobs") == (r.id in ["aula", "bagno", "mensa", "nanna"]) and r.npcs.is_empty()
+			var ok: bool = r.obstacles.size() > 0 and r.has("mobs") == (r.id in ["aula", "bagno", "mensa", "nanna", "pista", "prato", "sabbiera", "orto"]) and r.npcs.is_empty()
 			for o in r.obstacles:
 				for t in v._tiles(o[1]):
 					ok = ok and v.room_of.get(t, "") == r.id
@@ -3169,6 +3176,416 @@ func _test_kinder_rooms() -> void:
 		await _frames(4)
 		_check(d.cleared.has(r.id) and not d.view.is_locked(r.id) and not f.rooted and not f.silenced, "%s cleared: doors open, she is free" % r.name)
 		_check(d.view.is_locked("sala_giochi") == (k < 3), "Sala Giochi %s" % ("still locked" if k < 3 else "opens"))
+	root.get_node("Game").act = 1
+
+# ---------- A8: playground mobs ----------
+
+const PLAYGROUND_MOBS := ["worms", "big_worm", "snail", "dandelion", "sand_bucket"]
+const PLAYGROUND_LINES := {"worms": "CUCÙ!", "big_worm": "ADESSO SIAMO IN DUE!", "snail": "CON CALMA...",
+	"dandelion": "ESPRIMI UN DESIDERIO!", "sand_bucket": "IL MIO CASTELLO!"}
+
+func _test_playground_spawns() -> void:
+	print("A8: playground mobs and their areas")
+	for id in PLAYGROUND_MOBS:
+		var m := FloorView.make_mob(id)
+		_check(m != null and m.mob_id == id and m.bubble_text == PLAYGROUND_LINES[id] and m.max_health > 0, "%s can be spawned, says %s" % [id, PLAYGROUND_LINES[id]])
+		if m:
+			m.free()
+	var want := {"pista": {"wind_up_car": 3, "block_tower": 1, "torn_teddy": 1}, "prato": {"worms": 2, "dandelion": 2, "big_worm": 1},
+		"sabbiera": {"sand_bucket": 3, "worms": 1, "dandelion": 1}, "orto": {"snail": 3, "big_worm": 1, "worms": 1}}
+	var v := FloorView.new()
+	v.build(Level2Data.FLOORS[1])
+	for r in Level2Data.FLOORS[1].rooms:
+		if not want.has(r.id):
+			_check(not r.has("mobs"), "%s: safe, no mobs" % r.name)
+			continue
+		var got := {}
+		var ok := true
+		for m in r.mobs:
+			got[m[0]] = got.get(m[0], 0) + 1
+			ok = ok and v.walkable.has(m[1]) and v.room_of.get(m[1], "") == r.id and (m[0] != "wind_up_car" or v.is_road(m[1])) \
+				and (m[0] != "sand_bucket" or v.sand_tiles.has(m[1]))
+		_check(got == want[r.id] and v.living_mobs(r.id).size() == 5, "%s: its 5 mobs as planned (%s)" % [r.name, got])
+		_check(ok, "%s: mobs stand on free tiles inside the area, cars on roads, buckets on sand" % r.name)
+	_check(v.ground_at(Vector2i(60, 13)) == "grass" and v.ground_at(Vector2i(14, 40)) == "sand" and v.ground_at(Vector2i(10, 10)) == "asphalt",
+		"the floor knows grass, sand and asphalt")
+	v.free()
+
+## A playground duel: the kindergarten's playground with every room beaten, one mob of that kind, awake.
+func _playground_duel(id: String, mob_tile: Vector2i, fighter_tile: Vector2i) -> Array:
+	var d := await _load_level2()
+	for fl in d.floors:
+		for r in fl.rooms:
+			if r.has("mobs"):
+				d.cleared[r.id] = true
+	d.go_to_floor(1, fighter_tile)
+	await _frames(2)
+	d.fighter.max_health = 1000
+	d.fighter.heal_full()
+	var mob := FloorView.make_mob(id)
+	mob.position = FloorView.tile_center(mob_tile)
+	d.view.add_child(mob)
+	await _frames(1)
+	mob.activate(d.fighter)
+	return [d, mob]
+
+func _test_playground_worms() -> void:
+	print("A8: Lombrichi (3 holes, whack-a-worm, dirt clod, flowers)")
+	var duel := await _playground_duel("worms", Vector2i(66, 14), Vector2i(69, 14))
+	var d: Dungeon = duel[0]
+	var worm: Worms = duel[1]
+	var f := d.fighter
+	var holes: Array = d.view.get_children().filter(func(n): return n is WormHole)
+	var spots_ok := worm.hole_spots.size() == 3
+	for s in worm.hole_spots:
+		spots_ok = spots_ok and d.view.walkable.has(FloorView.tile_at(s)) and d.view.room_at(s) == "prato"
+	_check(holes.size() == 3 and spots_ok and worm.global_position.distance_to(worm.hole_spots[0]) < 1.0, "3 holes on free grass, the worm in one of them")
+	var apart := true
+	for i in 3:
+		apart = apart and worm.hole_spots[i].distance_to(worm.hole_spots[(i + 1) % 3]) > 60.0
+	_check(apart, "the holes are apart")
+	await _frames(6)
+	var h1 := worm.hole_index
+	var hp := worm.health
+	worm.take_damage(1)
+	_check(h1 != 0 and worm.global_position.distance_to(worm.hole_spots[h1]) < 1.0 and not worm.is_out() and worm.health == hp,
+		"it moves to another hole; under the ground it can't be hit")
+	await _frames_until(func(): return worm.loop_t >= 0.3, 60)
+	worm.take_damage(1)
+	_check(worm.is_out() and worm.health == hp - 1 and worm.bubble.text == PLAYGROUND_LINES.worms, "out of the hole it can be hit, and says CUCÙ!")
+	await _frames_until(func(): return worm.loop_t >= 0.5, 60)
+	var clods: Array = d.view.get_children().filter(func(n): return n is DirtClod)
+	_check(worm.clods == 1 and clods.size() == 1 and clods[0].global_position.distance_to(f.global_position) < 1.0 and f.health == f.max_health,
+		"it spits a clod at where she stands: a shadow, no damage yet")
+	await _frames_until(func(): return worm.loop_t >= 1.0, 60)
+	_check(f.health == f.max_health - Mob.act2_damage(Worms.PLACEHOLDER_CLOD_DAMAGE), "the clod lands on her (%d)" % (f.max_health - f.health))
+	await _frames_until(func(): return worm.loop_t >= 1.3, 60)
+	hp = worm.health
+	worm.take_damage(1)
+	_check(not worm.is_out() and worm.health == hp, "it dives again: can't be hit")
+	await _frames_until(func(): return worm.loop_t >= 0.5 and worm.clods == 2, 300)
+	_check(worm.hole_index != h1, "it pops out of another hole (%d -> %d)" % [h1, worm.hole_index])
+	hp = f.health
+	f.teleport_to(f.global_position + Vector2(0, 120))
+	await _frames_until(func(): return worm.loop_t >= 1.0, 60)
+	_check(f.health == hp, "stepping off the shadow dodges the clod")
+	await _frames_until(func(): return worm.is_out(), 300)
+	worm.take_damage(9999)
+	await _frames(2)
+	_check(not is_instance_valid(worm) and holes.all(func(h): return is_instance_valid(h) and h.flower), "beaten: every hole grows a flower")
+	root.get_node("Game").act = 1
+
+func _test_playground_big_worm() -> void:
+	print("A8: Lombricone (touch, lunge, cut in two, minis flee)")
+	var duel := await _playground_duel("big_worm", Vector2i(66, 14), Vector2i(70, 14))
+	var d: Dungeon = duel[0]
+	var worm: BigWorm = duel[1]
+	var f := d.fighter
+	var x0 := f.global_position.x
+	await _frames_until(func(): return worm.loop_t >= 1.5, 120)
+	_check(worm.lunges == 0 and f.health == f.max_health, "the Lombricone crawls closer and rears first: no damage")
+	await _frames_until(func(): return worm.loop_t >= 1.8, 60)
+	_check(worm.lunges == 1 and f.health == f.max_health - Mob.act2_damage(BigWorm.PLACEHOLDER_LUNGE_DAMAGE), "it lunges head first through her (%d)" % (f.max_health - f.health))
+	_check(f.global_position.x > x0 + 20.0 and worm.bubble.text == PLAYGROUND_LINES.big_worm, "she is pushed along; ADESSO SIAMO IN DUE!")
+	# its body hurts to touch
+	duel = await _playground_duel("big_worm", Vector2i(66, 14), Vector2i(66, 16))
+	d = duel[0]
+	worm = duel[1]
+	f = d.fighter
+	worm.speed = 0.0
+	f.teleport_to(worm.global_position + Vector2(0, 24))
+	await _frames(3)
+	var touch := Mob.act2_damage(BigWorm.PLACEHOLDER_TOUCH_DAMAGE)
+	_check(f.health == f.max_health - touch, "touching its body hurts (%d)" % touch)
+	await _frames(30)
+	_check(f.health == f.max_health - touch, "not again right away")
+	await _frames(40)
+	_check(f.health == f.max_health - touch * 2, "again after 1 s")
+	# a hit by the head does not cut it; a hit on a middle segment does
+	duel = await _playground_duel("big_worm", Vector2i(66, 14), Vector2i(66, 16))
+	d = duel[0]
+	worm = duel[1]
+	f = d.fighter
+	worm.speed = 0.0
+	var worms := func(): return d.view.get_children().filter(func(m): return m is BigWorm and not m.is_queued_for_deletion())
+	f.teleport_to(worm.global_position + Vector2(worm.half_length() - 6.0, 30))
+	await _frames(1)
+	worm.take_damage(1)
+	_check(worms.call().size() == 1 and worm.health == worm.max_health - 1 and worm.segments == 6, "a hit by the head only hurts it")
+	f.teleport_to(worm.global_position + Vector2(0, 30))
+	await _frames(1)
+	var total := worm.health - 1
+	worm.take_damage(1)
+	await _frames(1)
+	var two: Array = worms.call()
+	_check(two.size() == 2 and worm.cuts == 1, "a hit on a middle segment cuts it in 2 worms")
+	if two.size() != 2:
+		return
+	var back: BigWorm = two.filter(func(w): return w != worm)[0]
+	_check(worm.segments + back.segments == 6 and worm.segments >= 2 and back.segments >= 2, "the 6 segments are shared (%d + %d)" % [back.segments, worm.segments])
+	_check(worm.health + back.health == total and back.active and back.sprite.region_enabled and back.sprite.region_rect.size.x < worm._frames[0].get_width(),
+		"they share its health (%d + %d), the back half has its own face and fights on" % [back.health, worm.health])
+	_check(worm.bubble.text == PLAYGROUND_LINES.big_worm and worm.bubble.is_showing(), "it says ADESSO SIAMO IN DUE!")
+	_check(worm.is_mini() and back.segments == 4 and not back.is_mini(), "the 2-segment piece is a mini")
+	# the mini is harmless and runs away
+	var hp := f.health
+	back.speed = 0.0
+	back.freeze(10.0)
+	f.teleport_to(worm.global_position + Vector2(40, 0))
+	var d0 := worm.global_position.distance_to(f.global_position)
+	await _frames(60)
+	_check(worm.global_position.distance_to(f.global_position) > d0 + 60.0 and f.health == hp and worm.lunges == 0, "the mini runs away and never attacks")
+	# the 4-segment worm is cut once more, into 2 minis; minis are never cut
+	back.frozen_left = 0.0
+	f.teleport_to(back.global_position + Vector2(0, 30))
+	await _frames(1)
+	back.take_damage(1)
+	await _frames(1)
+	var all: Array = worms.call()
+	_check(all.size() == 3 and all.all(func(w): return w.is_mini()), "the 4-segment worm is cut into 2 minis")
+	var mini: BigWorm = all[0]
+	f.teleport_to(mini.global_position + Vector2(0, 30))
+	await _frames(1)
+	mini.take_damage(1)
+	await _frames(1)
+	_check(worms.call().size() == 3, "a mini is never cut")
+	root.get_node("Game").act = 1
+
+func _test_playground_snail() -> void:
+	print("A8: Lumaca (slow, slime, shell spin, bounces, puck)")
+	var duel := await _playground_duel("snail", Vector2i(66, 14), Vector2i(70, 14))
+	var d: Dungeon = duel[0]
+	var snail: Snail = duel[1]
+	var f := d.fighter
+	var x0 := f.global_position.x
+	var p0 := snail.global_position
+	await _frames(60)
+	var crawled := snail.global_position.distance_to(p0)
+	_check(crawled > 12.0 and crawled < 30.0 and f.health == f.max_health, "the Lumaca is very slow (%.0f px in 1 s)" % crawled)
+	await _frames_until(func(): return snail.loop_t >= 1.4, 60)
+	_check(snail.is_hidden() and snail.spins == 0 and snail.bubble.text == PLAYGROUND_LINES.snail, "it says CON CALMA... and hides in its shell")
+	await _frames_until(func(): return f.health < f.max_health, 80)
+	_check(snail.spins == 1 and f.health == f.max_health - Mob.act2_damage(Snail.PLACEHOLDER_SHELL_DAMAGE) and snail.loop_t < Snail.STOP_AT,
+		"the shell spins across the floor into her (%d)" % (f.max_health - f.health))
+	await _frames(4)
+	_check(f.global_position.x > x0 + 20.0, "and pushes her")
+	await _frames_until(func(): return snail.loop_t >= Snail.OUT_AT, 120)
+	_check(not snail.is_hidden() and not snail.is_spinning() and f.health == f.max_health - Mob.act2_damage(Snail.PLACEHOLDER_SHELL_DAMAGE),
+		"it pops out again; one spin hurts once")
+	var hp := snail.health
+	snail.take_damage(2)
+	_check(snail.health == hp - 2 and not snail.is_puck(), "out of its shell it takes damage")
+	# slime trail: slippery, dries
+	var blobs := func(): return d.view.get_children().filter(func(n): return n is SlimeBlob and not n.is_queued_for_deletion())
+	var trail: Array = blobs.call()
+	_check(trail.size() >= 3, "it leaves a slime trail (%d blobs)" % trail.size())
+	if trail.is_empty():
+		return
+	f.teleport_to(trail[-1].global_position)
+	await _frames(2)
+	_check(f.slippery, "the slime is slippery")
+	f.teleport_to(snail.global_position + Vector2(0, 200))
+	await _frames(2)
+	_check(not f.slippery, "off the slime she does not slip")
+	snail.execute()
+	var last_id: int = trail[-1].get_instance_id()
+	var n := await _frames_until(func(): return not is_instance_id_valid(last_id), 420)
+	_check(n < 400, "the slime dries (%d frames more)" % n)
+	# in a corridor: it bounces off walls twice, the third wall stops it
+	duel = await _kinder_duel("snail", Vector2i(20, 16), Vector2i(20, 18))
+	d = duel[0]
+	snail = duel[1]
+	f = d.fighter
+	f.max_health = 1000
+	f.heal_full()
+	await _frames_until(func(): return snail.spins == 1 and not snail.is_spinning(), 200)
+	_check(snail.bounces == 2 and snail.loop_t < Snail.STOP_AT and snail.is_hidden(), "the shell bounces off 2 walls and stops at the third (%.2f s)" % snail.loop_t)
+	_check(f.health == f.max_health - Mob.act2_damage(Snail.PLACEHOLDER_SHELL_DAMAGE), "passing her again does not hurt twice")
+	# hitting the hidden shell: no damage, it slides like a puck into another mob
+	duel = await _kinder_duel("snail", Vector2i(20, 16), Vector2i(22, 16))
+	d = duel[0]
+	snail = duel[1]
+	f = d.fighter
+	var other := FloorView.make_mob("glue_bottle")
+	other.position = FloorView.tile_center(Vector2i(15, 16))
+	d.view.add_child(other)
+	await _frames_until(func(): return snail.is_hidden(), 120)
+	hp = snail.health
+	x0 = snail.global_position.x
+	snail.take_damage(5)
+	_check(snail.health == hp and snail.is_puck(), "a hit on the hidden shell does no damage")
+	await _frames_until(func(): return snail.puck_hits >= 1, 60)
+	_check(snail.global_position.x < x0 - 100.0 and snail.puck_hits == 1 and other.health == other.max_health - Snail.PLACEHOLDER_PUCK_DAMAGE,
+		"it slides away from her like a puck and hurts the mob it runs into (%d)" % (other.max_health - other.health))
+	await _frames_until(func(): return not snail.is_puck(), 80)
+	await _frames_until(func(): return not snail.is_hidden(), 40)
+	_check(not snail.is_hidden() and other.health == other.max_health - Snail.PLACEHOLDER_PUCK_DAMAGE and snail.health == hp,
+		"the slide ends, it pops out; the other mob was hurt once")
+	root.get_node("Game").act = 1
+
+func _test_playground_dandelion() -> void:
+	print("A8: Soffione (seed fan, seeds sprout on grass, max 2)")
+	var duel := await _playground_duel("dandelion", Vector2i(66, 14), Vector2i(69, 14))
+	var d: Dungeon = duel[0]
+	var flower: Dandelion = duel[1]
+	var f := d.fighter
+	var seeds := func(): return d.view.get_children().filter(func(n): return n is DandelionSeed and not n.is_queued_for_deletion())
+	await _frames_until(func(): return flower.loop_t >= 1.5, 120)
+	_check(flower.blows == 0 and seeds.call().is_empty(), "the Soffione breathes in first")
+	await _frames(4)
+	var fan: Array = seeds.call()
+	var dirs := fan.map(func(s): return s.velocity.angle())
+	_check(flower.blows == 1 and fan.size() == Dandelion.PLACEHOLDER_SEEDS and absf(dirs.max() - dirs.min() - Dandelion.PLACEHOLDER_FAN) < 0.01,
+		"it blows a wide fan of %d seeds" % fan.size())
+	_check(flower.bubble_text == PLAYGROUND_LINES.dandelion, "ESPRIMI UN DESIDERIO!")
+	await _frames_until(func(): return f.health < f.max_health, 140)
+	_check(f.health == f.max_health - Mob.act2_damage(Dandelion.PLACEHOLDER_SEED_DAMAGE), "a seed that touches her hurts a little (%d)" % (f.max_health - f.health))
+	await _frames_until(func(): return seeds.call().all(func(s): return s.landed), 200)
+	var down: Array = seeds.call()
+	_check(down.size() == 2 and flower.sprout_count() == 2 and down.all(func(s): return s.is_in_group("enemies") and d.view.ground_at(FloorView.tile_at(s.position)) == "grass"),
+		"the seeds land: 2 stay on the grass, the others are gone")
+	if down.size() != 2:
+		return
+	down[0].take_damage(1)
+	await _frames(2)
+	_check(flower.sprout_count() == 1, "a seed on the ground can be cut away")
+	var most := [0]
+	var watch := func(wait_for_mini: bool) -> bool:
+		most[0] = maxi(most[0], flower.sprout_count())
+		return wait_for_mini and flower.sprouts.size() >= 1
+	var n := await _frames_until(watch.bind(true), 700)
+	var minis: Array = d.view.get_children().filter(func(m): return m is Dandelion and m.is_mini)
+	_check(minis.size() >= 1 and n > 500, "a seed sprouts a mini soffione after 10 s (%d frames)" % n)
+	if minis.is_empty():
+		return
+	var mini: Dandelion = minis[0]
+	_check(mini.active and mini.max_health == Mob.act2_health(Dandelion.PLACEHOLDER_MINI_HEALTH) and mini.max_health < flower.max_health
+		and absf(mini.body.scale.y) < absf(flower.body.scale.y) and not mini.can_sprout(), "the mini is smaller and weaker, awake, and its seeds never sprout")
+	n = await _frames_until(watch.bind(false), 600)
+	_check(most[0] == 2 and flower.sprout_count() == 2, "never more than 2 minis + seeds per Soffione (%d)" % most[0])
+	flower.execute()
+	await _frames(3)
+	_check(seeds.call().filter(func(s): return s.landed).is_empty() and is_instance_valid(mini), "Soffione beaten: its seeds on the ground are gone, the minis stay")
+	# indoors (no grass): the seeds never stay
+	duel = await _kinder_duel("dandelion", Vector2i(20, 16), Vector2i(23, 17))
+	d = duel[0]
+	flower = duel[1]
+	await _frames_until(func(): return flower.blows == 1, 120)
+	await _frames(200)
+	_check(flower.sprout_count() == 0 and d.view.get_children().filter(func(s): return s is DandelionSeed and not s.is_queued_for_deletion()).is_empty(),
+		"off the grass no seed stays")
+	root.get_node("Game").act = 1
+
+func _test_playground_bucket() -> void:
+	print("A8: Secchiello (shadow, leap, slam, sand castles)")
+	var duel := await _playground_duel("sand_bucket", Vector2i(16, 40), Vector2i(19, 40))
+	var d: Dungeon = duel[0]
+	var bucket: SandBucket = duel[1]
+	var f := d.fighter
+	var spot := f.global_position
+	var castles := func(): return d.view.get_children().filter(func(n): return n is SandCastle and not n.is_queued_for_deletion())
+	await _frames_until(func(): return bucket.loop_t >= 1.2, 120)
+	var hp := bucket.health
+	bucket.take_damage(1)
+	_check(bucket._spot.distance_to(spot) < 1.0 and not bucket.is_airborne() and bucket.health == hp - 1 and f.health == f.max_health,
+		"a shadow marks where she stands; the Secchiello can still be hit")
+	await _frames_until(func(): return bucket.loop_t >= 1.5, 60)
+	bucket.take_damage(1)
+	_check(bucket.is_airborne() and bucket.health == hp - 1 and bucket.body.position.y < -40.0, "it leaps: in the air it can't be hit")
+	await _frames_until(func(): return bucket.slams == 1, 60)
+	_check(f.health == f.max_health - Mob.act2_damage(SandBucket.PLACEHOLDER_SLAM_DAMAGE) and bucket.global_position.distance_to(spot) < 12.0,
+		"it slams down on the spot (%d)" % (f.max_health - f.health))
+	await _frames_until(func(): return bucket.loop_t >= 2.2, 60)
+	var cs: Array = castles.call()
+	_check(cs.size() == 1 and bucket.castle_count() == 1 and cs[0].global_position.distance_to(spot) < 12.0, "a sand castle is left on the spot")
+	if cs.is_empty():
+		return
+	_check(bucket.global_position.distance_to(cs[0].global_position) > 40.0 and f.global_position.distance_to(spot) > 30.0
+		and bucket.bubble.text == PLAYGROUND_LINES.sand_bucket, "the bucket hopped off, she was pushed away; IL MIO CASTELLO!")
+	_check(cs[0] is StaticBody2D and (cs[0].collision_layer & Fighter.LAYER_WALLS) != 0, "the castle is solid")
+	# she can't walk through it
+	f.teleport_to(cs[0].global_position + Vector2(-60, 0))
+	bucket.freeze(5.0)
+	Input.action_press("fighter_right")
+	await _frames(40)
+	Input.action_release("fighter_right")
+	_check(f.global_position.x < cs[0].global_position.x, "she can't walk through a castle")
+	cs[0].take_damage(1)
+	await _frames(2)
+	_check(castles.call().size() == 1, "one hit does not break it")
+	cs[0].take_damage(1)
+	await _frames(2)
+	_check(castles.call().is_empty() and bucket.castle_count() == 0, "the second hit breaks it")
+	# stepping off the shadow dodges the slam
+	duel = await _playground_duel("sand_bucket", Vector2i(16, 40), Vector2i(19, 40))
+	d = duel[0]
+	bucket = duel[1]
+	f = d.fighter
+	await _frames_until(func(): return bucket.loop_t >= 1.2, 120)
+	f.teleport_to(f.global_position + Vector2(0, 150))
+	await _frames_until(func(): return bucket.slams == 1, 80)
+	_check(f.health == f.max_health, "stepping off the shadow dodges the slam")
+	# never more than 3 castles per bucket
+	f.teleport_to(bucket.global_position + Vector2(0, 250))
+	bucket.freeze(60.0)
+	for i in 5:
+		bucket._on_event("aim")
+		bucket._spot = bucket.global_position + Vector2(-200 + 60 * i, -90)
+		bucket.global_position = bucket._spot
+		bucket._on_event("slam")
+		bucket._on_event("castle")
+	await _frames(2)
+	_check(bucket.slams == 6 and bucket.castle_count() == SandBucket.PLACEHOLDER_MAX_CASTLES, "a bucket keeps at most 3 castles (%d after 6 slams)" % bucket.castle_count())
+	root.get_node("Game").act = 1
+
+func _test_playground_rooms() -> void:
+	print("A8: playground areas lock, every mob shows its bubble, clearing all 4 clears the playground")
+	var d := await _load_level2()
+	var f := d.fighter
+	for r in Level2Data.FLOORS[0].rooms:
+		if r.has("mobs"):
+			d.cleared[r.id] = true
+	d.go_to_floor(1, Level2Data.FLOORS[0].stairs[0].arrive)
+	await _frames(2)
+	f.max_health = 100000
+	f.heal_full()
+	var lines := KINDER_LINES.merged(PLAYGROUND_LINES)
+	var rooms: Array = Level2Data.FLOORS[1].rooms.filter(func(r): return r.has("mobs"))
+	_check(rooms.size() == 4 and rooms.all(func(r): return not d.view.is_locked(r.id)) and not d.is_floor_cleared(1), "start: the 4 areas are open, not cleared")
+	for k in rooms.size():
+		var r: Dictionary = rooms[k]
+		var said := {}
+		var mobs: Array = d.view.living_mobs(r.id)
+		for m in mobs:
+			m.bubble.spoke.connect(func(line): said[m] = line)
+		f.teleport_to(FloorView.tile_center(_room_target(d.view, r)))
+		await _frames(3)
+		_check(d.view.is_locked(r.id) and mobs.size() == 5 and mobs.all(func(m): return m.active), "%s: walking in locks it and wakes its 5 mobs" % r.name)
+		await _frames(260)
+		mobs = mobs.filter(func(m): return is_instance_valid(m))
+		_check(mobs.size() == 5 and mobs.all(func(m): return said.get(m, "") == lines[m.mob_id]), "%s: every mob shows its bubble" % r.name)
+		var extra: Mob = null
+		if r.id == "orto":
+			var worm: BigWorm = mobs.filter(func(m): return m is BigWorm)[0]
+			worm._cut(3)
+			await _frames(1)
+			extra = d.view.living_mobs("orto").filter(func(m): return m is BigWorm and m != worm)[0]
+		elif r.id == "prato":
+			var flower: Dandelion = mobs.filter(func(m): return m is Dandelion)[0]
+			extra = flower.grow_mini(flower.global_position + Vector2(40, 0))
+			await _frames(1)
+		if extra:
+			_check(d.view.living_mobs(r.id).has(extra) and extra.room_id == r.id and extra.active, "%s: a mob born in the fight joins the area's mobs" % r.name)
+			for m in d.view.living_mobs(r.id):
+				if m != extra:
+					m.execute()
+			await _frames(2)
+			_check(not d.cleared.has(r.id) and d.view.is_locked(r.id), "%s: it stays locked while that one lives" % r.name)
+		for m in d.view.living_mobs(r.id):
+			m.execute()
+		await _frames(4)
+		_check(d.cleared.has(r.id) and not d.view.is_locked(r.id) and not f.rooted and not f.silenced, "%s cleared: the way out opens, she is free" % r.name)
+	_check(d.is_floor_cleared(1), "all 4 areas beaten: the playground is cleared")
 	root.get_node("Game").act = 1
 
 func _test_act2_start() -> void:

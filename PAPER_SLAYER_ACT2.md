@@ -239,14 +239,22 @@ Baule Mio-Mio's "Capriccio" attack and the Capriccio card share a name: the mob'
   reward offer until A10; worm holes come with the Lombrichi (A8); no worm holes, castles or NPCs placed.
 - **A6 Mob art.** Built (2026-11-15); see Status in CLAUDE.md for the frame-set names.
 - **A7 Indoor mobs** K01-K07 + bubbles + soggy cards + glue. Built (2026-11-15); see Status in CLAUDE.md. Claude's
-  defaults (author may change): the Macchinina is built but in no room until A8 / A9 (its rooms are the Sala Giochi
-  and the Pista); the Torre gets smaller with each block lost (the art has no block-by-block version), min 1 block;
+  defaults (author may change): the Macchinina is in the Pista since A8 and comes to the Sala Giochi in A9; the Torre gets smaller with each block lost (the art has no block-by-block version), min 1 block;
   the Peluche holds until she escapes (no time limit), also freed when it is frozen, on strike, scared or beaten;
   the glue does no damage; a soap bubble pops by itself after 6 s, on walls and when its Flacone is beaten, and
   anything that hits enemies pops it (B's cards too); a Plastilina that merged back never splits again, and the
   `dough_half` still is unused (halves are the animated blob, smaller); soggy marks end on an online rejoin like
   burning / frozen ones. Bubbles are Italian only for now.
-- **A8 Playground mobs** K08-K12 + bubbles + split / sprout / castle / puck rules. Same Done check.
+- **A8 Playground mobs** K08-K12 + bubbles + split / sprout / castle / puck rules. Built (2026-11-15); see Status
+  in CLAUDE.md. The 4 areas have their 5 mobs (the Pista too: 3 Macchinina, Torre, Peluche). Claude's defaults
+  (author may change): the Lombrichi's 3 holes sit around its spot, it says CUCÙ! as it pops out; a shorter
+  Lombricone is the same drawing with its tail end cut away (not drawn smaller), a cut gives 4 + 2 segments, then
+  2 + 2, health shared by segments, a hit by the head or on the tail end only hurts; minis are harmless but must be
+  beaten to clear the area; the Lumaca's slime lasts 6 s and is left during the shell spin too, the puck slides
+  0.9 s and hurts mobs only; seeds on the ground can be cut away and vanish when their Soffione is beaten, the minis
+  stay and must be beaten, sand is not grass; with 3 castles standing a bucket builds no new one, castles stay
+  after their bucket is beaten until the floor is rebuilt, and are not saved for an online rejoin (a rejoin
+  rebuilds the area like a death, as for glue). Bubbles are Italian only. Not tested online with two real games.
 - **A9 Baule Mio-Mio + Sala Giochi (PAUSE).** Normal enemy: steal order, give-back, death returns everything;
   clearing the room opens the playground door. Done when: tests cover each steal kind and the return; online rejoin
   keeps stolen items.
@@ -265,12 +273,20 @@ cards) goes into `main.progress()` for rejoin.
 ## 9. Open (do not build on these until the author answers)
 - **To do, not built yet (author, 2026-11-13): add History cards to Act I.** None exist today (only Law cards);
   needs the author's card ideas in `PAPER_SLAYER_CARDS.md`. Until then the "remember 1 card" pick shows Law cards.
+- **To do, not built yet (author, 2026-11-15): the Torre has block-by-block sketches when it shrinks.** Today the
+  whole tower is just drawn smaller with each block lost (A7); it needs its own art with 3, 2 and 1 blocks
+  (sketch K02), then a bake and `block_tower.gd` switching frame set per block count.
 - Party guests: only the Act II mobs + Mio-Mio (plan), or the Act I mobs and the Book Golem too?
 - "Remember 1 card" (A3 built): are the hammer set (Lancio, Richiamo, Terremoto) and the follower cards (Stagista,
   Ruggito, Incoraggiamento) generic (now: yes, they stay in the deck) or Act I cards (forgotten / pickable)?
 - With every mob a mini boss, do rooms keep 5 mobs (plan) or fewer?
 - A7 (built): should the Peluche's hug end by itself after some seconds? Should the glue hurt? Does a soap bubble
   trap her if a Peluche already holds her (now: no, it drifts through)?
+- A8 (built): do the Lombricone's minis and the mini soffioni have to be beaten to clear an area (now: yes)? Does
+  the Lumaca's puck hurt the fighter too (now: no)? When 3 castles stand, does the oldest crumble for a new one
+  (now: no new castle)?
+- Balance note (A8): the Sabbiera's 3 buckets leap together; standing still, their 3 slams take 9 of 10 health in
+  the first 2 seconds.
 - Pastellone damage (A4 built): the plan says "less than scissors", but scissors deal 1 and damage is whole numbers,
   so `PLACEHOLDER_CRAYON_DAMAGE` is 1 too (same as scissors) until the author sets the numbers.
 - The starter deck list is still Claude's placeholder from balance B4 (Panino x2, Rage x2, Shield x2, Greed, Fast

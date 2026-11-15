@@ -59,6 +59,11 @@ static func make_mob(mob_id: String) -> Mob:
 		"bubble_bottle": return BubbleBottle.new()
 		"glue_bottle": return GlueBottle.new()
 		"play_dough": return PlayDough.new()
+		"worms": return Worms.new()
+		"big_worm": return BigWorm.new()
+		"snail": return Snail.new()
+		"dandelion": return Dandelion.new()
+		"sand_bucket": return SandBucket.new()
 	push_error("Unknown mob id: %s" % mob_id)
 	return null
 
@@ -259,6 +264,16 @@ func _add_body(rect: Rect2, circle := false) -> StaticBody2D:
 
 func is_road(tile: Vector2i) -> bool:
 	return road_tiles.has(tile)
+
+## What the floor is made of on that tile: "sand", or its room's "ground" ("grass", "asphalt", "paving"), or "".
+func ground_at(tile: Vector2i) -> String:
+	if sand_tiles.has(tile):
+		return "sand"
+	var room_id: String = room_of.get(tile, "")
+	for r in data.rooms:
+		if r.id == room_id:
+			return r.get("ground", "")
+	return ""
 
 ## Grey wash over a dim room (the nap room): above the floor and everything standing on it.
 func _add_dim(rect: Rect2i) -> void:

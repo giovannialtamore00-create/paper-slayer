@@ -1,8 +1,8 @@
 class_name Level2Data
 ## Level 2: the kindergarten (Act II). Same format as LevelData, read by Dungeon when its `act` is 2.
 ## Floor 0 = "Dentro" (indoors), 1 = "Il Cortile" (playground), joined by a door (stairs "out" / "in").
-## Mobs: the 4 indoor rooms (A7). Sala Giochi and the playground get theirs in A8-A9; a room without mobs
-## counts as done for gates.
+## Mobs: the 4 indoor rooms (A7) and the 4 playground areas (A8). The Sala Giochi gets its own in A9; a room
+## without mobs counts as done for gates.
 ## Extra keys, on top of LevelData's:
 ## Floor "outdoor": true = hedges instead of walls. Floor "loot": "toys" = loot piles are toy piles.
 ## Floor "decor": [kind, tile] drawing only (drawing / hooks on a corridor wall, mobile on the floor).
@@ -128,6 +128,8 @@ const FLOORS := [
 				"roads": [Rect2i(5, 6, 30, 2), Rect2i(5, 17, 30, 2), Rect2i(5, 6, 2, 13), Rect2i(33, 6, 2, 13), Rect2i(19, 6, 2, 13)],
 				"zebras": [Rect2i(12, 6, 2, 2), Rect2i(26, 17, 2, 2), Rect2i(5, 12, 2, 2), Rect2i(33, 11, 2, 2)],
 				"loot": Vector2i(3, 4),
+				"mobs": [["wind_up_car", Vector2i(10, 6)], ["wind_up_car", Vector2i(28, 17)], ["wind_up_car", Vector2i(20, 12)],   # on roads
+					["block_tower", Vector2i(12, 11)], ["torn_teddy", Vector2i(28, 13)]],
 				"npcs": []},
 			{"id": "prato", "name": "Prato dei Giochi", "rect": Rect2i(47, 3, 37, 20),
 				"cuts": [],
@@ -141,6 +143,8 @@ const FLOORS := [
 				],
 				"slide": {"from": Vector2i(55, 8), "to": Vector2i(62, 8)},
 				"loot": Vector2i(82, 4),
+				"mobs": [["worms", Vector2i(60, 13)], ["worms", Vector2i(72, 17)], ["dandelion", Vector2i(66, 11)],
+					["dandelion", Vector2i(80, 9)], ["big_worm", Vector2i(64, 18)]],
 				"npcs": []},
 			{"id": "piazzetta", "name": "Piazzetta", "rect": Rect2i(36, 24, 14, 6),   # safe: the playroom door's path ends here
 				"cuts": [],
@@ -160,6 +164,8 @@ const FLOORS := [
 				],
 				"sand": [Rect2i(8, 35, 24, 11)],
 				"loot": Vector2i(36, 48),
+				"mobs": [["sand_bucket", Vector2i(14, 40)], ["sand_bucket", Vector2i(22, 38)], ["sand_bucket", Vector2i(26, 43)],   # on the sand
+					["worms", Vector2i(36, 40)], ["dandelion", Vector2i(5, 36)]],
 				"npcs": []},
 			{"id": "orto", "name": "Orto", "rect": Rect2i(44, 31, 40, 19),
 				"cuts": [],
@@ -172,6 +178,8 @@ const FLOORS := [
 					["bench", Rect2i(77, 48, 4, 1)],
 				],
 				"loot": Vector2i(82, 33),
+				"mobs": [["snail", Vector2i(50, 37)], ["snail", Vector2i(64, 40)], ["snail", Vector2i(78, 37)],
+					["big_worm", Vector2i(60, 46)], ["worms", Vector2i(72, 45)]],
 				"npcs": []},
 		],
 		"corridors": [Rect2i(41, 0, 4, 24),                                          # playroom door, then the path down

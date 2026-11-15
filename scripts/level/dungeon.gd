@@ -1,18 +1,22 @@
 extends Node2D
 class_name Dungeon
 ## Level 1 dungeon: shows one floor at a time, moves the fighter between floors by the stairs,
-## keeps the camera on the fighter. Debug args: `-- --floor=N` start on floor N, `--zoom=Z` camera zoom.
+## keeps the camera on the fighter. Debug args: `-- --floor=N` start on floor N, `--zoom=Z` camera zoom,
+## `--at=X,Y` start on that tile.
 
 signal floor_changed(index: int, floor_name: String)
 signal room_locked(room_id: String)
 signal room_cleared(room_id: String)
 signal fighter_respawned
 signal loot_smashed(room_id: String, rewards: int)
+signal slid                                 # the fighter went down a slide
 
 const PLACEHOLDER_CAMERA_ZOOM := 0.78   # 0.9 zoomed out 13%
 const PLACEHOLDER_STAIRS_COOLDOWN := 0.5   # seconds after arriving before stairs work again
 const PLACEHOLDER_RESPAWN_DELAY := 1.2     # s lying on the floor before coming back
 const PLACEHOLDER_MOBS_RETURN_DELAY := 2.0 # s after a loot pile bursts before the room's dead mobs come back
+const PLACEHOLDER_SAND_SLOW := 0.6         # walking speed on sand (dash and roll are not slowed)
+const PLACEHOLDER_SLIDE_TIME := 0.45       # s to whoosh down a slide
 @export var fighter_path: NodePath = ^"../Fighter"
 @export var act := 1                        # 1 = the university (LevelData), 2 = the kindergarten (Level2Data)
 
@@ -26,6 +30,9 @@ var looted := {}                            # room id -> true once its loot pile
 var _mobs_return := {}                      # room id -> s left before its dead mobs come back (this floor only)
 var _stairs_cooldown := 0.0
 var _respawn_left := 0.0
+var _slide_from := Vector2.INF              # set while she rides a slide (world positions)
+var _slide_to := Vector2.INF
+var _slide_t := 0.0
 
 func _ready() -> void:
 	if act == 2:
@@ -41,7 +48,12 @@ func _ready() -> void:
 			camera.zoom = Vector2.ONE * float(arg.trim_prefix("--zoom="))
 	if camera and camera.zoom == Vector2.ONE:
 		camera.zoom = Vector2.ONE * PLACEHOLDER_CAMERA_ZOOM
-	go_to_floor(start_floor, floors[0].start if start_floor == 0 else _arrival_on(start_floor))
+	var start_tile: Vector2i = floors[0].start if start_floor == 0 else _arrival_on(start_floor)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--at="):               # debug / screenshots: start on this tile, `--at=X,Y`
+			var xy := arg.trim_prefix("--at=").split(",")
+			start_tile = Vector2i(int(xy[0]), int(xy[1]))
+	go_to_floor(start_floor, start_tile)
 
 ## First tile a fighter arrives on when coming to this floor by its first stairs (debug start).
 func _arrival_on(index: int) -> Vector2i:
@@ -63,7 +75,8 @@ func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 	floor_index = index
 	view = FloorView.new()
 	view.name = "Floor%d" % index
-	view.build(floors[index], cleared, looted)
+	_end_slide()
+	view.build(floors[index], _done_rooms(), looted)
 	view.stairs_entered.connect(_on_stairs)
 	add_child(view)
 	_mobs_return.clear()
@@ -78,7 +91,7 @@ func go_to_floor(index: int, arrive_tile: Vector2i) -> void:
 		view.piles[room_id].fighter = fighter
 		view.piles[room_id].smashed.connect(_on_pile_smashed.bind(room_id))
 	for r in floors[index].rooms:
-		if r.has("unlock_when_cleared") and not r.unlock_when_cleared.all(is_floor_cleared):
+		if _gate_shut(r):
 			view.lock_room(r.id)
 	fighter.teleport_to(FloorView.tile_center(arrive_tile))
 	_stairs_cooldown = PLACEHOLDER_STAIRS_COOLDOWN
@@ -112,6 +125,7 @@ func _physics_process(delta: float) -> void:
 			for mob in view.respawn_dead_mobs(room_id):
 				mob.defeated.connect(_on_mob_defeated)
 				mob.activate(fighter)
+	_ground_effects(delta)
 	_guard_rooms()
 
 ## Walking into a room with mobs (fully past its doorway) locks it and wakes the mobs.
@@ -137,12 +151,68 @@ func _on_mob_defeated(mob: Mob) -> void:
 	cleared[mob.room_id] = true
 	view.unlock_room(mob.room_id)
 	view.open_doors(cleared)                 # the front door, once the Book Golem is beaten
+	for r in floors[floor_index].rooms:      # a room on this floor that was waiting for this one (Sala Giochi)
+		if r.has("unlock_when_rooms") and not cleared.has(r.id) and not _gate_shut(r) and room_at(fighter.global_position) != r.id:
+			view.unlock_room(r.id)
 	room_cleared.emit(mob.room_id)
 
 func _on_pile_smashed(rewards: int, room_id: String) -> void:
 	looted[room_id] = true
 	_mobs_return[room_id] = PLACEHOLDER_MOBS_RETURN_DELAY
 	loot_smashed.emit(room_id, rewards)
+
+## A room is done when its mobs are beaten, or when it has none to beat.
+func room_done(room_id: String) -> bool:
+	if cleared.has(room_id):
+		return true
+	for fl in floors:
+		for r in fl.rooms:
+			if r.id == room_id:
+				return not r.has("mobs")
+	return false
+
+## Done rooms as a dictionary (what FloorView needs to open doors and skip beaten mobs).
+func _done_rooms() -> Dictionary:
+	var out := cleared.duplicate()
+	for fl in floors:
+		for r in fl.rooms:
+			if not r.has("mobs"):
+				out[r.id] = true
+	return out
+
+## True while a room's doorways must stay locked from outside (other floors or rooms not done yet).
+func _gate_shut(r: Dictionary) -> bool:
+	if r.has("unlock_when_cleared") and not r.unlock_when_cleared.all(is_floor_cleared):
+		return true
+	return r.has("unlock_when_rooms") and not r.unlock_when_rooms.all(room_done)
+
+## Sand slows her walk, puddles make her slip, the slide's ladder tile sends her down the slide.
+func _ground_effects(delta: float) -> void:
+	if view == null or fighter.dead:
+		return
+	if _slide_to != Vector2.INF:
+		_slide_t += delta / PLACEHOLDER_SLIDE_TIME
+		fighter.global_position = _slide_from.lerp(_slide_to, minf(_slide_t, 1.0))
+		if _slide_t >= 1.0:
+			_end_slide()
+		return
+	var t := FloorView.tile_at(fighter.global_position)
+	fighter.ground_factor = PLACEHOLDER_SAND_SLOW if view.sand_tiles.has(t) else 1.0
+	fighter.slippery = view.puddle_tiles.has(t)
+	if view.slides.has(t) and not fighter.rooted:
+		_slide_from = fighter.global_position
+		_slide_to = FloorView.tile_center(view.slides[t])
+		_slide_t = 0.0
+		fighter.rooted = true
+		fighter.collision_mask = 0               # she rides over the slide's solid body
+		slid.emit()
+
+func _end_slide() -> void:
+	if _slide_to != Vector2.INF and fighter:
+		fighter.rooted = false
+		fighter.collision_mask = Fighter.LAYER_WALLS | Fighter.LAYER_LOW
+		fighter.velocity = Vector2.ZERO
+	_slide_to = Vector2.INF
 
 ## True when every mob room of that floor has been cleared.
 func is_floor_cleared(index: int) -> bool:

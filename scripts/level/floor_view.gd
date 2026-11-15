@@ -30,6 +30,10 @@ var npcs: Array = []              # HeadsetChick etc. ("npcs" in level_data)
 var piles := {}                   # room id -> its DocumentPile ("loot" in level_data)
 var no_lock := {}                 # room id -> true: mobs came back after its pile burst, doors stay open
 var doors: Array = []             # FrontDoor ("doors" in level_data)
+var road_tiles := {}              # Vector2i -> true (room "roads": the Macchinina drives only there)
+var puddle_tiles := {}            # Vector2i -> true (room "puddles": slippery)
+var sand_tiles := {}              # Vector2i -> true (room "sand": slow)
+var slides := {}                  # ladder tile -> landing tile (room "slide")
 var _font: Font = ThemeDB.fallback_font
 
 static func make_mob(mob_id: String) -> Mob:
@@ -68,6 +72,15 @@ func build(floor_data: Dictionary, cleared := {}, looted := {}) -> void:
 			floor_tiles[t] = true
 	walkable = floor_tiles.duplicate()
 	for r in floor_data.rooms:
+		for key in ["roads", "puddles", "sand"]:
+			var into: Dictionary = {"roads": road_tiles, "puddles": puddle_tiles, "sand": sand_tiles}[key]
+			for rect in r.get(key, []):
+				for t in _tiles(rect):
+					into[t] = true
+		if r.has("slide"):
+			slides[r.slide.from] = r.slide.to
+		if r.get("dim", false):
+			_add_dim(r.rect)
 		for o in r.obstacles:
 			for t in _tiles(o[1]):
 				walkable.erase(t)
@@ -102,6 +115,7 @@ func build(floor_data: Dictionary, cleared := {}, looted := {}) -> void:
 		if r.has("loot") and not looted.has(r.id):
 			var pile := DocumentPile.new()
 			pile.room_id = r.id
+			pile.toys = floor_data.get("loot", "") == "toys"
 			pile.position = tile_center(r.loot)
 			piles[r.id] = pile
 			add_child(pile)
@@ -224,9 +238,22 @@ func _add_body(rect: Rect2, circle := false) -> StaticBody2D:
 	add_child(body)
 	return body
 
+func is_road(tile: Vector2i) -> bool:
+	return road_tiles.has(tile)
+
+## Grey wash over a dim room (the nap room): above the floor and everything standing on it.
+func _add_dim(rect: Rect2i) -> void:
+	var shade := ColorRect.new()
+	shade.color = KinderProps.DIM
+	shade.position = px(rect).position
+	shade.size = px(rect).size
+	shade.z_index = 6
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+
 func _add_obstacle_body(kind: String, rect: Rect2i) -> void:
-	var body := _add_body(px(rect), kind == "column" or kind == "pedestal" or kind == "lamp")
-	if kind in LOW:
+	var body := _add_body(px(rect), kind == "column" or kind == "pedestal" or kind == "lamp" or kind in KinderProps.ROUND)
+	if kind in LOW or kind in KinderProps.LOW:
 		body.collision_layer = Fighter.LAYER_LOW      # a roll goes under it; everything else bumps into it
 	obstacle_bodies[rect] = body
 
@@ -338,6 +365,8 @@ func _draw() -> void:
 		draw_line(Vector2(b.position.x, y), Vector2(b.end.x, y), LINE, 1.0)
 		y += 32.0
 	_draw_void_hatching()
+	for r in data.rooms:
+		KinderProps.draw_ground(self, r)
 	if data.has("street"):
 		_draw_street(px(data.street))
 	for s in data.get("steps", []):
@@ -358,6 +387,8 @@ func _draw() -> void:
 		for o in r.obstacles:
 			if erased.has(o[1]):
 				_draw_smudge(px(o[1]))
+			elif o[0] in KinderProps.KINDS:
+				KinderProps.draw(self, o[0], px(o[1]))
 			else:
 				_draw_obstacle(o[0], px(o[1]))
 		var label_tile: Vector2i = r.rect.position + Vector2i(1, 1)
@@ -365,6 +396,8 @@ func _draw() -> void:
 			if cut.has_point(label_tile):
 				label_tile = Vector2i(r.rect.position.x + 1, cut.end.y + 1) if cut.size.x >= cut.size.y else Vector2i(cut.end.x + 1, r.rect.position.y + 1)
 		draw_string(_font, Vector2(label_tile) * T + Vector2(-6, 6), r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, INK_SOFT)
+	for d in data.get("decor", []):
+		KinderProps.draw_decor(self, d[0], d[1])
 
 func _draw_void_hatching() -> void:
 	for y in range(-HATCH_DEPTH, size.y + HATCH_DEPTH):
@@ -372,10 +405,14 @@ func _draw_void_hatching() -> void:
 			var t := Vector2i(x, y)
 			if floor_tiles.has(t) or not _touches_floor(t):
 				continue
-			_hatch(Rect2(Vector2(t) * T, Vector2(T, T)), 10.0)
+			if data.get("outdoor", false):
+				KinderProps.draw_hedge(self, Rect2(Vector2(t) * T, Vector2(T, T)))
+			else:
+				_hatch(Rect2(Vector2(t) * T, Vector2(T, T)), 10.0)
 
 func _draw_walls() -> void:
 	# Ink edge wherever a floor tile meets a non-floor tile; a second faint line for a pen-sketch feel.
+	var ink: Color = KinderProps.HEDGE_INK if data.get("outdoor", false) else INK
 	for t in floor_tiles:
 		var p := Vector2(t) * T
 		var edges := [
@@ -387,8 +424,8 @@ func _draw_walls() -> void:
 		for e in edges:
 			if not floor_tiles.has(t + e[0]):
 				var out: Vector2 = Vector2(e[0]) * 4.0
-				_ink_line(e[1], e[2], INK, 3.0)
-				_ink_line(e[1] + out, e[2] + out, INK_SOFT, 1.5)
+				_ink_line(e[1], e[2], ink, 3.0)
+				_ink_line(e[1] + out, e[2] + out, Color(ink, 0.35), 1.5)
 
 ## A window set in a wall line: pale glass with a cross frame and a sill on the room side.
 func _draw_window(w: Rect2i) -> void:

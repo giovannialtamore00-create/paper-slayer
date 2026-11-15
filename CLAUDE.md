@@ -328,4 +328,17 @@
   online: command `{"popup": "close"}`. Fighter API only gained things. Screenshots: `res://scenes/level_1.tscn --
   --act2 --shot-frames=130` (pop-up), `res://scenes/level_2.tscn -- --showcase-crayon --shot-frames=6`. 947 tests
   pass. Not tested online with two real games.
-  Next: A5 Kindergarten layout.
+  A5 done (2026-11-15): kindergarten layout, no mobs yet (`scripts/level/level2_data.gd`, keys explained at its top;
+  props and grounds drawn by `scripts/level/kinder_props.gd`). Floor 0 "Dentro": Aula dei Colori, Bagno, Mensa over
+  a corridor, Ingresso (start, safe, front door never opens), Stanza della Nanna (dim), Sala Giochi (road-mat rug)
+  under it. Floor 1 "Il Cortile" (`"outdoor"`: hedges instead of walls): Pista dei Tricicli, Prato dei Giochi,
+  Sabbiera, Orto around the safe Piazzetta; reached by a door in the Sala Giochi's bottom wall. Rules: room
+  `"unlock_when_rooms"` (Sala Giochi waits for the 4 other indoor rooms), the playground door needs the Sala Giochi;
+  a room without mobs counts as done (`Dungeon.room_done()`), so everything is open until A7-A9 add mobs. Ground:
+  `"roads"` (`FloorView.is_road()`), `"puddles"` (she slides on after stopping, `Fighter.PLACEHOLDER_SLIP`), `"sand"`
+  (walk x`Dungeon.PLACEHOLDER_SAND_SLOW`, dash normal), `"slide"` (ladder tile -> far end, one way, signal
+  `Dungeon.slid`). Toy piles = `DocumentPile.toys` (same rules; still give the Act I reward offer until A10).
+  Fighter API only gained: `ground_factor`, `slippery`. Debug: `--at=X,Y` start tile. Screenshots:
+  `res://scenes/level_2.tscn -- --at=31,8 --zoom=0.36` and `-- --floor=1 --at=42,18 --zoom=0.27`. 1028 tests pass
+  (real walk through all 11 rooms and 16 doorways).
+  Next: A6 Mob art (PAUSE: author approves or redraws the K01-K13 sketches first).

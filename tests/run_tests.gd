@@ -73,6 +73,10 @@ func _run() -> void:
 	await _test_act_break()
 	await _test_forget_cards()
 	await _test_act2_start()
+	_test_level2_layout()
+	await _test_level2_walkthrough()
+	await _test_level2_ground()
+	await _test_level2_gates()
 	await _test_boss_clones()
 	await _test_loot_piles()
 	await _test_loot_rewards()
@@ -783,7 +787,7 @@ func _test_level_layout() -> void:
 
 ## Walks the fighter along a tile path (A*), steering with the real movement input.
 ## Stops early if the floor changes (stairs). Returns the rooms it passed through.
-func _walk(d: Dungeon, target: Vector2i, visited: Dictionary) -> bool:
+func _walk(d: Dungeon, target: Vector2i, visited: Dictionary, blocked := []) -> bool:
 	var f := d.fighter
 	var astar := AStarGrid2D.new()
 	astar.region = Rect2i(Vector2i(-1, -1), d.view.size + Vector2i(2, 2))
@@ -792,6 +796,8 @@ func _walk(d: Dungeon, target: Vector2i, visited: Dictionary) -> bool:
 	for y in range(-1, d.view.size.y + 1):
 		for x in range(-1, d.view.size.x + 1):
 			astar.set_point_solid(Vector2i(x, y), not d.view.walkable.has(Vector2i(x, y)))
+	for t in blocked:                        # tiles the route must not use (e.g. a room's other doorways)
+		astar.set_point_solid(t, true)
 	var path := astar.get_id_path(FloorView.tile_at(f.global_position), target)
 	if path.is_empty():
 		return false
@@ -2424,7 +2430,7 @@ func _test_act_break() -> void:
 	var d2: Dictionary = _main.debug_state()
 	var dungeon2 = _main.get_node("Dungeon")
 	_check(game.act == 2 and dungeon2.act == 2 and _main.progress().act == 2, "act 2")
-	_check(dungeon2.floors == Level2Data.FLOORS and dungeon2.floor_index == 0 and _main.get_node("HUD/Floor").text == "L'Asilo", "the kindergarten's placeholder floor")
+	_check(dungeon2.floors == Level2Data.FLOORS and dungeon2.floor_index == 0 and _main.get_node("HUD/Floor").text == "Dentro", "the kindergarten's indoor floor")
 	_check(dungeon2.room_at(_main.fighter.global_position) == "ingresso" and d2.mobs == 0, "she stands in the Ingresso; no mobs")
 	var cards2: Array = _main.deck.owned()
 	cards2.sort()
@@ -2533,6 +2539,222 @@ func _test_forget_cards() -> void:
 		and not f2.has_node("Hammer"), "gear slots empty: weapon, ability and passive gone (slot 1 = Pastellone)")
 	_check(_main.get_children().filter(func(c): return c is Mudino).is_empty() and f2.attack_damage == damage, "no pet; her stats stay")
 	await _load_level()
+
+# ---------- A5: kindergarten layout (Act II, level 2) ----------
+
+func _load_level2() -> Dungeon:
+	if _main:
+		_main.queue_free()
+		await process_frame
+	root.get_node("Game").act = 2
+	_main = load("res://scenes/level_2.tscn").instantiate()
+	root.add_child(_main)
+	await _frames(2)
+	return _main.get_node("Dungeon")
+
+## A room's doorway tiles, grouped into its separate doorways.
+func _doorways(v: FloorView, room_id: String) -> Array:
+	var left := {}
+	for t in v.doorway_tiles(room_id):
+		left[t] = true
+	var out := []
+	while not left.is_empty():
+		var group: Array[Vector2i] = []
+		var todo: Array[Vector2i] = [left.keys()[0]]
+		left.erase(todo[0])
+		while not todo.is_empty():
+			var t: Vector2i = todo.pop_back()
+			group.append(t)
+			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if left.has(t + d):
+					left.erase(t + d)
+					todo.append(t + d)
+		out.append(group)
+	return out
+
+func _test_level2_layout() -> void:
+	print("level 2 layout (kindergarten)")
+	var floors := Level2Data.FLOORS
+	_check(floors.size() == 2 and floors[0].name == "Dentro" and floors[1].name == "Il Cortile", "2 floors: Dentro, Il Cortile")
+	_check(floors[0].rooms.map(func(r): return r.id) == ["aula", "bagno", "mensa", "ingresso", "nanna", "sala_giochi"],
+		"indoors: Aula dei Colori, Bagno, Mensa, Ingresso, Nanna, Sala Giochi")
+	_check(floors[1].rooms.map(func(r): return r.id) == ["pista", "prato", "piazzetta", "sabbiera", "orto"],
+		"playground: Pista, Prato, Sabbiera, Orto + the safe square")
+	var free := []
+	var patterns := {}
+	for i in floors.size():
+		var v := FloorView.new()
+		v.build(floors[i])
+		var entry: Vector2i = floors[0].start if i == 0 else floors[0].stairs[0].arrive
+		var reach := _reachable(v, entry)
+		free.append(v.walkable.size())
+		_check(reach.size() == v.walkable.size(), "%s: every free tile reachable (%d/%d)" % [floors[i].name, reach.size(), v.walkable.size()])
+		_check(floors[i].npcs.is_empty() and v.npcs.is_empty() and v.mobs_by_room.is_empty(), "%s: no mobs, NPC spots left empty" % floors[i].name)
+		for r in floors[i].rooms:
+			var ok: bool = r.obstacles.size() > 0 and not r.has("mobs") and r.npcs.is_empty()
+			for o in r.obstacles:
+				for t in v._tiles(o[1]):
+					ok = ok and v.room_of.get(t, "") == r.id
+				ok = ok and (o[0] in KinderProps.KINDS or o[0] == "bench")
+			for key in ["roads", "puddles", "sand"]:
+				for rect in r.get(key, []):
+					for t in v._tiles(rect):
+						ok = ok and v.room_of.get(t, "") == r.id and (key == "sand" or v.walkable.has(t))   # sand toys sit on the sand
+			_check(ok, "%s: props, roads, puddles and sand sit inside the room; roads and puddles are free" % r.name)
+			var safe: bool = r.id == "ingresso" or r.id == "piazzetta"
+			_check(r.has("loot") != safe and (safe or (v.piles[r.id].toys and v.room_of.get(r.loot, "") == r.id)),
+				"%s: %s" % [r.name, "safe, no pile" if safe else "one toy pile"])
+			patterns[str(r.obstacles.map(func(o): return [o[0], o[1].position - r.rect.position, o[1].size]))] = true
+		for s in floors[i].stairs:
+			var target := FloorView.new()
+			target.build(floors[s.to])
+			_check(target.walkable.has(s.arrive) and reach.has(s.rect.position), "%s: the door to %s is reachable and lands on a free tile" % [floors[i].name, floors[s.to].name])
+			target.free()
+		if i == 0:
+			_check(v.is_road(Vector2i(44, 24)) and not v.is_road(Vector2i(47, 27)) and v.puddle_tiles.has(Vector2i(27, 6)) and v.puddle_tiles.has(Vector2i(50, 6)),
+				"road-mat roads in the Sala Giochi, puddles in the Bagno, spills in the Mensa")
+			_check(v.obstacle_bodies[Rect2i(5, 6, 3, 2)].collision_layer == Fighter.LAYER_LOW and v.obstacle_bodies[Rect2i(23, 22, 1, 2)].collision_layer == Fighter.LAYER_LOW
+				and v.obstacle_bodies[Rect2i(6, 2, 1, 1)].collision_layer == Fighter.LAYER_WALLS, "low tables and cots: a roll goes under; easels are solid")
+			_check(v.get_children().any(func(c): return c is ColorRect and c.position == FloorView.px(Rect2i(21, 20, 18, 13)).position), "the nap room is dim")
+		else:
+			_check(v.is_road(Vector2i(5, 6)) and v.sand_tiles.size() == 24 * 11 and v.slides == {Vector2i(55, 8): Vector2i(62, 8)}
+				and v.walkable.has(Vector2i(55, 8)) and v.walkable.has(Vector2i(62, 8)), "trike track roads, the sandbox, the slide")
+		v.free()
+	_check(patterns.size() == 11, "all 11 rooms have a different layout")
+	_check(free[1] > free[0] * 1.5, "the playground is the biggest area (%d free tiles, indoors %d)" % [free[1], free[0]])
+
+func _test_level2_walkthrough() -> void:
+	print("level 2 walk-through (real movement, every doorway)")
+	var d := await _load_level2()
+	var floors := Level2Data.FLOORS
+	var visited := {}
+	_check(d.floor_index == 0 and d.room_at(d.fighter.global_position) == "ingresso", "starts in the Ingresso")
+	_check(d.view.barriers.is_empty() and d.view.doors[0].is_open and not d.view.doors[1].is_open,
+		"no mobs yet: nothing locked, the playground door is open, the front door is shut")
+	var doorways := 0
+	for step in [[0, "out"], [1, "in"]]:
+		var fi: int = step[0]
+		_check(d.floor_index == fi, "on %s" % floors[fi].name)
+		if d.floor_index != fi:
+			return
+		var avoid: Array = d.view.slides.keys()
+		for r in floors[fi].rooms:
+			var groups := _doorways(d.view, r.id)
+			for g in groups:
+				if d.view.doors.any(func(door): return not door.is_open and door.rect.has_point(g[0])):
+					continue                                 # the shut front door
+				var others := avoid.duplicate()
+				for other in groups:
+					if other != g:
+						others.append_array(other)
+				var at_door := await _walk(d, g[0], visited, avoid)
+				var seen := {}
+				var inside := await _walk(d, _room_target(d.view, r), seen, others)
+				visited.merge(seen)
+				doorways += 1
+				_check(at_door and inside and seen.has(r.id), "%s: walked in through the doorway at %s" % [r.name, g[0]])
+		var stair: Dictionary = floors[fi].stairs[0]
+		await _walk(d, stair.rect.get_center(), visited, avoid)
+		_check(d.floor_index == stair.to and FloorView.tile_at(d.fighter.global_position) == stair.arrive,
+			"%s: the door leads to %s" % [floors[fi].name, floors[stair.to].name])
+	_check(visited.size() == 11 and doorways == 16, "visited all 11 rooms through all %d doorways (%d rooms)" % [doorways, visited.size()])
+	_check(d.floor_index == 0 and d.room_at(d.fighter.global_position) == "sala_giochi", "back indoors, in the Sala Giochi")
+	# the front door says no and shoves her back
+	var front: FrontDoor = d.view.doors[1]
+	d.fighter.teleport_to(FloorView.tile_center(Vector2i(10, 32)))
+	Input.action_press("fighter_down")
+	await _frames(20)
+	Input.action_release("fighter_down")
+	_check(not front.is_open and front.bubble.is_showing() and d.room_at(d.fighter.global_position) == "ingresso", "the front door stays shut")
+
+func _test_level2_ground() -> void:
+	print("level 2 ground: sand, puddles, slide")
+	var d := await _load_level2()
+	var f := d.fighter
+	var events := {"slid": 0}
+	d.slid.connect(func(): events.slid += 1)
+	# puddle: she keeps sliding after she stops walking
+	var dist := {}
+	for spot in [["puddle", Vector2i(27, 6)], ["dry", Vector2i(30, 9)]]:
+		f.teleport_to(FloorView.tile_center(spot[1]))
+		Input.action_press("fighter_right")
+		await _frames(8)
+		Input.action_release("fighter_right")
+		await _frames(1)
+		var x0 := f.global_position.x
+		await _frames(60)
+		dist[spot[0]] = f.global_position.x - x0
+	_check(dist.puddle > 20.0 and dist.puddle < 150.0 and f.velocity == Vector2.ZERO, "on a puddle she slides on after stopping (%.0f px), then stands" % dist.puddle)
+	_check(absf(dist.dry) < 1.0 and not f.slippery, "on dry floor she stops at once (%.1f px)" % dist.dry)
+	# sand: slower walk, same dash
+	d.go_to_floor(1, Vector2i(42, 3))
+	await _frames(2)
+	for spot in [["sand", Vector2i(12, 40)], ["grass", Vector2i(12, 33)]]:
+		f.teleport_to(FloorView.tile_center(spot[1]))
+		await _frames(2)
+		var x0 := f.global_position.x
+		Input.action_press("fighter_right")
+		await _frames(30)
+		Input.action_release("fighter_right")
+		dist[spot[0]] = f.global_position.x - x0
+		await _frames(2)
+	_check(absf(dist.sand / dist.grass - Dungeon.PLACEHOLDER_SAND_SLOW) < 0.05 and is_equal_approx(f.ground_factor, 1.0),
+		"sand slows her walk to x%.1f (%.0f px vs %.0f px on grass)" % [Dungeon.PLACEHOLDER_SAND_SLOW, dist.sand, dist.grass])
+	f.teleport_to(FloorView.tile_center(Vector2i(12, 40)))
+	await _frames(2)
+	var dash0 := f.global_position
+	f.dash(Vector2.RIGHT)
+	await _frames_until(func(): return not f.is_dashing(), 60)
+	_check(absf(f.global_position.distance_to(dash0) - Fighter.PLACEHOLDER_DASH_DISTANCE) < 2.0, "a dash on sand keeps its full distance")
+	# slide: stepping on the ladder tile sends her down to the other end, one way
+	f.teleport_to(FloorView.tile_center(Vector2i(53, 8)))
+	Input.action_press("fighter_right")
+	var n := await _frames_until(func(): return events.slid > 0, 60)
+	Input.action_release("fighter_right")
+	_check(events.slid == 1 and f.rooted and FloorView.tile_at(f.global_position) == Vector2i(55, 8), "walking onto the ladder tile starts the slide (%d frames)" % n)
+	n = await _frames_until(func(): return not f.rooted, 60)
+	_check(n <= int(Dungeon.PLACEHOLDER_SLIDE_TIME * 60) + 2 and f.global_position.distance_to(FloorView.tile_center(Vector2i(62, 8))) < 1.0,
+		"she whooshes over the slide to its far end (%d frames)" % n)
+	await _frames(30)
+	_check(events.slid == 1 and FloorView.tile_at(f.global_position) == Vector2i(62, 8), "one way: the far end does not send her back")
+	var sfx = root.get_node("Sfx")
+	_check(sfx.is_muted(), "sound still muted")
+
+func _test_level2_gates() -> void:
+	print("level 2 room order (stand-in mobs)")
+	var d := await _load_level2()
+	_check(d.room_done("aula") and d.room_done("sala_giochi") and not d.room_done("nobody_leaves"), "a room with no mobs counts as done")
+	# stand-in mobs (one per indoor room) to check the order the real mobs will follow from A7
+	var floors: Array = Level2Data.FLOORS.duplicate(true)
+	var spots := {"aula": Vector2i(10, 5), "bagno": Vector2i(30, 8), "mensa": Vector2i(50, 8), "nanna": Vector2i(30, 23), "sala_giochi": Vector2i(48, 27)}
+	for r in floors[0].rooms:
+		if spots.has(r.id):
+			r["mobs"] = [["ember_imp", spots[r.id]]]
+	d.floors = floors
+	d.go_to_floor(0, floors[0].start)
+	await _frames(2)
+	var door: FrontDoor = d.view.doors[0]
+	_check(d.view.is_locked("sala_giochi") and not door.is_open, "Sala Giochi locked and the playground door shut at the start")
+	_check(not d.view.is_locked("aula") and not d.view.is_locked("ingresso"), "the other rooms are open")
+	var order := ["aula", "bagno", "mensa", "nanna"]
+	for i in order.size():
+		for m in d.view.living_mobs(order[i]):
+			m.take_damage(9999)
+		await _frames(2)
+		_check(d.cleared.has(order[i]) and d.view.is_locked("sala_giochi") == (i < 3),
+			"%s cleared: Sala Giochi %s" % [order[i], "still locked" if i < 3 else "opens"])
+	_check(not door.is_open, "the playground door is still shut")
+	d.fighter.teleport_to(FloorView.tile_center(Vector2i(47, 22)))
+	await _frames(3)
+	_check(d.view.is_locked("sala_giochi"), "walking in locks it for the fight")
+	for m in d.view.living_mobs("sala_giochi"):
+		m.take_damage(9999)
+	await _frames(2)
+	_check(d.cleared.has("sala_giochi") and not d.view.is_locked("sala_giochi") and door.is_open, "Sala Giochi cleared: the playground door opens")
+	d.go_to_floor(0, floors[0].start)
+	await _frames(2)
+	_check(d.view.doors[0].is_open and not d.view.is_locked("sala_giochi") and d.view.mobs_by_room.is_empty(), "it all stays open after the floor rebuilds")
+	root.get_node("Game").act = 1
 
 func _test_act2_start() -> void:
 	print("Act II start: Bimba, Pastellone in slot 1, scissors pop-up, crayon combo")

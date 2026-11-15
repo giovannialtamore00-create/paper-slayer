@@ -21,6 +21,7 @@ const PAPER := Color(0.99, 0.98, 0.94)
 enum State { IDLE, SMASHING, DONE }
 
 var room_id := ""
+var toys := false             # Act II: drawn as a "Mucchio di Giocattoli" (same rules)
 var state := State.IDLE
 var hits := 0                 # hits counted toward rewards (the 3 starting hits included)
 var smash_left := 0.0
@@ -108,6 +109,9 @@ func _draw() -> void:
 		draw_rect(g, Color(GLOW, (0.10 + 0.08 * pulse) / (k + 1)))
 	var shake := Vector2(sin(_t * 60.0) * 2.0, 0) if state == State.SMASHING else Vector2.ZERO
 	var sheets := [Vector2(-4, 6), Vector2(3, 0), Vector2(-2, -6), Vector2(4, -12), Vector2(-1, -18)]
+	if toys:
+		_draw_toys(shake)
+		sheets = []
 	for k in sheets.size():
 		var r := Rect2(-SIZE * 0.5 + sheets[k] + shake, SIZE)
 		draw_rect(r, PAPER)
@@ -123,6 +127,25 @@ func _draw() -> void:
 		# time left: a shrinking line under the pile
 		var w := 60.0 * smash_left / PLACEHOLDER_SMASH_TIME
 		draw_line(Vector2(-30, 24), Vector2(-30 + w, 24), GLOW, 4.0)
+
+## A heap of toys: letter blocks, a ball, a teddy's head on top.
+func _draw_toys(shake: Vector2) -> void:
+	var cols: Array = KinderProps.CRAYONS
+	var blocks := [Vector2(-20, 2), Vector2(2, 4), Vector2(-10, -14), Vector2(12, -12)]
+	for k in blocks.size():
+		var r := Rect2(blocks[k] + shake, Vector2(18, 18))
+		draw_rect(r, PAPER)
+		draw_rect(r, cols[k % cols.size()])
+		draw_rect(r, INK, false, 2.0)
+		draw_string(_font, r.position + Vector2(4, 14), "ABCD"[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK)
+	draw_circle(Vector2(-22, 14) + shake, 9.0, cols[1])
+	draw_arc(Vector2(-22, 14) + shake, 9.0, 0, TAU, 12, INK, 2.0, true)
+	var head := Vector2(1, -30) + shake
+	for ear in [Vector2(-9, -8), Vector2(9, -8)]:
+		draw_circle(head + ear, 5.0, Color(0.72, 0.5, 0.3))
+		draw_arc(head + ear, 5.0, 0, TAU, 8, INK, 1.5, true)
+	draw_circle(head, 11.0, Color(0.72, 0.5, 0.3))
+	draw_arc(head, 11.0, 0, TAU, 12, INK, 2.0, true)
 
 ## The Square button bobbing up and down fast: "press me again and again".
 func _draw_prompt() -> void:

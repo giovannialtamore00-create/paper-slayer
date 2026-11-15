@@ -94,6 +94,7 @@ func _hook(node: Node) -> void:
 			node.room_locked.connect(func(_r): play("thud", 0.7))
 			node.room_cleared.connect(func(_r): play("chime"))
 			node.fighter_respawned.connect(func(): play("chime", 0.6))
+			node.slid.connect(func(): play("whoosh", 0.8))
 		"FloorView":
 			node.stairs_entered.connect(func(_s): play("flip", 0.7))
 		"Fighter":

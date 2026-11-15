@@ -2,7 +2,7 @@
 
 Status: plan written 2026-11-07 by Claude from the author's brief, reworked 2026-11-13 for the author's brief 2
 (forget your cards, 13 found cards, cafeteria + big playground, birthday party instead of a boss, Act III stub);
-nothing built yet. Branch `act-2`, folder
+A0-A5 built (section 8). Branch `act-2`, folder
 `C:/Users/giova/Papers Slayers-branches/Papers Slayers-act2` (from main 4fde6a4).
 Sketches: `sketches/act2/index.html` (K01-K15, 4 s loops). All numbers are `PLACEHOLDER_*`.
 **Author's brief** (decided): exit door opens only after the boss; Proud Mom moves outside; her 3 lines -> black
@@ -231,9 +231,12 @@ Baule Mio-Mio's "Capriccio" attack and the Capriccio card share a name: the mob'
   defaults (author may change): the pop-up shows line 1, then line 2 + the crayon after 1.2 s, and only then a button
   closes it; Italian text only; the Pastellone shoves every mob it hits 40 px; its sounds are "scribble" + "hit".
   Not tested online with two real games.
-- **A5 Kindergarten layout.** Indoors (Ingresso, Aula dei Colori, Bagno, Mensa, Nanna, Sala Giochi) + playground
-  with its 4 sub-areas, props, road tiles, puddles, sand, slide, toy piles, gates, room order. No mobs. Done when:
-  the walk test visits every room and sub-area through every doorway; screenshots of both floors.
+- **A5 Kindergarten layout.** Built (2026-11-15), see section 3; no mobs yet, so every room is open (a room
+  without mobs counts as done). Claude's defaults (author may change): the playground door is in the Sala Giochi's
+  bottom wall and arrives at the top of the playground, a path leads down to the square (a safe room, "Piazzetta");
+  the front door answers "Non sei pronta per uscire." like the university's; each sub-area has 1-2 gaps in its
+  hedge; the slide runs left to right in 0.45 s; a puddle slide lasts about 70 px; toy piles still give the Act I
+  reward offer until A10; worm holes come with the Lombrichi (A8); no worm holes, castles or NPCs placed.
 - **A6 Mob art (PAUSE: author approves or redraws the K01-K13 sketches first).** Bake + crop -> `assets/mobs/`.
 - **A7 Indoor mobs** K01-K07 + bubbles + soggy cards + glue. Done when: each mob's signature has a test; rooms lock
   and clear; every mob shows its bubble.

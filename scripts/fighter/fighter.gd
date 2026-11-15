@@ -78,6 +78,10 @@ var ability_buttons: Array[String] = ["", "", "", ""]
 var passive_slots := 1                   # passives: 1 slot by default, up to 3
 var passives: Array[String] = []
 var move_factor := 1.0                   # speed multiplier set by a weapon (hammer wind-up)
+var ground_factor := 1.0                 # walking speed multiplier set by the floor (sand); dash and roll ignore it
+var slippery := false                    # set by the floor (puddles): she slides a bit after she stops walking
+const PLACEHOLDER_SLIP := 700.0          # px/s lost per second while sliding on a puddle (lower = longer slide)
+var _slip := Vector2.ZERO
 var facing := Vector2.RIGHT
 var dead := false
 var combo_step := 0          # last attack of the combo: 0 = none, 1-2 = snip, 3 = spin cut
@@ -211,7 +215,12 @@ func _physics_process(delta: float) -> void:
 		velocity = _dash_dir * (PLACEHOLDER_DASH_DISTANCE / PLACEHOLDER_DASH_TIME) * (step / delta)
 		_dash_left -= delta
 	else:
-		velocity = dir * move_speed * move_factor * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
+		velocity = dir * move_speed * move_factor * ground_factor * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
+		if slippery and dir == Vector2.ZERO and not rooted:
+			_slip = _slip.move_toward(Vector2.ZERO, PLACEHOLDER_SLIP * delta)
+			velocity = _slip
+		else:
+			_slip = velocity
 	velocity += _knockback
 	_knockback *= exp(-PLACEHOLDER_KNOCKBACK_DECAY * delta)
 	if _knockback.length() < 5.0:

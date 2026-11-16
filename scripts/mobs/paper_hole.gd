@@ -50,8 +50,8 @@ func _physics_process(delta: float) -> void:
 	if not is_sucking() or target == null or target.dead:
 		return
 	var to := global_position - target.global_position
-	if to.length() <= PLACEHOLDER_PULL_RADIUS and to.length() > 2.0:
+	if to.length() <= PLACEHOLDER_PULL_RADIUS and to.length() > 2.0 and not target.floating:
 		target.push(to.normalized() * minf(PLACEHOLDER_PULL_SPEED * delta, to.length()))
 	if to.length() <= PLACEHOLDER_CORE_RADIUS and _core_tick <= 0.0:
-		target.take_damage(PLACEHOLDER_CORE_DAMAGE)
+		target.take_ground_hit(PLACEHOLDER_CORE_DAMAGE)
 		_core_tick = PLACEHOLDER_CORE_TICK

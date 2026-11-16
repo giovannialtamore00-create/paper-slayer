@@ -10,6 +10,7 @@ class_name Deck
 signal changed
 signal card_burned(id: String)
 signal card_played(id: String)
+signal card_found(id: String)             # an Act II card was found (toy pile, playground area)
 
 enum PlayResult { PLAYED, NOT_ENOUGH_MANA, INVALID, FROZEN }
 enum DrawResult { DRAWN, HAND_FULL, DECK_EMPTY, NOT_ENOUGH_MANA }
@@ -28,6 +29,7 @@ var hand: Array[String] = []
 var hand_state: Array = []                # per hand card: {"burn": s left (0 = not burning), "frozen": s left, "soggy": s left}
 var burned: Array[String] = []            # cards lost to fire, gone for good
 var played: Array[String] = []           # played cards, oldest first
+var found: Array[String] = []             # Act II cards found so far (each is found once)
 var free_cards := 0                       # Cavillo: the next card(s) cost 0 mana
 var pending_rewards := 0                  # loot picks still to make (the shown offer included)
 var offer: Array[String] = []             # the 2 cards of the current reward (empty = none)
@@ -179,6 +181,24 @@ func take_random_from_hand() -> String:
 	hand_state.remove_at(i)
 	changed.emit()
 	return id
+
+## Act II: one Act II card not found yet (random) joins B's cards: the hand if there is room, else the deck.
+## Returns its id, "" once all of them are found.
+func find_kinder_card() -> String:
+	var left := CardLibrary.kinder_ids().filter(func(id): return id not in found)
+	if left.is_empty():
+		return ""
+	var id: String = left[rng.randi_range(0, left.size() - 1)]
+	found.append(id)
+	give_back(id)
+	card_found.emit(id)
+	return id
+
+## Bacino sulla Bua: no card in hand is burning, frozen or soggy any more.
+func clear_marks() -> void:
+	hand_state.clear()
+	_sync_state()
+	changed.emit()
 
 ## A stolen card comes back: to the hand if there is room, else into the deck.
 func give_back(id: String) -> void:

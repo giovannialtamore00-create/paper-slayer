@@ -40,8 +40,9 @@ const PLACEHOLDER_SHIELD_BLOCK := 1           # damage taken off each of those h
 const PLACEHOLDER_RAGE_IDLE_END := 5.0        # s without fighting: Rage ends (author to set)
 const PLACEHOLDER_RAGE_TIME := 20.0           # s in total: Rage ends (author to set)
 const PLACEHOLDER_WEAPON_DURABILITY := 10     # uses before a weapon breaks (scissors never break)
-const WEAPON_NODES := {"martellone": "Hammer", "palline": "PaperBallGun"}
-const ABILITY_NODES := {"palla_ombra": "PallaOmbra", "rotolata": "Rotolata"}
+const WEAPON_NODES := {"martellone": "Hammer", "palline": "PaperBallGun", "paletta": "SandShovel",
+	"pistola_acqua": "WaterPistol", "spada_gomma": "RubberSword"}
+const ABILITY_NODES := {"palla_ombra": "PallaOmbra", "rotolata": "Rotolata", "palloncino": "Balloon"}
 const PLACEHOLDER_SPIN_MANA := 2              # the combo's last hit (spin cut) costs this instead (author 2026-11-08)
 const PLACEHOLDER_ATTACK_MOVE_FACTOR := 0.35  # speed while swinging
 const PLACEHOLDER_DASH_DISTANCE := 160.0      # px
@@ -61,6 +62,7 @@ const HEROES := {1: "pigtails", 2: "bimba"}   # hero sketch of each act (set_act
 const BASIC_WEAPONS := {1: "scissors", 2: "pastellone"}   # slot 1 of each act: never breaks, same combo
 const PLACEHOLDER_CRAYON_DAMAGE := 1          # Pastellone base damage (scissors: PLACEHOLDER_ATTACK_DAMAGE); buffs add on top
 const PLACEHOLDER_CRAYON_PUSH := 40.0         # px every enemy a Pastellone swing hits is shoved away (scissors: none)
+const PLACEHOLDER_FLOAT_HEIGHT := 16.0        # px she hangs over the floor under the Palloncino
 const PLACEHOLDER_SLAP_DAMAGE := 1            # bare hands (slot 1 stolen by the Baule Mio-Mio): one weak hit, no combo, no buffs
 const PLACEHOLDER_HERO_SCALE := 0.66          # baked frames are half the sketch's size; mobs use ~0.6-0.66
 const HERO_PIVOT := 30.0                      # px above the feet: she rolls / spins around this point
@@ -83,6 +85,10 @@ var ground_factor := 1.0                 # walking speed multiplier set by the f
 var glue_factor := 1.0                   # set by the floor (glue puddles): below 1 = stuck, slow walk and no dash
 var silenced := false                    # trapped in a soap bubble: no weapon or ability button works
 var slippery := false                    # set by the floor (puddles): she slides a bit after she stops walking
+var floating := false                    # Palloncino: over the floor (no sand, puddles, glue, slime, ground hits), can't attack
+var hiding := false                     # Nascondino: mobs can't see her (they wander)
+var napping := false                     # Pisolino: lying down, can't move or act
+var damage_taken_multiplier := 1         # Pisolino: hits taken while napping count double
 const PLACEHOLDER_SLIP := 700.0          # px/s lost per second while sliding on a puddle (lower = longer slide)
 var _slip := Vector2.ZERO
 var facing := Vector2.RIGHT
@@ -187,7 +193,11 @@ func _show_hero(delta: float) -> void:
 	sprite.offset = -s.anchor
 	if absf(facing.x) > 0.1:
 		body.scale.x = absf(body.scale.x) * signf(facing.x)
-	if is_rolling():
+	body.position.y = -HERO_PIVOT - (PLACEHOLDER_FLOAT_HEIGHT if floating else 0.0)
+	body.modulate.a = 0.45 if hiding else 1.0
+	if napping:
+		body.rotation = -PI * 0.5 * signf(body.scale.x)
+	elif is_rolling():
 		body.rotation = _roll_left * 40.0
 	elif spin:
 		body.rotation = swing_done * TAU * signf(body.scale.x)
@@ -200,7 +210,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_tick(delta)
 	var dir := FighterInput.vector()      # online: the fighter player's input for this tick
-	if rooted:
+	if rooted or napping:
 		dir = Vector2.ZERO
 	if dir != Vector2.ZERO and not is_dashing():
 		facing = dir.normalized()
@@ -208,7 +218,7 @@ func _physics_process(delta: float) -> void:
 		dash(dir)
 	var scissors := weapon_action(basic_weapon())     # slot 1: scissors, or the Pastellone in Act II
 	if basic_weapon() == "":                          # stolen (Baule Mio-Mio): Square is a bare-hand slap
-		scissors = "" if silenced else "fighter_attack_1"
+		scissors = "" if _hands_tied() else "fighter_attack_1"
 	if scissors != "" and FighterInput.pressed(scissors):
 		var pile := pile_in_reach()
 		if pile:
@@ -289,7 +299,7 @@ func is_rolling() -> bool:
 ## it passes once. Walls, columns and tombs still stop it. If it ends on top of a table it keeps
 ## rolling until clear. False while dashing, rolling or dead.
 func roll(direction := Vector2.ZERO) -> bool:
-	if dead or rooted or is_dashing() or is_rolling() or not pay_mana(PLACEHOLDER_ACTION_MANA):
+	if dead or rooted or napping or is_dashing() or is_rolling() or not pay_mana(PLACEHOLDER_ACTION_MANA):
 		return false
 	_swing_left = 0.0
 	_combo_left = 0.0
@@ -332,7 +342,7 @@ func _over_low_furniture() -> bool:
 ## Ignored during the combo cooldown. Each snip costs 1 mana, the spin cut 2 (free with `free_combos`);
 ## without the mana the swing doesn't happen (a missing spin cut ends the combo).
 func attack() -> void:
-	if dead or _combo_cooldown > 0.0:
+	if dead or napping or floating or _combo_cooldown > 0.0:
 		return
 	if is_attacking() or is_dashing() or is_rolling():
 		_attack_buffered = true
@@ -409,7 +419,7 @@ func _in_reach(to: Vector2, spin: bool) -> bool:
 
 ## Quick burst in `direction` (facing if zero). Cancels any attack. Stops at walls. False if on cooldown.
 func dash(direction := Vector2.ZERO) -> bool:
-	if dead or rooted or glue_factor < 1.0 or is_dashing() or is_rolling() or _dash_cooldown > 0.0 \
+	if dead or rooted or napping or glue_factor < 1.0 or is_dashing() or is_rolling() or _dash_cooldown > 0.0 \
 			or not pay_mana(PLACEHOLDER_ACTION_MANA):
 		return false
 	_swing_left = 0.0
@@ -452,7 +462,7 @@ func take_damage(amount: int) -> void:
 		hit_blocked.emit()
 		queue_redraw()
 		return
-	var final_amount := maxi(amount - damage_reduction, 0)
+	var final_amount := maxi(amount - damage_reduction, 0) * damage_taken_multiplier
 	if shield > 0 and final_amount > 0:
 		final_amount -= PLACEHOLDER_SHIELD_BLOCK
 		shield -= 1
@@ -466,6 +476,11 @@ func take_damage(amount: int) -> void:
 	if health == 0:
 		dead = true
 		died.emit()
+
+## A hit that comes along the floor (slam rings, shockwaves, hands from the ground): floating over it, it misses.
+func take_ground_hit(amount: int) -> void:
+	if not floating:
+		take_damage(amount)
 
 ## A fire / ice hit: damage as usual, then `element_hit` if the hit wasn't blocked (armor doesn't stop it).
 func take_element_hit(amount: int, element: String) -> void:
@@ -491,6 +506,10 @@ func revive() -> void:
 	dead = false
 	rooted = false
 	silenced = false
+	floating = false
+	hiding = false
+	napping = false
+	damage_taken_multiplier = 1
 	glue_factor = 1.0
 	_knockback = Vector2.ZERO
 	_swing_left = 0.0
@@ -503,6 +522,15 @@ func revive() -> void:
 func heal_full() -> void:
 	health = max_health
 	health_changed.emit(health, max_health)
+
+## Some health back (never past the maximum).
+func heal(amount: int) -> void:
+	health = mini(health + amount, max_health)
+	health_changed.emit(health, max_health)
+
+## True while no weapon or ability button works: in a soap bubble, asleep, or hanging from the balloon.
+func _hands_tied() -> bool:
+	return silenced or napping or floating
 
 func equip(slot: String, item_id: String) -> void:
 	equipment[slot] = item_id
@@ -530,12 +558,12 @@ func equip_weapon(weapon_id: String) -> bool:
 ## Input action of the attack slot holding this weapon, or "" if not equipped.
 func weapon_action(weapon_id: String) -> String:
 	var i := weapons.find(weapon_id)
-	return "fighter_attack_%d" % (i + 1) if i >= 0 and not silenced else ""
+	return "fighter_attack_%d" % (i + 1) if i >= 0 and not _hands_tied() else ""
 
 ## Input action of the ability button holding this ability, or "" if it has none.
 func ability_action(ability_id: String) -> String:
 	var i := ability_buttons.find(ability_id)
-	return "fighter_ability_%d" % (i + 1) if i >= 0 and not silenced else ""
+	return "fighter_ability_%d" % (i + 1) if i >= 0 and not _hands_tied() else ""
 
 ## Switches a passive on (B plays the card, the fighter uses it). False if already on or no free slot.
 func add_passive(passive_id: String) -> bool:

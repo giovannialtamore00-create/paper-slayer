@@ -38,7 +38,8 @@ func _ready() -> void:
 	if intro and Game.act == 2:
 		show_scissors_popup()
 	if dungeon:
-		dungeon.loot_smashed.connect(func(_room, rewards): hand_ui.show_loot(rewards))
+		dungeon.loot_smashed.connect(_on_loot_smashed)
+		dungeon.room_cleared.connect(_on_room_cleared)
 		dungeon.floor_changed.connect(func(_i, _n): _hook_story())
 		_hook_story()
 	for arg in OS.get_cmdline_user_args():
@@ -87,8 +88,13 @@ func _ready() -> void:
 			_show_bidello.call_deferred()
 		elif arg == "--showcase-mom":                # screenshot (with --floor=3): the Proud Mom by the gate
 			_show_proud_mom.call_deferred()
-		elif arg == "--showcase-gear":               # screenshot: gummy sword, boots, Mudino, Palla ombra ring, 2 timed effects
-			for id in ["gummy_sword", "fast_boost", "mudino", "palla_ombra", "devastazione", "rilassamento"]:
+		elif arg == "--showcase-kinder":             # debug / screenshot: the 13 Act II cards in hand
+			_show_kinder_cards()
+		elif arg.begins_with("--play="):             # debug / screenshot: these cards are played at once, `--play=id,id`
+			for id in arg.trim_prefix("--play=").split(","):
+				CardLibrary.apply.call_deferred(id, {"fighter": fighter, "deck": deck})
+		elif arg == "--showcase-gear":               # screenshot: boots, Mudino, Palla ombra ring, 2 timed effects
+			for id in ["fast_boost", "mudino", "palla_ombra", "devastazione", "rilassamento"]:
 				CardLibrary.apply(id, {"fighter": fighter})
 			fighter.teleport_to(FloorView.tile_center(Vector2i(20, 27)))
 			_shot_frames = 40
@@ -105,7 +111,7 @@ func _on_settings_changed() -> void:
 const SLOT_KEYS := ["J", "K", "L"]              # attack slots (pad Square, Triangle, Circle)
 const ABILITY_KEYS := ["U", "I", "O", "P"]       # ability buttons (pad L2, R2, L1, R1)
 const ITEM_NAMES := {"scissors": "Scissors", "pastellone": "Pastellone", "martellone": "Martellone", "palline": "Palline di carta",
-	"gummy_sword": "Gummy Sword", "fast_boots": "Fast Boots"}
+	"fast_boots": "Fast Boots"}
 
 ## HUD top left, under the floor name: stats and gear on one line, what each button does on the next.
 func _stats_text() -> String:
@@ -127,7 +133,7 @@ func _stats_text() -> String:
 func _item_name(id: String) -> String:
 	if ITEM_NAMES.has(id):
 		return ITEM_NAMES[id]
-	for group in [CardLibrary.CARDS, CardLibrary.NEW_CARDS, CardLibrary.LAW_CARDS, CardLibrary.HAMMER_CARDS]:
+	for group in [CardLibrary.CARDS, CardLibrary.NEW_CARDS, CardLibrary.LAW_CARDS, CardLibrary.HAMMER_CARDS, CardLibrary.KINDER_CARDS]:
 		if group.has(id):
 			return group[id].name
 	return id.capitalize()
@@ -365,6 +371,25 @@ func _show_chest() -> void:
 	for id in ["martellone", "palline_carta"]:
 		CardLibrary.apply(id, {"fighter": fighter})
 
+## A loot pile burst. Act I: reward offers. Act II (toy piles): one Act II card not found yet.
+func _on_loot_smashed(_room: String, rewards: int) -> void:
+	if Game.act == 2:
+		deck.find_kinder_card()
+	else:
+		hand_ui.show_loot(rewards)
+
+## Act II: clearing a playground area (the outdoor floor) drops one more Act II card.
+func _on_room_cleared(_room: String) -> void:
+	var d := get_node_or_null("Dungeon") as Dungeon
+	if Game.act == 2 and d and d.floors[d.floor_index].get("outdoor", false):
+		deck.find_kinder_card()
+
+## Debug: the hand becomes the 13 Act II cards.
+func _show_kinder_cards() -> void:
+	deck.hand.assign(CardLibrary.kinder_ids())
+	deck.hand_state.clear()
+	deck.changed.emit()
+
 ## Debug: the hand becomes the 5 author's cards (to try them quickly).
 func _show_new_cards() -> void:
 	deck.hand.assign(CardLibrary.new_ids())
@@ -441,7 +466,7 @@ func progress() -> Dictionary:
 		"abilities": Array(f.abilities), "block": f.block_hits, "next_hit": f.next_hit_multiplier,
 		"pets": get_children().filter(func(n): return n is Mudino).size(), "mana": Game.mana,
 		"draw": Array(deck.draw_pile), "hand": Array(deck.hand), "played": Array(deck.played),
-		"free": deck.free_cards, "rewards": deck.pending_rewards,
+		"free": deck.free_cards, "rewards": deck.pending_rewards, "found": deck.found.duplicate(),
 		"stolen": f.stolen.duplicate(true)}                 # the Baule Mio-Mio still holds them after the rejoin
 
 func apply_progress(p: Dictionary) -> void:
@@ -489,7 +514,8 @@ func apply_progress(p: Dictionary) -> void:
 	deck.hand_state.clear()                          # burning / frozen marks end on a rejoin
 	deck.played.assign(p.played)
 	deck.free_cards = p.free
-	if p.get("rewards", 0) > 0:                       # loot picks not made yet (new offers)
+	deck.found.assign(p.get("found", []))            # Act II cards already found stay found
+	if p.get("rewards", 0) > 0:                      # loot picks not made yet (new offers)
 		deck.add_rewards(p.rewards, CardLibrary.ids())
 	deck.changed.emit()
 

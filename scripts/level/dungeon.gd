@@ -201,6 +201,10 @@ func _ground_effects(delta: float) -> void:
 	fighter.ground_factor = PLACEHOLDER_SAND_SLOW if view.sand_tiles.has(t) else 1.0
 	fighter.slippery = view.puddle_tiles.has(t) or SlimeBlob.at(get_tree(), fighter.global_position)
 	fighter.glue_factor = GluePuddle.factor_at(get_tree(), fighter.global_position)
+	if fighter.floating:                         # Palloncino: nothing on the floor touches her
+		fighter.ground_factor = 1.0
+		fighter.slippery = false
+		fighter.glue_factor = 1.0
 	if view.slides.has(t) and not fighter.rooted:
 		_slide_from = fighter.global_position
 		_slide_to = FloorView.tile_center(view.slides[t])

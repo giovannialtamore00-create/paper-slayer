@@ -108,6 +108,12 @@ func _run() -> void:
 	await _test_online_rejoin_from_menu()
 	_test_menu_scene()
 	_test_kindergarten_art()
+	await _test_kinder_cards_basics()
+	await _test_kinder_weapons()
+	await _test_kinder_balloon()
+	await _test_kinder_crowd_cards()
+	await _test_kinder_followers()
+	await _test_kinder_finding()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -552,7 +558,7 @@ func _test_deck_basics() -> void:
 	await _load_main()
 	var deck = _main.deck
 	_check(deck.hand.size() == 4, "4 cards drawn at start")
-	_check(CardLibrary.ids().size() == 31 and deck.draw_pile.size() == 12 - 4, "B4: the deck starts with 12 cards, 8 left after the first 4")
+	_check(CardLibrary.ids().size() == 30 and deck.draw_pile.size() == 12 - 4, "B4: the deck starts with 12 cards, 8 left after the first 4")
 	var themed: Array = CardLibrary.law_ids()
 	_check(CardLibrary.PLACEHOLDER_STARTING_DECK.size() == 12 and CardLibrary.PLACEHOLDER_STARTING_DECK.all(
 		func(id): return id in CardLibrary.ids() and (id == "panino" or not id in themed)), "B4: 12 starting cards, all generic")
@@ -601,7 +607,7 @@ func _test_deck_basics() -> void:
 
 func _test_card_effects() -> void:
 	print("card effects")
-	var c := await _cards(["heal", "rage", "shield", "greed", "gummy_sword", "fast_boost", "palla_ombra"], ["rage", "rage", "rage", "rage", "rage", "rage", "rage", "rage", "rage", "rage"])
+	var c := await _cards(["heal", "rage", "shield", "greed", "fast_boost", "palla_ombra"], ["rage", "rage", "rage", "rage", "rage", "rage", "rage", "rage", "rage", "rage"])
 	var f: Fighter = c.f
 	var deck = c.deck
 	f.take_damage(6)
@@ -617,8 +623,7 @@ func _test_card_effects() -> void:
 	deck.play(deck.hand.find("greed"), {"fighter": f})
 	_check(deck.hand.size() == mini(before - 1 + 2, deck.MAX_HAND), "Greed draws 2 (hand max 5)")
 	c.game.reset()
-	deck.play(deck.hand.find("gummy_sword"), {"fighter": f})
-	_check(f.equipment.get("weapon") == "gummy_sword" and f.has_node("EquipmentVisual"), "Gummy Sword equipped and drawn")
+	_check(not CardLibrary.CARDS.has("gummy_sword") and "gummy_sword" not in CardLibrary.ids(), "A10: the old Gummy Sword card is gone (Spada di Gomma replaces it)")
 	var speed := f.move_speed
 	deck.play(deck.hand.find("fast_boost"), {"fighter": f})
 	_check(f.equipment.get("boots") == "fast_boots" and f.move_speed == speed + 60, "Fast Boost: boots, +60 px/s")
@@ -4203,7 +4208,7 @@ func _test_online_host_migration() -> void:
 	f.attack_damage += 7
 	f.take_damage(5)
 	CardLibrary.apply("palla_ombra", {"fighter": f})
-	CardLibrary.apply("gummy_sword", {"fighter": f})
+	f.equip("weapon", "gummy_sword")
 	_main.deck.hand.assign(["rage", "shield", "panino"])
 	root.get_node("Game").add_mana(-4)
 	await _frames(3)
@@ -4481,3 +4486,354 @@ func _test_loot_rewards() -> void:
 		Input.parse_input_event(ev)
 		await _frames(3)
 	_check(ui.selected == 1, "stick push right selects the next card (%d)" % ui.selected)
+
+# ---------- A10: the 13 Act II cards ----------
+
+## Level 2 with full mana; she stands in the safe Ingresso.
+func _kinder() -> Dictionary:
+	var d := await _load_level2()
+	var game = root.get_node("Game")
+	game.reset()
+	return {"d": d, "f": d.fighter, "deck": _main.deck, "game": game}
+
+## A plain awake mob that stands still at `at` (world), 6 health.
+func _still_mob(d: Dungeon, at: Vector2) -> Mob:
+	var m := Mob.new()
+	m.mob_id = "glue_bottle"
+	m.max_health = 6
+	m.speed = 0.0
+	d.view.add_child(m)
+	m.global_position = at
+	m.activate(d.fighter)
+	return m
+
+## Plays card `id` from B's hand (the real way: mana, refusals, played pile).
+func _play_kinder(c: Dictionary, id: String) -> int:
+	c.deck.hand.assign([id])
+	c.deck.hand_state.clear()
+	return c.deck.play(0, {"fighter": c.f})
+
+func _test_kinder_cards_basics() -> void:
+	print("A10: Act II cards - data, art, heals")
+	var ids: Array = CardLibrary.kinder_ids()
+	_check(ids.size() == 13, "13 Act II cards (%d)" % ids.size())
+	var bad := []
+	for id in ids:
+		var data: Dictionary = CardLibrary.card(id)
+		if data.cost < CardLibrary.MIN_COST or data.cost > CardLibrary.MAX_COST or load("res://assets/cards/%s.png" % id) == null \
+				or id in CardLibrary.ids() or id in CardLibrary.PLACEHOLDER_STARTING_DECK or not CardLibrary.is_generic(id):
+			bad.append(id)
+	_check(bad.is_empty(), "each has art, a cost of 3..10, and is in no deck or reward offer at the start %s" % [bad])
+	_check(not FileAccess.file_exists("res://assets/cards/gummy_sword.png"), "the old Gummy Sword art is gone")
+	var c := await _kinder()
+	var f: Fighter = c.f
+	# Merenda
+	f.take_damage(6)
+	var mana: int = c.game.mana
+	_check(_play_kinder(c, "merenda") == c.deck.PlayResult.PLAYED and f.health == f.max_health - 3, "Merenda heals 3 (%d)" % f.health)
+	_check(c.game.mana == mana - CardLibrary.cost("merenda") + 1, "Merenda gives 1 mana back")
+	f.heal(99)
+	_check(f.health == f.max_health, "healing never goes past the maximum")
+	# Bacino sulla Bua
+	f.take_damage(3)
+	c.deck.hand.assign(["bacino", "rage", "shield", "greed"])
+	c.deck.hand_state.clear()
+	c.deck.ignite_hand()
+	c.deck.freeze_random_card()
+	c.deck.soak_random_card()
+	var glue := GluePuddle.new()
+	c.d.view.add_child(glue)
+	glue.global_position = f.global_position
+	await _frames(2)
+	_check(f.glue_factor < 1.0, "she is stuck in glue")
+	var i: int = c.deck.hand.find("bacino")
+	c.deck.hand_state[i].frozen = 0.0                      # the Bacino itself must be playable
+	_check(c.deck.play(i, {"fighter": f}) == c.deck.PlayResult.PLAYED and f.health == f.max_health - 2, "Bacino heals 1 (%d)" % f.health)
+	var marks := 0
+	for k in c.deck.hand.size():
+		if c.deck.is_frozen(k) or c.deck.is_soggy(k) or c.deck.burn_left(k) > 0.0:
+			marks += 1
+	_check(marks == 0 and c.deck.hand.size() == 3, "Bacino: no card is burning, frozen or soggy any more")
+	await _frames(2)
+	_check(not is_instance_valid(glue) and f.glue_factor == 1.0, "Bacino: the glue under her is gone")
+
+func _test_kinder_weapons() -> void:
+	print("A10: Paletta, Pistola ad Acqua, Spada di Gomma")
+	var c := await _kinder()
+	var f: Fighter = c.f
+	var d: Dungeon = c.d
+	f.facing = Vector2.RIGHT
+	# Paletta
+	_check(_play_kinder(c, "paletta") == c.deck.PlayResult.PLAYED and f.weapons[1] == "paletta" and f.has_node("SandShovel"), "Paletta fills attack slot 2")
+	var front := _still_mob(d, f.global_position + Vector2(80, 0))
+	var back := _still_mob(d, f.global_position + Vector2(-80, 0))
+	var shovel: SandShovel = f.get_node("SandShovel")
+	var hp := front.health
+	_check(shovel.fling() == 1 and front.blind_left > 0.0 and back.blind_left == 0.0, "a fling blinds the mob in the cone, not the one behind")
+	_check(front.is_lost() and front.is_scared() and front.health == hp, "blinded: it wanders and can't attack, no damage")
+	_check(shovel.fling() == -1, "no second fling during the cooldown")
+	await _frames(int(SandShovel.PLACEHOLDER_BLIND_TIME * 60) + 4)
+	_check(not front.is_lost(), "it sees again after 2 s")
+	await _press(f.weapon_action("paletta"))
+	_check(front.blind_left > 0.0 and f.weapon_uses.get("paletta", 0) == Fighter.PLACEHOLDER_WEAPON_DURABILITY - 2, "its button (K) flings too; each fling is one use")
+	_check(CardLibrary.refusal("paletta", {"fighter": f}) == "Already equipped", "a second Paletta is refused")
+	back.queue_free()
+	# Pistola ad Acqua
+	c.game.reset()
+	_check(_play_kinder(c, "pistola_acqua") == c.deck.PlayResult.PLAYED and f.weapons[2] == "pistola_acqua", "Pistola ad Acqua fills attack slot 3")
+	var pistol: WaterPistol = f.get_node("WaterPistol")
+	front.global_position = f.global_position + Vector2(150, 0)
+	hp = front.health
+	var x := front.global_position.x
+	var mana: int = c.game.mana
+	var action := f.weapon_action("pistola_acqua")
+	Input.action_press(action)
+	await _frames(50)
+	_check(pistol.firing and front.health == hp - 3 and front.global_position.x > x + 40.0, "held: the stream hurts on every tick and pushes (%d -> %d)" % [hp, front.health])
+	_check(pistol.tank < WaterPistol.PLACEHOLDER_TANK - 0.7 and c.game.mana == mana - 1, "the tank empties; the burst cost 1 mana once")
+	Input.action_release(action)
+	await _frames(3)
+	var tank := pistol.tank
+	_check(not pistol.firing and f.weapon_uses.get("pistola_acqua", 0) == Fighter.PLACEHOLDER_WEAPON_DURABILITY - 1, "released: it stops, one use spent")
+	await _frames(60)
+	_check(pistol.tank > tank + 0.4, "the tank refills when not firing")
+	pistol.tank = 0.2
+	_check(not pistol.start(), "an almost empty tank can't start a burst")
+	# Spada di Gomma (replaces the old Gummy Sword)
+	f.break_weapon("paletta")
+	await _frames(2)
+	c.game.reset()
+	_check(_play_kinder(c, "spada_gomma") == c.deck.PlayResult.PLAYED and f.weapons[1] == "spada_gomma", "Spada di Gomma takes the free slot")
+	var sword: RubberSword = f.get_node("RubberSword")
+	front.health = front.max_health
+	front.global_position = f.global_position + Vector2(60, 0)
+	x = front.global_position.x
+	await _press(f.weapon_action("spada_gomma"))
+	_check(sword.windup_left > 0.0 and front.health == front.max_health, "its button starts a wind-up, no hit yet")
+	await _frames(int(RubberSword.PLACEHOLDER_WINDUP * 60) + 2)
+	_check(front.health == front.max_health - RubberSword.PLACEHOLDER_DAMAGE and front.global_position.x > x + 120.0, "the arc hurts a little and throws the mob far (%.0f px)" % (front.global_position.x - x))
+	# into a wall: bonus damage. She stands 2 tiles from the Ingresso's left wall, the mob between her and the wall.
+	var room: Dictionary = Level2Data.FLOORS[0].rooms.filter(func(r): return r.id == "ingresso")[0]
+	f.teleport_to(FloorView.tile_center(Vector2i(room.rect.position.x + 3, room.rect.position.y + 6)))
+	f.facing = Vector2.LEFT
+	front.health = front.max_health
+	front.global_position = f.global_position + Vector2(-50, 0)
+	sword.cooldown_left = 0.0
+	var bonks := [0]
+	sword.bonked.connect(func(_m): bonks[0] += 1)
+	sword.start()
+	await _frames(int(RubberSword.PLACEHOLDER_WINDUP * 60) + 2)
+	_check(bonks[0] == 1 and front.health == front.max_health - RubberSword.PLACEHOLDER_DAMAGE - RubberSword.PLACEHOLDER_WALL_DAMAGE, "knocked into a wall: bonus damage (%d left of %d)" % [front.health, front.max_health])
+	sword.cooldown_left = 0.0
+	sword.start()
+	_check(f.dash(Vector2.RIGHT), "she can dash during the wind-up")
+	await _frames(3)
+	_check(sword.windup_left == 0.0 and f.move_factor == 1.0, "a dash cancels the wind-up")
+
+func _test_kinder_balloon() -> void:
+	print("A10: Palloncino")
+	var c := await _kinder()
+	var f: Fighter = c.f
+	_check(_play_kinder(c, "palloncino") == c.deck.PlayResult.PLAYED and f.ability_buttons[0] == "palloncino" and f.has_node("Balloon"), "Palloncino takes ability button 1")
+	var glue := GluePuddle.new()
+	c.d.view.add_child(glue)
+	glue.global_position = f.global_position
+	await _frames(2)
+	_check(f.glue_factor < 1.0, "on her feet the glue holds her")
+	await _press(f.ability_action("palloncino"))
+	_check(f.floating, "its button (U) lifts her")
+	await _frames(2)
+	_check(f.glue_factor == 1.0 and not f.slippery and f.ground_factor == 1.0, "floating: glue, puddles and sand don't touch her")
+	var hp := f.health
+	f.take_ground_hit(3)
+	_check(f.health == hp, "a hit along the floor misses her")
+	f.take_damage(1)
+	_check(f.health == hp - 1, "other hits still land")
+	_check(f.weapon_action(f.basic_weapon()) == "" and f.ability_action("palloncino") == "", "she can't attack while floating")
+	f.attack()
+	_check(not f.is_attacking(), "no swing in the air")
+	await _frames(int(Balloon.PLACEHOLDER_FLOAT_TIME * 60) + 3)
+	_check(not f.floating and f.glue_factor < 1.0, "after 3 s she is down again (in the glue)")
+	_check(f.ability_uses.get("palloncino", 0) == CardLibrary.PLACEHOLDER_PALLONCINO_USES - 1, "one of its 5 uses is spent")
+	_check(not f.get_node("Balloon").float_up(), "no new float during the cooldown")
+	f.take_ground_hit(1)
+	_check(f.health == hp - 2, "on the floor a ground hit lands")
+
+func _test_kinder_crowd_cards() -> void:
+	print("A10: Tutti Giù per Terra, Nascondino, Capriccio, Pisolino")
+	var c := await _kinder()
+	var f: Fighter = c.f
+	var d: Dungeon = c.d
+	f.facing = Vector2.RIGHT
+	var near := _still_mob(d, f.global_position + Vector2(40, 0))
+	var far := _still_mob(d, f.global_position + Vector2(CardLibrary.PLACEHOLDER_TUTTI_GIU_RADIUS + 60.0, 0))
+	# Tutti Giù per Terra
+	_check(_play_kinder(c, "tutti_giu") == c.deck.PlayResult.PLAYED, "Tutti Giù per Terra played")
+	_check(near.fallen_left > 0.0 and near.frozen_left > 0.0 and far.fallen_left == 0.0, "the mob near her falls, the far one does not")
+	await _frames(3)
+	_check(is_equal_approx(near.body.rotation, PI * 0.5), "it lies flat")
+	await _frames(int(CardLibrary.PLACEHOLDER_TUTTI_GIU_TIME * 60) + 3)
+	_check(near.fallen_left == 0.0 and near.frozen_left == 0.0 and near.body.rotation == 0.0, "after 2 s it is up again")
+	# Nascondino
+	c.game.reset()
+	_check(_play_kinder(c, "nascondino") == c.deck.PlayResult.PLAYED and f.hiding, "Nascondino: she hides")
+	_check(near.is_lost() and far.is_lost() and near.is_scared(), "mobs can't see her (no attacks)")
+	await _frames(20)
+	_check(f.hiding and f.next_hit_multiplier == 2, "still hidden, her next hit is armed x2")
+	var hp := near.health
+	f.attack()
+	_check(near.health == hp - 2 * f.attack_damage, "the hit out of hiding deals x2 (%d -> %d)" % [hp, near.health])
+	await _frames(3)
+	var shout: SpeechBubble = f.get_node_or_null("Shout")
+	_check(not f.hiding and not near.is_lost(), "the hit ends the hiding")
+	_check(shout != null and shout.is_showing() and shout.text == "BUBUSETTETE!", "she shouts BUBUSETTETE!")
+	TimedEffect.start(f, "nascondino")
+	await _frames(int(TimedEffect.PLACEHOLDER_NASCONDINO_TIME * 60) + 3)
+	_check(not f.hiding, "without a hit the hiding ends after 6 s")
+	f.next_hit_multiplier = 1
+	# Capriccio
+	c.game.reset()
+	_check(_play_kinder(c, "capriccio") == c.deck.PlayResult.PLAYED, "Capriccio played")
+	near.health = near.max_health
+	near.global_position = f.global_position + Vector2(50, 0)
+	var x := near.global_position.x
+	f.take_damage(1)
+	_check(near.health == near.max_health - TimedEffect.PLACEHOLDER_CAPRICCIO_DAMAGE and near.global_position.x > x + 30.0, "a hit on her: she stomps, the mob near her is hurt and pushed")
+	_check(far.health == far.max_health, "the far mob is not")
+	f.block_hits = 1
+	f.take_damage(1)
+	_check(near.health == near.max_health - TimedEffect.PLACEHOLDER_CAPRICCIO_DAMAGE, "a blocked hit makes no stomp")
+	await _frames(int(TimedEffect.PLACEHOLDER_CAPRICCIO_TIME * 60) + 3)
+	f.take_damage(1)
+	_check(near.health == near.max_health - TimedEffect.PLACEHOLDER_CAPRICCIO_DAMAGE, "after 8 s hits make no stomp")
+	# Pisolino: slept to the end
+	near.queue_free()
+	far.queue_free()
+	c.game.reset()
+	c.game.add_mana(-10)
+	f.heal_full()
+	f.take_damage(6)
+	var mana: int = c.game.mana
+	_check(_play_kinder(c, "pisolino") == c.deck.PlayResult.PLAYED and f.napping, "Pisolino: she lies down")
+	var at := f.global_position
+	Input.action_press("fighter_right")
+	await _press("fighter_dash")
+	await _frames(20)
+	Input.action_release("fighter_right")
+	f.attack()
+	_check(f.global_position.distance_to(at) < 1.0 and not f.is_attacking() and not f.is_dashing(), "asleep she can't walk, dash or attack")
+	await _frames(int(TimedEffect.PLACEHOLDER_PISOLINO_TIME * 60))
+	_check(not f.napping and f.health == f.max_health, "after 3 s she wakes with full health")
+	_check(c.game.mana >= mana - CardLibrary.cost("pisolino") + TimedEffect.PLACEHOLDER_PISOLINO_MANA, "and mana back (+3)")
+	# Pisolino: a hit wakes her
+	c.game.reset()
+	f.take_damage(4)
+	var hp2 := f.health
+	_play_kinder(c, "pisolino")
+	await _frames(10)
+	f.take_damage(1)
+	_check(f.health == hp2 - 2 and not f.napping and f.damage_taken_multiplier == 1, "a hit while asleep counts double and wakes her")
+	await _frames(int(TimedEffect.PLACEHOLDER_PISOLINO_TIME * 60))
+	_check(f.health == hp2 - 2, "woken: no heal")
+
+func _test_kinder_followers() -> void:
+	print("A10: Orsetto, Dino di Pezza, Amico Immaginario")
+	var c := await _kinder()
+	var f: Fighter = c.f
+	var d: Dungeon = c.d
+	# Orsetto
+	_check(_play_kinder(c, "orsetto") == c.deck.PlayResult.PLAYED, "Orsetto played")
+	var teddy = Follower.of(f)
+	_check(teddy is KinderFollower and teddy.kind == "orsetto" and not teddy.literate, "a plush teddy follows her")
+	_check(teddy.lines == ["abbraccio?", "...", "ho sonno"], "it has its 3 lines")
+	_check(CardLibrary.refusal("dino_pezza", {"fighter": f}) == "Already has a follower", "one follower at a time")
+	_check(CardLibrary.refusal("incoraggiamento", {"fighter": f}) == "Not literate" and CardLibrary.refusal("ruggito", {"fighter": f}) == "", "it can't read; Ruggito fits it")
+	teddy.act_left = 0.2
+	await _frames(20)
+	_check(teddy.held == null and teddy.act_left <= 0.0, "no mob around: it waits")
+	var mob := _still_mob(d, f.global_position + Vector2(120, 0))
+	await _frames(3)
+	_check(mob.frozen_left > 0.0 and teddy.held == mob and teddy.global_position.distance_to(mob.global_position) < 20.0, "it hugs the nearest mob: held still")
+	_check(is_equal_approx(teddy.act_left, KinderFollower.PLACEHOLDER_HUG_EVERY), "next hug in 8 s")
+	await _frames(int(KinderFollower.PLACEHOLDER_HUG_TIME * 60) + 4)
+	_check(mob.frozen_left == 0.0 and teddy.hold_left <= 0.0, "after 2 s it lets go")
+	teddy.take_damage(99)
+	await _frames(2)
+	_check(Follower.of(f) == null, "the teddy can be beaten")
+	# Dino di Pezza
+	c.game.reset()
+	_check(_play_kinder(c, "dino_pezza") == c.deck.PlayResult.PLAYED, "Dino di Pezza played")
+	var dino = Follower.of(f)
+	_check(dino is KinderFollower and dino.kind == "dino_pezza" and dino.lines == ["GRR", "rawr", "(squeak)"], "a rag dino follows her, with its lines")
+	var hp := mob.health
+	dino.act_left = 0.0
+	await _frames(3)
+	_check(mob.health == hp - KinderFollower.PLACEHOLDER_CHOMP_DAMAGE, "it chomps the nearest mob")
+	await _frames(30)
+	_check(mob.health == hp - KinderFollower.PLACEHOLDER_CHOMP_DAMAGE, "only once every 6 s")
+	CardLibrary.apply("ruggito", {"fighter": f})
+	_check("ruggito" in dino.powers, "Ruggito works on the dino")
+	dino.take_damage(99)
+	await _frames(2)
+	# Amico Immaginario
+	c.game.reset()
+	_check(_play_kinder(c, "amico_immaginario") == c.deck.PlayResult.PLAYED, "Amico Immaginario played")
+	var friend = Follower.of(f)
+	_check(friend is KinderFollower and friend.literate and friend.lines == ["...", "lo vedo solo io", "giochiamo?"], "an imaginary friend follows her; it can read")
+	_check(CardLibrary.refusal("incoraggiamento", {"fighter": f}) == "", "Incoraggiamento works on it")
+	hp = mob.health
+	await _frames(int(KinderFollower.PLACEHOLDER_HUG_EVERY * 60) + 10)
+	_check(mob.health == hp and mob.frozen_left == 0.0, "alone it does nothing")
+	f.teleport_to(f.global_position + Vector2(0, 150))
+	await _frames(60)
+	_check(friend.global_position.distance_to(f.global_position) < 80.0, "it follows her")
+
+func _test_kinder_finding() -> void:
+	print("A10: finding the 13 cards (toy piles + playground areas)")
+	var c := await _kinder()
+	var d: Dungeon = c.d
+	var deck = c.deck
+	var start: Array = deck.owned()
+	_check(deck.found.is_empty() and start.all(func(id): return id not in CardLibrary.kinder_ids()), "no Act II card owned at the start")
+	var found_now := []
+	deck.card_found.connect(func(id): found_now.append(id))
+	# indoor: 5 toy piles, one card each; clearing an indoor room gives none
+	_check(d.view.piles.size() == 5, "5 toy piles indoors")
+	var hand_before: int = deck.hand.size()
+	for room_id in d.view.piles.keys():
+		d.view.piles[room_id].smashed.emit(0)
+	_check(deck.found.size() == 5 and deck.offer.is_empty() and deck.pending_rewards == 0, "each pile gives 1 Act II card, no reward offer (%d)" % deck.found.size())
+	_check(deck.hand.size() == deck.MAX_HAND and deck.hand.size() > hand_before, "found cards go to the hand while there is room, then the deck")
+	_check(_main.hand_ui._found_id == found_now[-1] and _main.hand_ui._found_popup > 0.0, "the found card is shown")
+	for mob in d.view.living_mobs("aula"):
+		mob.execute()
+	await _frames(3)
+	_check(d.cleared.has("aula") and deck.found.size() == 5, "clearing an indoor room gives no card")
+	# rejoin: found cards stay found
+	var p: Dictionary = _main.progress()
+	_check(p.found.size() == 5, "found cards are in the progress for a rejoin")
+	# outdoor: 4 toy piles + 4 areas cleared
+	d.go_to_floor(1, d.arrival_tile(1))
+	await _frames(2)
+	_check(d.view.piles.size() == 4, "4 toy piles in the playground")
+	for room_id in d.view.piles.keys():
+		d.view.piles[room_id].smashed.emit(0)
+	_check(deck.found.size() == 9, "9 cards from the 9 piles (%d)" % deck.found.size())
+	for area in ["pista", "prato", "sabbiera", "orto"]:
+		var guard := 0
+		while not d.cleared.has(area) and guard < 30:
+			guard += 1
+			for mob in d.view.living_mobs(area):
+				mob.execute()
+			await _frames(2)
+		_check(d.cleared.has(area), "%s cleared" % area)
+	var once := true
+	for id in CardLibrary.kinder_ids():
+		if deck.found.count(id) != 1 or deck.owned().count(id) != 1:
+			once = false
+			print("    %s: found %d, owned %d" % [id, deck.found.count(id), deck.owned().count(id)])
+	_check(deck.found.size() == 13 and once, "clearing the act gives all 13 cards, once each (%d)" % deck.found.size())
+	_check(deck.owned().size() == start.size() + 13, "nothing else was added or lost")
+	_check(deck.find_kinder_card() == "" and deck.found.size() == 13, "nothing more to find")
+	_main.apply_progress(p)
+	_check(_main.deck.found.size() == 5, "a rejoin restores the found list")

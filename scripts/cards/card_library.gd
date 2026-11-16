@@ -6,7 +6,6 @@ const PLACEHOLDER_COST_HEAL := 4
 const PLACEHOLDER_COST_RAGE := 3
 const PLACEHOLDER_COST_SHIELD := 3
 const PLACEHOLDER_COST_GREED := 3
-const PLACEHOLDER_COST_GUMMY_SWORD := 3
 const PLACEHOLDER_COST_FAST_BOOST := 3
 const PLACEHOLDER_COST_PALLA_OMBRA := 5
 const PLACEHOLDER_COST_ANATRASPORTELE := 3
@@ -29,7 +28,6 @@ const CARDS := {
 	"rage": {"name": "Rage", "cost": PLACEHOLDER_COST_RAGE, "text": "+1 damage until 5 s without fighting (max 20 s)", "text_color": INK, "target": "none"},
 	"shield": {"name": "Shield", "cost": PLACEHOLDER_COST_SHIELD, "text": "-1 damage from the next 10 hits", "text_color": INK, "target": "none"},
 	"greed": {"name": "Greed", "cost": PLACEHOLDER_COST_GREED, "text": "Draw 2", "text_color": INK, "target": "none"},
-	"gummy_sword": {"name": "Gummy Sword", "cost": PLACEHOLDER_COST_GUMMY_SWORD, "text": "Equip the fighter with a gummy sword", "text_color": INK, "target": "none"},
 	"fast_boost": {"name": "Fast Boost", "cost": PLACEHOLDER_COST_FAST_BOOST, "text": "Equip boots: +1 speed for 30 s", "text_color": INK, "target": "none"},
 	"palla_ombra": {"name": "Palla ombra", "cost": PLACEHOLDER_COST_PALLA_OMBRA, "text": "Ability: fighter shoots it, every 10s (5 shots)", "text_color": INK, "target": "none"},
 	"anatrasportele": {"name": "Anatrasportele", "cost": PLACEHOLDER_COST_ANATRASPORTELE, "text": "Drag onto the map: the fighter teleports there", "text_color": INK, "target": "map"},
@@ -108,15 +106,62 @@ const FOLLOWER_CARDS := {
 	"ruggito": {"name": "Ruggito", "cost": PLACEHOLDER_COST_RUGGITO, "text": "Follower power: roars every 10 s, scares enemies", "text_color": INK, "target": "none"},
 	"incoraggiamento": {"name": "Incoraggiamento", "cost": PLACEHOLDER_COST_INCORAGGIAMENTO, "text": "Literate follower cheers kills: +1 confidence", "text_color": INK, "target": "none"},
 }
-const FOLLOWER_CARD_IDS := ["mudino", "stagista"]                            # cards that bring a follower
+## Act II cards (PAPER_SLAYER_ACT2.md §7): not in the deck or in any reward offer; found in the kindergarten
+## (Deck.find_kinder_card: each toy pile and each playground area gives one not found yet).
+## Spada di Gomma replaces the old Gummy Sword card.
+const PLACEHOLDER_COST_MERENDA := 3
+const PLACEHOLDER_COST_BACINO := 3
+const PLACEHOLDER_COST_PALETTA := 3
+const PLACEHOLDER_COST_PISTOLA := 4
+const PLACEHOLDER_COST_PALLONCINO := 3
+const PLACEHOLDER_COST_TUTTI_GIU := 5
+const PLACEHOLDER_COST_NASCONDINO := 4
+const PLACEHOLDER_COST_ORSETTO := 4
+const PLACEHOLDER_COST_DINO := 4
+const PLACEHOLDER_COST_AMICO := 3
+const PLACEHOLDER_COST_SPADA_GOMMA := 3
+const PLACEHOLDER_COST_PISOLINO := 5
+const PLACEHOLDER_COST_CAPRICCIO := 4
+const PLACEHOLDER_MERENDA_HEAL := 3
+const PLACEHOLDER_MERENDA_MANA := 1
+const PLACEHOLDER_BACINO_HEAL := 1
+const PLACEHOLDER_PALLONCINO_USES := 5
+const PLACEHOLDER_TUTTI_GIU_RADIUS := 250.0     # px around the fighter
+const PLACEHOLDER_TUTTI_GIU_TIME := 2.0
+
+const KINDER_CARDS := {
+	"merenda": {"name": "Merenda", "cost": PLACEHOLDER_COST_MERENDA, "text": "Heal 3 health, +1 mana", "text_color": GREEN, "target": "none"},
+	"bacino": {"name": "Bacino sulla Bua", "cost": PLACEHOLDER_COST_BACINO, "text": "Heal 1. Clears burned, frozen, soggy cards and glue", "text_color": GREEN, "target": "none"},
+	"paletta": {"name": "Paletta", "cost": PLACEHOLDER_COST_PALETTA, "text": "Weapon (10 flings): sand blinds enemies for 2 s", "text_color": INK, "target": "none"},
+	"pistola_acqua": {"name": "Pistola ad Acqua", "cost": PLACEHOLDER_COST_PISTOLA, "text": "Weapon (10 bursts): hold to spray, hurts and pushes", "text_color": INK, "target": "none"},
+	"palloncino": {"name": "Palloncino", "cost": PLACEHOLDER_COST_PALLONCINO, "text": "Ability: float 3 s over the floor, can't attack (5 times)", "text_color": INK, "target": "none"},
+	"tutti_giu": {"name": "Tutti Giù per Terra", "cost": PLACEHOLDER_COST_TUTTI_GIU, "text": "Every enemy near the fighter falls down for 2 s", "text_color": INK, "target": "none"},
+	"nascondino": {"name": "Nascondino", "cost": PLACEHOLDER_COST_NASCONDINO, "text": "6 s: enemies can't see her. Her next hit deals x2", "text_color": INK, "target": "none"},
+	"orsetto": {"name": "Orsetto", "cost": PLACEHOLDER_COST_ORSETTO, "text": "Follower: a teddy that hugs an enemy still every 8 s", "text_color": INK, "target": "none"},
+	"dino_pezza": {"name": "Dino di Pezza", "cost": PLACEHOLDER_COST_DINO, "text": "Follower: a rag dino that chomps an enemy every 6 s", "text_color": INK, "target": "none"},
+	"amico_immaginario": {"name": "Amico Immaginario", "cost": PLACEHOLDER_COST_AMICO, "text": "Follower: an imaginary friend. It can read", "text_color": INK, "target": "none"},
+	"spada_gomma": {"name": "Spada di Gomma", "cost": PLACEHOLDER_COST_SPADA_GOMMA, "text": "Weapon (10 hits): wide slow arc, big knockback", "text_color": INK, "target": "none"},
+	"pisolino": {"name": "Pisolino", "cost": PLACEHOLDER_COST_PISOLINO, "text": "She naps 3 s, then full health and +3 mana. Hits wake her", "text_color": GREEN, "target": "none"},
+	"capriccio": {"name": "Capriccio", "cost": PLACEHOLDER_COST_CAPRICCIO, "text": "8 s: every hit she takes makes her stomp", "text_color": INK, "target": "none"},
+}
+
+static func kinder_ids() -> Array:
+	return KINDER_CARDS.keys()
+
+const KINDER_FOLLOWER_IDS := ["orsetto", "dino_pezza", "amico_immaginario"]
+const FOLLOWER_CARD_IDS := ["mudino", "stagista", "orsetto", "dino_pezza", "amico_immaginario"]   # cards that bring a follower
 const POWER_CARD_IDS := ["ruggito", "incoraggiamento"]                       # cards played on the follower
-const LITERATE_POWER_IDS := ["incoraggiamento"]                             # only for literate followers (Stagista)
+const LITERATE_POWER_IDS := ["incoraggiamento"]                             # only for literate followers (Stagista, Amico Immaginario)
 
 static func _new_follower(id: String) -> Follower:
+	if id in KINDER_FOLLOWER_IDS:
+		return KinderFollower.new(id)
 	return Mudino.new() if id == "mudino" else Stagista.new()
 
-const WEAPON_OF := {"martellone": "martellone", "palline_carta": "palline"}     # card -> weapon id
-const ABILITY_OF := {"palla_ombra": "palla_ombra", "rotolata": "rotolata", "lancio_martello": "lancio_martello"}
+const WEAPON_OF := {"martellone": "martellone", "palline_carta": "palline", "paletta": "paletta",
+	"pistola_acqua": "pistola_acqua", "spada_gomma": "spada_gomma"}             # card -> weapon id
+const ABILITY_OF := {"palla_ombra": "palla_ombra", "rotolata": "rotolata", "lancio_martello": "lancio_martello",
+	"palloncino": "palloncino"}
 
 ## The run starts with these 12 cards (BALANCE §4: generic only, no Law / History themed cards; Panino counts as
 ## the heal it replaced). Every other card only comes as a reward.
@@ -153,7 +198,7 @@ static func hammer_ids() -> Array:
 	return HAMMER_CARDS.keys()
 
 static func card(id: String) -> Dictionary:
-	for group in [CARDS, NEW_CARDS, LAW_CARDS, FOLLOWER_CARDS]:
+	for group in [CARDS, NEW_CARDS, LAW_CARDS, FOLLOWER_CARDS, KINDER_CARDS]:
 		if group.has(id):
 			return group[id]
 	return HAMMER_CARDS[id]
@@ -313,9 +358,40 @@ static func apply(id: String, ctx: Dictionary) -> void:
 			f.add_shield()
 		"greed":
 			ctx.deck.draw(PLACEHOLDER_GREED_DRAW)
-		"gummy_sword":
-			f.equip("weapon", "gummy_sword")
-			_equipment_visual(f).queue_redraw()
+		"merenda":
+			f.heal(PLACEHOLDER_MERENDA_HEAL)
+			f.get_node("/root/Game").add_mana(PLACEHOLDER_MERENDA_MANA)
+		"bacino":
+			f.heal(PLACEHOLDER_BACINO_HEAL)
+			if ctx.has("deck"):
+				ctx.deck.clear_marks()
+			for g in f.get_tree().get_nodes_in_group("glue_puddles"):   # the glue she stands in is wiped away
+				if g.holds(f.global_position):
+					g.queue_free()
+			f.glue_factor = 1.0
+		"paletta":
+			_give_weapon(f, "paletta", "SandShovel", SandShovel.new())
+		"pistola_acqua":
+			_give_weapon(f, "pistola_acqua", "WaterPistol", WaterPistol.new())
+		"spada_gomma":
+			_give_weapon(f, "spada_gomma", "RubberSword", RubberSword.new())
+		"palloncino":
+			f.add_ability("palloncino")
+			f.ability_uses["palloncino"] = PLACEHOLDER_PALLONCINO_USES
+			if not f.has_node("Balloon"):
+				var b := Balloon.new()
+				b.name = "Balloon"
+				f.add_child(b)
+		"tutti_giu":
+			for e in f.get_tree().get_nodes_in_group("enemies"):
+				if e is Node2D and not e.is_queued_for_deletion() \
+						and e.global_position.distance_to(f.global_position) <= PLACEHOLDER_TUTTI_GIU_RADIUS:
+					if e.has_method("fall"):
+						e.fall(PLACEHOLDER_TUTTI_GIU_TIME)
+					elif e.has_method("freeze"):
+						e.freeze(PLACEHOLDER_TUTTI_GIU_TIME)
+		"nascondino", "capriccio", "pisolino":
+			TimedEffect.start(f, id)
 		"fast_boost":
 			if f.equipment.get("boots") != "fast_boots":
 				f.move_speed += PLACEHOLDER_BOOTS_SPEED
@@ -333,7 +409,7 @@ static func apply(id: String, ctx: Dictionary) -> void:
 			f.teleport_to(ctx.target)
 		"ruggito", "incoraggiamento":
 			Follower.of(f).add_power(id)
-		"mudino", "stagista":
+		"mudino", "stagista", "orsetto", "dino_pezza", "amico_immaginario":
 			var pet := _new_follower(id)
 			pet.fighter = f
 			pet.position = f.global_position - f.facing * Follower.PLACEHOLDER_FOLLOW_GAP
@@ -392,6 +468,14 @@ static func apply(id: String, ctx: Dictionary) -> void:
 				f.ability_uses["richiamo"] = PLACEHOLDER_RICHIAMO_USES
 		"terremoto":
 			f.get_node("Hammer").quake = true
+
+## Puts an Act II weapon in the next free attack slot, with its node on the fighter.
+static func _give_weapon(f: Fighter, weapon_id: String, node_name: String, node: Node) -> void:
+	if f.equip_weapon(weapon_id) and not f.has_node(node_name):
+		node.name = node_name
+		f.add_child(node)
+	else:
+		node.free()
 
 static func _equipment_visual(f: Fighter) -> EquipmentVisual:
 	if f.has_node("EquipmentVisual"):

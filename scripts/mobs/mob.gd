@@ -43,6 +43,10 @@ var loop_hold := false                   # the loop waits on this frame (a drive
 var frozen_left := 0.0                   # s (Ordine, Campanella)
 var strike_left := 0.0                   # s (Sciopero)
 var scare_left := 0.0                    # s (Ruggito)
+var blind_left := 0.0                    # s (Paletta)
+var fallen_left := 0.0                   # s (Tutti Giù per Terra); it is frozen for as long
+var _wander_dir := Vector2.RIGHT
+var _wander_t := 0.0
 var card_kill := false                   # set while a card's own effect hits it (Pioggia graffette)
 var executed := false                    # killed by Sentenza
 var is_boss := false                     # bosses: Sentenza can't target them
@@ -117,8 +121,26 @@ func scare(seconds: float) -> void:
 	if not is_boss:
 		scare_left = maxf(scare_left, seconds)
 
+## True while it runs away (Ruggito) or can't find her (sand in its face, Nascondino): no attacks, no bubbles.
 func is_scared() -> bool:
-	return scare_left > 0.0
+	return scare_left > 0.0 or is_lost()
+
+const PLACEHOLDER_WANDER_SPEED := 0.6    # x its speed while it can't see her
+const WANDER_TURN := 0.9                 # s between changes of direction
+
+## Paletta: sand in its face, it wanders and does not attack for `seconds`. Bosses are not blinded.
+func blind(seconds: float) -> void:
+	if not is_boss:
+		blind_left = maxf(blind_left, seconds)
+
+## True while it can't see the fighter: blinded, or she is hiding (Nascondino).
+func is_lost() -> bool:
+	return blind_left > 0.0 or (target != null and is_instance_valid(target) and target.hiding and not is_boss)
+
+## Tutti Giù per Terra: flat on the floor, loop paused, for `seconds`.
+func fall(seconds: float) -> void:
+	freeze(seconds)
+	fallen_left = maxf(fallen_left, seconds)
 
 ## Sentenza: dies at once, no second chance (the Appeal Ghost does not appeal).
 func execute() -> void:
@@ -130,8 +152,11 @@ func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
 	strike_left = maxf(strike_left - delta, 0.0)
 	scare_left = maxf(scare_left - delta, 0.0)
-	body.modulate = Color(0.55, 0.78, 1.0) if frozen_left > 0.0 else (Color(0.72, 0.72, 0.72) if strike_left > 0.0 \
-		else (Color(1.0, 0.88, 0.55) if scare_left > 0.0 else Color.WHITE))
+	blind_left = maxf(blind_left - delta, 0.0)
+	fallen_left = maxf(fallen_left - delta, 0.0)
+	body.rotation = PI * 0.5 if fallen_left > 0.0 else 0.0
+	body.modulate = Color(0.55, 0.78, 1.0) if frozen_left > 0.0 and fallen_left <= 0.0 else (Color(0.72, 0.72, 0.72) if strike_left > 0.0 \
+		else (Color(1.0, 0.88, 0.55) if scare_left > 0.0 else (Color(0.93, 0.82, 0.55) if blind_left > 0.0 else Color.WHITE)))
 	if frozen_left > 0.0:
 		frozen_left = maxf(frozen_left - delta, 0.0)
 		velocity = Vector2.ZERO
@@ -154,7 +179,13 @@ func _physics_process(delta: float) -> void:
 			_on_event(e)
 	if not is_on_strike() and not is_scared() and bubble_at >= 0.0 and before < bubble_at and loop_t >= bubble_at and bubble_text != "":
 		bubble.say(bubble_text)
-	if is_scared() and target:
+	if is_lost():
+		_wander_t -= delta
+		if _wander_t <= 0.0:
+			_wander_t = WANDER_TURN
+			_wander_dir = Vector2.RIGHT.rotated(_wander_dir.angle() + 2.4)   # a fixed turn: the same on both screens online
+		velocity = _wander_dir * speed * PLACEHOLDER_WANDER_SPEED
+	elif is_scared() and target:
 		velocity = (global_position - target.global_position).normalized() * speed * PLACEHOLDER_SCARE_SPEED
 	else:
 		velocity = _velocity() if target and not target.dead else Vector2.ZERO

@@ -270,6 +270,16 @@ Baule Mio-Mio's "Capriccio" attack and the Capriccio card share a name: the mob'
 - **A10 The 13 Act II cards + finding them.** Art from the template page, 3 followers on the `Follower` base, Spada
   di Gomma replaces the old Gummy Sword card, toy piles and playground clears hand them out. Done when: one test
   per card, a test that clearing the act gives all 13 once each; screenshot of the cards in frame A.
+  Built (2026-11-16), see Status in CLAUDE.md. Claude's defaults (author may change): a pile gives its card however
+  many hits it took; costs Merenda 3, Bacino 3, Paletta 3, Pistola 4, Palloncino 3, Tutti Giù 5, Nascondino 4,
+  Orsetto 4, Dino 4, Amico 3, Spada 3, Pisolino 5, Capriccio 4; Paletta does no damage, bosses are not blinded; the
+  Pistola hits every 0.4 s for 1, a burst (press to release) is 1 mana and 1 use, the tank holds 3 s; the Spada
+  winds up 0.3 s, throws mobs 150 px, +2 damage on a wall; Palloncino has 5 uses and a 6 s cooldown, "ground
+  attacks" = Gavel slam, Foot stomp, Secchiello slam, Tombstone hands, Paper Hole, Baule's Bizze shockwave;
+  Nascondino's x2 is armed when played, the hit that uses it ends the hiding with the shout, bosses still see her;
+  Capriccio's stomp is the Terremoto ring with damage 1; Pisolino: a hit wakes her and the nap is wasted (no heal,
+  no mana); the Orsetto's hug and the Dino's chomp reach 260 px; a second follower card is refused while one lives
+  (as on main; the plan said "replaces the old").
 - **A11 Birthday party + wish + Act III stub (PAUSE: author's texts go in).** Section 6. Done when: a test clears
   the playground -> Ingresso decorated with 13 hatted guests that can't be hit -> dialogue -> cake -> wish panel ->
   candles -> black -> narration -> `level_3.tscn` with act 3 (stepped frames); screenshots of the party and each
@@ -297,6 +307,9 @@ cards) goes into `main.progress()` for rejoin.
 - A9 (built): when does the chest shut its lid (now: after each give-back)? Should a grab also hurt (now: no)?
   With nothing left to steal, should a grab do something else (now: nothing)? If she dies, do the stolen things
   come back (now: no, the chest keeps them until it is beaten)?
+- A10 (built): should a new follower card replace the follower she has (now: refused, as in Act I)? Should a
+  Pisolino cut short by a hit still give something (now: nothing)? The 3 followers are drawn in code: they need the
+  author's sketches. Should followers come back after an online rejoin (now: no)?
 - Balance note (A9): a full Pastellone combo is 3 quick hits, so every combo sets off a Bizze.
 - Balance note (A8): the Sabbiera's 3 buckets leap together; standing still, their 3 slams take 9 of 10 health in
   the first 2 seconds.

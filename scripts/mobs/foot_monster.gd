@@ -65,7 +65,7 @@ func _on_event(e: String) -> void:
 	if target and not target.dead:
 		var to := target.global_position - global_position
 		if to.length() <= PLACEHOLDER_STOMP_RADIUS:
-			target.take_damage(PLACEHOLDER_STOMP_DAMAGE)
+			target.take_ground_hit(PLACEHOLDER_STOMP_DAMAGE)
 			target.knockback((to.normalized() if to != Vector2.ZERO else Vector2.DOWN) * PLACEHOLDER_STOMP_PUSH)
 
 func _show_frame() -> void:

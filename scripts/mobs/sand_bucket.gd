@@ -65,7 +65,7 @@ func _on_event(e: String) -> void:
 			var to := target.global_position - global_position
 			_off = -to.normalized() if to != Vector2.ZERO else Vector2.RIGHT
 			if to.length() <= PLACEHOLDER_SLAM_RADIUS:
-				target.take_damage(act2_damage(PLACEHOLDER_SLAM_DAMAGE))
+				target.take_ground_hit(act2_damage(PLACEHOLDER_SLAM_DAMAGE))
 				target.knockback((to.normalized() if to != Vector2.ZERO else Vector2.DOWN) * PLACEHOLDER_SLAM_PUSH)
 	elif e == "castle" and _landed != Vector2.INF:
 		if castle_count() < PLACEHOLDER_MAX_CASTLES:

@@ -53,7 +53,7 @@ func _ready() -> void:
 ## Extra sound for a card, on top of the "flip" every played card makes: id -> [sound, pitch].
 const CARD_SOUNDS := {
 	"heal": ["chime", 1.0], "panino": ["chime", 0.9], "rage": ["thud", 1.3], "shield": ["ding", 0.7],
-	"greed": ["flip", 1.3], "gummy_sword": ["pop", 0.8], "fast_boost": ["whoosh", 1.4],
+	"greed": ["flip", 1.3], "fast_boost": ["whoosh", 1.4],
 	"palla_ombra": ["chime", 0.6], "anatrasportele": ["pop", 1.2], "mudino": ["blip", 1.0],
 	"devastazione": ["tear", 0.7], "rilassamento": ["chime", 0.7], "pioggia_graffette": ["snip", 1.6],
 	"rotolata": ["whoosh", 0.8], "risarcimento": ["chime", 1.2], "cavillo": ["scribble", 1.3],

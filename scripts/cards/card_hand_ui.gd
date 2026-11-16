@@ -34,10 +34,13 @@ var _shake := {}             # card index -> seconds left
 var reward_focus := -1       # pad: 0 / 1 = that reward card is selected, -1 = a hand card is
 var _loot_popup := 0.0       # s left showing "N new cards!"
 var _loot_count := 0
+var _found_id := ""          # Act II card just found, shown in the middle of the screen
+var _found_popup := 0.0      # s left showing it
 var _font: Font = ThemeDB.fallback_font
 
 const REWARD_SCALE := 0.7
 const PLACEHOLDER_LOOT_POPUP_TIME := 1.6
+const PLACEHOLDER_FOUND_POPUP_TIME := 2.5
 static var _art_cache := {}  # card id -> texture
 
 func setup(d: Deck, f: Fighter) -> void:
@@ -45,9 +48,17 @@ func setup(d: Deck, f: Fighter) -> void:
 	fighter = f
 	deck.changed.connect(queue_redraw)
 	deck.card_burned.connect(_on_card_burned)
+	deck.card_found.connect(_on_card_found)
 	Game.mana_changed.connect(func(_m, _mx): queue_redraw())
 	Game.confidence_changed.connect(func(_c): queue_redraw())
 	fighter.health_changed.connect(func(_h, _mx): queue_redraw())
+
+## Act II: a card was found (toy pile, playground area). It is shown for a moment; it is already B's.
+func _on_card_found(id: String) -> void:
+	_found_id = id
+	_found_popup = PLACEHOLDER_FOUND_POPUP_TIME
+	Sfx.play("chime")
+	queue_redraw()
 
 func _on_card_burned(id: String) -> void:
 	var y := screen_size().y - CARD_SIZE.y - BOTTOM_MARGIN - 10
@@ -210,6 +221,9 @@ func _process(delta: float) -> void:
 		m.pos.y -= 30 * delta
 	_messages = _messages.filter(func(m): return m.t > 0)
 	_loot_popup = maxf(_loot_popup - delta, 0.0)
+	if _found_popup > 0.0:
+		_found_popup = maxf(_found_popup - delta, 0.0)
+		queue_redraw()
 	for k in _shake.keys():
 		_shake[k] -= delta
 		if _shake[k] <= 0:
@@ -421,6 +435,13 @@ func _draw_rewards() -> void:
 		draw_rect(box, Color(0.99, 0.98, 0.94, 0.92 * a))
 		draw_rect(box, Color(1.0, 0.78, 0.2, a), false, 4.0)
 		_draw_bold(text, box.position + Vector2(0, 47), box.size.x, int(34 * pop), Color(INK, a))
+	if _found_popup > 0.0:
+		# Act II: the card just found, big, under a "New card!" banner.
+		var size := ART_SIZE * 0.62
+		var r := Rect2(Vector2(sw.x * 0.5 - size.x * 0.5, sw.y * 0.16), size)
+		draw_rect(r.grow(8), Color(1.0, 0.78, 0.2, 0.45))
+		_draw_card(r, _found_id, false, true)
+		_draw_bold("New card!", Vector2(r.position.x - 60, r.position.y - 14), r.size.x + 120, 30, INK, Color(1, 1, 1, 0.9))
 	if deck.offer.is_empty():
 		return
 	var top := reward_rect(0).position.y
@@ -648,10 +669,6 @@ func _draw_icon(id: String, c: Vector2, s: float) -> void:
 			draw_rect(Rect2(c + Vector2(-12, -16) * s, Vector2(30, 42) * s), INK, false, 2.0)
 			draw_circle(c + Vector2(18, 18) * s, 12 * s, Color(0.95, 0.75, 0.15))
 			draw_arc(c + Vector2(18, 18) * s, 12 * s, 0, TAU, 20, Color(0.7, 0.5, 0.05), 2.0)
-		"gummy_sword":
-			draw_line(c + Vector2(-20, 24) * s, c + Vector2(22, -26) * s, Color(0.95, 0.35, 0.6), 10.0 * s)
-			draw_circle(c + Vector2(22, -26) * s, 5 * s, Color(0.95, 0.35, 0.6))
-			draw_line(c + Vector2(-22, 6) * s, c + Vector2(-4, 24) * s, INK, 4.0 * s)
 		"fast_boost":
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -26) * s, c + Vector2(6, -26) * s, c + Vector2(6, 8) * s,
 				c + Vector2(26, 14) * s, c + Vector2(26, 26) * s, c + Vector2(-10, 26) * s]), Color(0.85, 0.5, 0.1))

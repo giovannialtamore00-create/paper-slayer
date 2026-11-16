@@ -210,7 +210,7 @@ func _slam(spill: bool) -> void:
 	if target and not target.dead:
 		var to := target.global_position - global_position
 		if to.length() <= PLACEHOLDER_BIZZE_RADIUS:
-			target.take_damage(act2_damage(PLACEHOLDER_BIZZE_DAMAGE))
+			target.take_ground_hit(act2_damage(PLACEHOLDER_BIZZE_DAMAGE))
 			target.knockback((to.normalized() if to != Vector2.ZERO else Vector2.DOWN) * PLACEHOLDER_BIZZE_PUSH)
 	_ring = RING_TIME
 	if spill:

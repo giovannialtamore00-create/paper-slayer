@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3o700iwroh1n"
-path="res://.godot/imported/gummy_sword.png-23c4ec07cd0dd3dc31419a4853e92e1e.ctex"
+uid="uid://b2cx72ttcdjah"
+path="res://.godot/imported/paletta.png-72cf0b39b3602357140568daf92da048.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/cards/gummy_sword.png"
-dest_files=["res://.godot/imported/gummy_sword.png-23c4ec07cd0dd3dc31419a4853e92e1e.ctex"]
+source_file="res://assets/cards/paletta.png"
+dest_files=["res://.godot/imported/paletta.png-72cf0b39b3602357140568daf92da048.ctex"]
 
 [params]
 

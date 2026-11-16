@@ -387,4 +387,20 @@
   screenshot: `res://scenes/level_2.tscn -- --showcase-chest --zoom=1.1 --shot-frames=118`. 1315 tests pass.
   Rejoin tested through `progress()` / `apply_progress()`, not with two real games. Sounds come in A12.
   Open questions: `PAPER_SLAYER_ACT2.md` section 9.
-  Next: A10 The 13 Act II cards + finding them.
+- A10 the 13 Act II cards + finding them done (2026-11-16; `CardLibrary.KINDER_CARDS`, not in the deck or in reward
+  offers). Found: each toy pile (9) and each cleared playground area (4) gives one not found yet
+  (`Deck.find_kinder_card()`, `Deck.found`, saved in `main.progress()`; hand if there is room, else deck; shown big
+  for 2.5 s). Cards: Merenda, Bacino sulla Bua (`Deck.clear_marks()`), Paletta (`sand_shovel.gd`, `Mob.blind()`),
+  Pistola ad Acqua (`water_pistol.gd`), Spada di Gomma (`rubber_sword.gd`; the old `gummy_sword` card and art are
+  removed), Palloncino (`balloon.gd`, `Fighter.floating`, ground hits go through `Fighter.take_ground_hit()`), Tutti
+  Giù per Terra (`Mob.fall()`), Nascondino / Capriccio / Pisolino (`TimedEffect`), Orsetto / Dino di Pezza / Amico
+  Immaginario (`kinder_follower.gd`, drawn in code: PLACEHOLDER art, no sketch yet). Blinded or "can't see her" mobs
+  count as `is_scared()` (no attacks) and wander (`Mob.is_lost()`). Shared API changed on purpose: Fighter gained
+  `floating`, `hiding`, `napping`, `damage_taken_multiplier`, `heal()`, `take_ground_hit()`; Deck gained `found`,
+  `card_found`, `find_kinder_card()`, `clear_marks()`; `QuakeRing.spawn()` takes a damage. Art: 12 new icons in
+  `sketches/cards.html`, exported with `node tools/card_export_server.mjs` + `exportCards('/save', [...])`.
+  Debug: `--showcase-kinder` (13 in hand), `--play=id,id`. Screenshot: `res://scenes/level_2.tscn --
+  --showcase-kinder --play=orsetto,paletta --shot-frames=60`. 1414 tests pass. Not tested online with two real
+  games; followers are not restored on an online rejoin (same as the Stagista). Sounds come in A12.
+  Open questions: `PAPER_SLAYER_ACT2.md` section 9.
+  Next: A11 Birthday party + wish + Act III stub (PAUSE: author's texts go in).

@@ -80,6 +80,6 @@ class SkeletonHand extends Node2D:
 		sprite.scale.y = clampf(t / RISE, 0.0, 1.0) if t < RISE + UP else clampf(1.0 - (t - RISE - UP) / SINK, 0.0, 1.0)
 		if is_up() and not hit and target and not target.dead and global_position.distance_to(target.global_position) <= radius:
 			hit = true
-			target.take_damage(damage)
+			target.take_ground_hit(damage)
 		if t >= RISE + UP + SINK:
 			queue_free()

@@ -81,7 +81,9 @@ func _ready() -> void:
 		elif arg == "--showcase-soggy":              # screenshot: two soggy cards in hand
 			deck.soak_random_card()
 			deck.soak_random_card()
-		elif arg == "--showcase-bidello":            # screenshot (with --floor=2): the Bidello saying his line
+		elif arg == "--showcase-chest":              # screenshot (level_2.tscn): the Sala Giochi fight, 2 weapons to steal
+			_show_chest.call_deferred()
+		elif arg == "--showcase-bidello":           # screenshot (with --floor=2): the Bidello saying his line
 			_show_bidello.call_deferred()
 		elif arg == "--showcase-mom":                # screenshot (with --floor=3): the Proud Mom by the gate
 			_show_proud_mom.call_deferred()
@@ -353,6 +355,16 @@ func spawn_debug_mob(mob_id: String) -> Mob:
 	mob.activate(fighter)
 	return mob
 
+## Debug: the 4 indoor rooms count as cleared and she stands in the Sala Giochi, next to the Baule Mio-Mio, with
+## the Martellone and the Palline di carta equipped.
+func _show_chest() -> void:
+	var d := get_node("Dungeon") as Dungeon
+	for id in ["aula", "bagno", "mensa", "nanna"]:
+		d.cleared[id] = true
+	d.go_to_floor(0, Vector2i(50, 27))
+	for id in ["martellone", "palline_carta"]:
+		CardLibrary.apply(id, {"fighter": fighter})
+
 ## Debug: the hand becomes the 5 author's cards (to try them quickly).
 func _show_new_cards() -> void:
 	deck.hand.assign(CardLibrary.new_ids())
@@ -429,11 +441,15 @@ func progress() -> Dictionary:
 		"abilities": Array(f.abilities), "block": f.block_hits, "next_hit": f.next_hit_multiplier,
 		"pets": get_children().filter(func(n): return n is Mudino).size(), "mana": Game.mana,
 		"draw": Array(deck.draw_pile), "hand": Array(deck.hand), "played": Array(deck.played),
-		"free": deck.free_cards, "rewards": deck.pending_rewards}
+		"free": deck.free_cards, "rewards": deck.pending_rewards,
+		"stolen": f.stolen.duplicate(true)}                 # the Baule Mio-Mio still holds them after the rejoin
 
 func apply_progress(p: Dictionary) -> void:
 	if p.is_empty():
 		return
+	fighter.stolen = p.get("stolen", []).duplicate(true)
+	if fighter.stolen.any(func(s): return s.kind == "basic"):
+		fighter.weapons[0] = ""
 	var d := get_node_or_null("Dungeon")
 	if d:
 		d.cleared.clear()

@@ -376,4 +376,15 @@
   airborne and underground mobs ignore `take_damage`). Screenshots: `res://scenes/level_2.tscn -- --floor=1
   --at=64,14 --zoom=0.6 --shot-frames=40` (Prato; Sabbiera 20,40, Orto 62,39, Pista 20,11). 1274 tests pass. Not
   tested online with two real games. Sounds come in A12. Open questions: `PAPER_SLAYER_ACT2.md` section 9.
-  Next: A9 Baule Mio-Mio + Sala Giochi (PAUSE).
+- A9 Baule Mio-Mio + Sala Giochi done (2026-11-16; `scripts/mobs/toy_chest.gd`, top comment has its rules;
+  `toy_shot.gd` = spilled toys). Normal enemy (not `is_boss`): Arraffa steals slot 3 / 2 weapon -> ability ->
+  passive -> random card in B's hand -> the Pastellone (then Square is a slap); Bizze after 3 quick hits; every 4th
+  hit it spits the newest thing out and shuts ("NO!", 1.5 s unhurtable); half health = 2 grabs in a row; beaten =
+  everything back. Stolen things live in `Fighter.stolen` (survive her death and a rejoin: in `main.progress()`).
+  Sala Giochi: Baule, 2 Macchinina, Torre, Peluche; cleared -> playground door opens. Shared API changed on
+  purpose: Fighter gained `stolen`, `unequip_weapon(slot)`, `remove_passive()`, `PLACEHOLDER_SLAP_DAMAGE`
+  (`break_weapon` unchanged for callers); Deck gained `take_random_from_hand()`, `give_back(id)`. Debug /
+  screenshot: `res://scenes/level_2.tscn -- --showcase-chest --zoom=1.1 --shot-frames=118`. 1315 tests pass.
+  Rejoin tested through `progress()` / `apply_progress()`, not with two real games. Sounds come in A12.
+  Open questions: `PAPER_SLAYER_ACT2.md` section 9.
+  Next: A10 The 13 Act II cards + finding them.

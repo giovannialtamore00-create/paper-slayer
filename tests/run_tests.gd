@@ -84,6 +84,9 @@ func _run() -> void:
 	await _test_kinder_duck_bubbles()
 	await _test_kinder_glue_dough()
 	await _test_kinder_rooms()
+	await _test_toy_chest_steals()
+	await _test_toy_chest_fight()
+	await _test_sala_giochi()
 	_test_playground_spawns()
 	await _test_playground_worms()
 	await _test_playground_big_worm()
@@ -2472,7 +2475,7 @@ func _test_act_break() -> void:
 	var dungeon2 = _main.get_node("Dungeon")
 	_check(game.act == 2 and dungeon2.act == 2 and _main.progress().act == 2, "act 2")
 	_check(dungeon2.floors == Level2Data.FLOORS and dungeon2.floor_index == 0 and _main.get_node("HUD/Floor").text == "Dentro", "the kindergarten's indoor floor")
-	_check(dungeon2.room_at(_main.fighter.global_position) == "ingresso" and d2.mobs == 20, "she stands in the Ingresso; the 4 rooms' mobs wait (%d)" % d2.mobs)
+	_check(dungeon2.room_at(_main.fighter.global_position) == "ingresso" and d2.mobs == 25, "she stands in the Ingresso; the 5 rooms' mobs wait (%d)" % d2.mobs)
 	var cards2: Array = _main.deck.owned()
 	cards2.sort()
 	_check(cards2 == cards and cards.size() == 13 and _main.fighter.attack_damage == damage,
@@ -2630,10 +2633,10 @@ func _test_level2_layout() -> void:
 		var reach := _reachable(v, entry)
 		free.append(v.walkable.size())
 		_check(reach.size() == v.walkable.size(), "%s: every free tile reachable (%d/%d)" % [floors[i].name, reach.size(), v.walkable.size()])
-		_check(floors[i].npcs.is_empty() and v.npcs.is_empty() and v.mobs_by_room.size() == 4,
-			"%s: %s, NPC spots left empty" % [floors[i].name, "mobs in the 4 indoor rooms" if i == 0 else "mobs in the 4 playground areas"])
+		_check(floors[i].npcs.is_empty() and v.npcs.is_empty() and v.mobs_by_room.size() == (5 if i == 0 else 4),
+			"%s: %s, NPC spots left empty" % [floors[i].name, "mobs in the 5 indoor rooms" if i == 0 else "mobs in the 4 playground areas"])
 		for r in floors[i].rooms:
-			var ok: bool = r.obstacles.size() > 0 and r.has("mobs") == (r.id in ["aula", "bagno", "mensa", "nanna", "pista", "prato", "sabbiera", "orto"]) and r.npcs.is_empty()
+			var ok: bool = r.obstacles.size() > 0 and r.has("mobs") == (r.id in ["aula", "bagno", "mensa", "nanna", "sala_giochi", "pista", "prato", "sabbiera", "orto"]) and r.npcs.is_empty()
 			for o in r.obstacles:
 				for t in v._tiles(o[1]):
 					ok = ok and v.room_of.get(t, "") == r.id
@@ -2771,7 +2774,7 @@ func _test_level2_ground() -> void:
 func _test_level2_gates() -> void:
 	print("level 2 room order (stand-in mobs)")
 	var d := await _load_level2()
-	_check(not d.room_done("aula") and d.room_done("sala_giochi") and not d.room_done("nobody_leaves"),
+	_check(not d.room_done("aula") and d.room_done("ingresso") and not d.room_done("nobody_leaves"),
 		"a room with no mobs counts as done, one with mobs does not")
 	# stand-in mobs (one per indoor room, the Sala Giochi too) to check the order
 	var floors: Array = Level2Data.FLOORS.duplicate(true)
@@ -3146,7 +3149,7 @@ func _test_kinder_rooms() -> void:
 	var f := d.fighter
 	f.max_health = 100000
 	f.heal_full()
-	var rooms: Array = Level2Data.FLOORS[0].rooms.filter(func(r): return r.has("mobs"))
+	var rooms: Array = Level2Data.FLOORS[0].rooms.filter(func(r): return r.has("mobs") and r.id != "sala_giochi")
 	_check(d.view.is_locked("sala_giochi") and rooms.size() == 4 and rooms.all(func(r): return not d.view.is_locked(r.id)),
 		"start: the 4 rooms are open, the Sala Giochi is locked")
 	for k in rooms.size():
@@ -3176,6 +3179,214 @@ func _test_kinder_rooms() -> void:
 		await _frames(4)
 		_check(d.cleared.has(r.id) and not d.view.is_locked(r.id) and not f.rooted and not f.silenced, "%s cleared: doors open, she is free" % r.name)
 		_check(d.view.is_locked("sala_giochi") == (k < 3), "Sala Giochi %s" % ("still locked" if k < 3 else "opens"))
+	root.get_node("Game").act = 1
+
+# ---------- A9: Baule Mio-Mio + Sala Giochi ----------
+
+## Waits until `cond` is true (at most `cap` frames). Returns the frames waited.
+func _until(cond: Callable, cap: int) -> int:
+	var n := 0
+	while not cond.call() and n < cap:
+		await physics_frame
+		n += 1
+	return n
+
+func _test_toy_chest_steals() -> void:
+	print("A9: Baule Mio-Mio steals in order, gives back, death returns everything")
+	var m := FloorView.make_mob("toy_chest")
+	_check(m != null and m.mob_id == "toy_chest" and m.bubble_text == "MIO! MIO!" and not m.is_boss, "toy_chest can be spawned, says MIO! MIO!, a normal enemy (not a boss)")
+	m.free()
+	var duel := await _kinder_duel("toy_chest", Vector2i(46, 27), Vector2i(48, 27))
+	var d: Dungeon = duel[0]
+	var chest: ToyChest = duel[1]
+	var f := d.fighter
+	var deck = _main.deck
+	root.get_node("Game").mana = 25
+	for id in ["martellone", "palline_carta", "lancio_martello", "terremoto", "rotolata", "richiamo"]:
+		CardLibrary.apply(id, {"fighter": f})
+	f.weapon_uses["martellone"] = 6
+	f.ability_uses["rotolata"] = 7
+	deck.hand.assign(["rage"])
+	deck.hand_state.clear()
+	_check(Array(f.weapons) == ["pastellone", "martellone", "palline"] and "lancio_martello" in f.ability_buttons and "rotolata" in f.ability_buttons
+		and Array(f.passives) == ["richiamo"], "she holds 2 weapons, 2 abilities, a passive; B holds 1 card")
+	await _frames(80)                        # arm on its way (aim locked at 1.04 s, out at 1.6 s)
+	_check(f.stolen.is_empty() and chest.grabs == 0, "lid open, arm coming: nothing stolen yet")
+	await _frames(22)
+	_check(chest.grabs == 1 and f.stolen.size() == 1 and f.stolen[0].id == "palline" and f.weapons[2] == "" and not f.has_node("PaperBallGun")
+		and f.health == f.max_health, "the arm reaches her: slot 3 weapon stolen, no damage")
+	_check(chest.bubble.text == "MIO! MIO!" and chest.bubble.is_showing(), "bubble MIO! MIO!")
+	chest.strike(600.0)                      # no more grabs: the rest is checked step by step
+	var got := []
+	for i in 5:
+		var item: Dictionary = chest.steal()
+		got.append("%s:%s" % [item.kind, item.id])
+	_check(got == ["weapon:martellone", "ability:rotolata", "passive:richiamo", "card:rage", "basic:pastellone"],
+		"then in order: slot 2 weapon, ability, passive, a card from B's hand, the Pastellone (%s)" % [got])
+	_check(Array(f.weapons) == ["", "", ""] and not f.has_node("Hammer") and f.abilities.is_empty() and f.passives.is_empty() and deck.hand.is_empty()
+		and f.ability_buttons.all(func(a): return a == ""), "she has nothing left (the throw went with the hammer)")
+	_check(chest.steal().is_empty() and f.stolen.size() == 6, "nothing left to steal: a grab takes nothing")
+	# the slap
+	f.teleport_to(chest.global_position + Vector2(34, 0))
+	f.facing = Vector2.LEFT
+	var h0 := chest.health
+	f.attack()
+	await _frames(12)
+	f.attack()
+	_check(chest.health == h0 - 2 * Fighter.PLACEHOLDER_SLAP_DAMAGE and f.combo_step == 1, "without the Pastellone Square is a weak slap: no combo")
+	# give-back: every 4th hit while it holds something
+	await _frames(100)
+	chest.take_damage(1)
+	_check(f.stolen.size() == 6 and not chest.is_shut(), "3 hits: it still holds everything")
+	await _frames(100)
+	chest.take_damage(1)
+	_check(f.stolen.size() == 5 and f.weapons[0] == "pastellone", "4th hit: it spits out the newest thing (the Pastellone)")
+	h0 = chest.health
+	chest.take_damage(5)
+	_check(chest.is_shut() and chest.bubble.text == "NO!" and chest.health == h0, "then it shuts its lid, NO!: can't be hurt")
+	await _frames(int(ToyChest.PLACEHOLDER_SHUT_TIME * 60) + 3)
+	chest.take_damage(1)
+	_check(not chest.is_shut() and chest.health == h0 - 1, "after 1.5 s it can be hurt again")
+	chest.spit()
+	_check(Array(deck.hand) == ["rage"], "a card comes back to B's hand")
+	chest.spit()
+	_check(Array(f.passives) == ["richiamo"] and f.ability_uses.get("richiamo", 0) == CardLibrary.PLACEHOLDER_RICHIAMO_USES, "the passive comes back on")
+	chest.spit()
+	_check("rotolata" in f.ability_buttons and f.ability_uses.get("rotolata", 0) == 7 and f.has_node("Rotolata"), "the ability comes back on its button with the uses it had (7)")
+	chest.spit()
+	_check(f.weapons[1] == "martellone" and f.weapon_uses.get("martellone", 0) == 6 and f.has_node("Hammer") and f.get_node("Hammer").quake
+		and "lancio_martello" in f.abilities, "the Martellone re-equips: 6 uses left, Terremoto and the throw with it")
+	deck.hand.assign(["rage", "rage", "rage", "rage", "rage"])
+	deck.hand_state.clear()
+	var pile0: int = deck.draw_pile.size()
+	deck.give_back("shield")
+	_check(deck.hand.size() == 5 and deck.draw_pile.size() == pile0 + 1 and "shield" in deck.draw_pile, "hand full: a returned card goes into the deck")
+	# death returns everything
+	chest.steal()
+	_check(f.stolen.size() == 2 and f.weapons[1] == "", "it steals the hammer again (holds 2 things)")
+	var said := []
+	d.view.child_entered_tree.connect(func(n): if n is SpeechBubble: said.append(n))
+	chest.execute()                          # Sentenza works on it (not a boss)
+	await _frames(2)
+	_check(f.stolen.is_empty() and "martellone" in f.weapons and "palline" in f.weapons and f.has_node("Hammer") and f.has_node("PaperBallGun")
+		and f.get_node("Hammer").quake, "beaten: everything comes back")
+	_check(said.size() == 1 and said[0].text == "...va bene, giochiamo insieme.", "its last bubble: ...va bene, giochiamo insieme.")
+	root.get_node("Game").act = 1
+
+func _test_toy_chest_fight() -> void:
+	print("A9: Baule Mio-Mio dodge, Obiezione, Bizze, half health")
+	var duel := await _kinder_duel("toy_chest", Vector2i(46, 27), Vector2i(48, 27))
+	var d: Dungeon = duel[0]
+	var chest: ToyChest = duel[1]
+	var f := d.fighter
+	f.max_health = 1000
+	f.heal_full()
+	CardLibrary.apply("palline_carta", {"fighter": f})
+	await _frames(72)                        # aim locked
+	f.teleport_to(f.global_position + Vector2(0, -150))
+	await _until(func(): return chest.grabs == 1, 60)
+	_check(chest.grabs == 1 and f.stolen.is_empty(), "she steps out of the arm's line: the grab misses")
+	f.block_hits = 1
+	await _until(func(): return chest.grabs == 2, 300)
+	_check(chest.grabs == 2 and f.stolen.is_empty() and f.block_hits == 0 and f.global_position.distance_to(chest.global_position) < ToyChest.PLACEHOLDER_GRAB_REACH,
+		"Obiezione blocks a grab (she stood in reach)")
+	# Bizze
+	f.teleport_to(chest.global_position + Vector2(50, 0))
+	var hp0 := f.health
+	var h0 := chest.health
+	for i in 2:
+		chest.take_damage(1)
+	_check(not chest.bizze, "2 quick hits: no Bizze")
+	chest.take_damage(1)
+	_check(chest.bizze and chest.bizze_count == 1, "3 hits in a short time: Bizze")
+	await _until(func(): return f.health < hp0, 20)
+	await _frames(1)
+	var toys: Array = d.view.get_children().filter(func(n): return n is ToyShot)
+	_check(f.health == hp0 - Mob.act2_damage(ToyChest.PLACEHOLDER_BIZZE_DAMAGE) and toys.size() == ToyChest.PLACEHOLDER_TOYS,
+		"first lid slam: the shockwave hurts her, %d toys spill out in a ring" % toys.size())
+	await _frames(45)
+	_check(not chest.bizze and f.global_position.distance_to(chest.global_position) > 60.0, "3 slams, the Bizze ends; she was pushed away")
+	var flying: Array = toys.filter(func(t): return is_instance_valid(t) and not t.is_queued_for_deletion())
+	_check(not flying.is_empty() and flying.all(func(t): return t.global_position.distance_to(chest.global_position) > 100.0),
+		"the toys fly outwards as projectiles (%d still flying)" % flying.size())
+	# half health
+	await _frames(120)
+	chest.take_damage(chest.health - chest.max_health / 2)
+	_check(chest.health * 2 <= chest.max_health and chest.bubble.text == "È TUTTO MIO!", "half health: È TUTTO MIO!")
+	f.teleport_to(FloorView.tile_center(Vector2i(58, 31)))      # far corner, out of reach: just count the grabs
+	var g0 := chest.grabs
+	await _until(func(): return chest.grabs == g0 + 1, 400)
+	var n := await _until(func(): return chest.grabs == g0 + 2, 150)
+	_check(chest.grabs == g0 + 2 and n < 120, "it grabs twice in a row (second grab %d frames after the first)" % n)
+	n = await _until(func(): return chest.grabs == g0 + 3, 400)
+	_check(n > 120, "then a normal pause before the next pair (%d frames)" % n)
+	chest.freeze(1.0)
+	chest.strike(1.0)
+	_check(chest.frozen_left > 0.0 and chest.is_on_strike() and h0 > 0, "Campanella and Sciopero work on it")
+	root.get_node("Game").act = 1
+
+func _test_sala_giochi() -> void:
+	print("A9: Sala Giochi: its 5 mobs, stolen things survive her death and a rejoin, clearing opens the playground door")
+	var room: Dictionary = Level2Data.FLOORS[0].rooms.filter(func(r): return r.id == "sala_giochi")[0]
+	var v := FloorView.new()
+	v.build(Level2Data.FLOORS[0])
+	var got := {}
+	var ok := true
+	for m in room.mobs:
+		got[m[0]] = got.get(m[0], 0) + 1
+		ok = ok and v.walkable.has(m[1]) and v.room_of.get(m[1], "") == "sala_giochi" and (m[0] != "wind_up_car" or v.is_road(m[1]))
+	_check(got == {"toy_chest": 1, "wind_up_car": 2, "block_tower": 1, "torn_teddy": 1} and ok, "1 Baule Mio-Mio, 2 Macchinine on the road mat, 1 Torre, 1 Peluche, on free tiles")
+	v.free()
+	var four := ["aula", "bagno", "mensa", "nanna"]
+	var d := await _load_level2()
+	var f := d.fighter
+	for id in four:
+		d.cleared[id] = true
+	d.go_to_floor(0, Level2Data.FLOORS[0].start)
+	await _frames(2)
+	CardLibrary.apply("palline_carta", {"fighter": f})
+	f.teleport_to(FloorView.tile_center(Vector2i(47, 22)))
+	await _frames(3)
+	var mobs: Array = d.view.living_mobs("sala_giochi")
+	_check(d.view.is_locked("sala_giochi") and mobs.size() == 5 and mobs.all(func(m): return m.active) and not d.view.doors[0].is_open,
+		"walking in locks it and wakes its 5 mobs; the playground door is shut")
+	var chest: ToyChest = mobs.filter(func(m): return m is ToyChest)[0]
+	chest.steal()
+	_check(f.stolen.size() == 1 and "palline" not in f.weapons, "the chest steals her weapon")
+	f.take_damage(999999)
+	await _until(func(): return not f.dead, 200)
+	await _frames(3)
+	_check(not f.dead and f.stolen.size() == 1 and "palline" not in f.weapons and d.view.living_mobs("sala_giochi").size() == 5,
+		"she dies: the room resets, the chest still holds her weapon")
+	# online rejoin: both games restart from progress()
+	var p: Dictionary = bytes_to_var(var_to_bytes(_main.progress()))
+	d = await _load_level2()
+	_main.apply_progress(p)
+	_main.fighter.set_act(2)
+	await _frames(2)
+	f = d.fighter
+	_check(f.stolen.size() == 1 and f.stolen[0].id == "palline" and "palline" not in f.weapons and f.weapons[0] == "pastellone"
+		and four.all(func(id): return d.cleared.has(id)) and not d.cleared.has("sala_giochi"), "after a rejoin the weapon is still stolen")
+	f.teleport_to(FloorView.tile_center(Vector2i(47, 22)))
+	await _frames(3)
+	f.max_health = 100000
+	f.heal_full()
+	chest = d.view.living_mobs("sala_giochi").filter(func(m): return m is ToyChest)[0]
+	chest.take_damage(99999)
+	await _frames(2)
+	_check(f.stolen.is_empty() and "palline" in f.weapons and f.has_node("PaperBallGun"), "the new chest beaten: the weapon comes back")
+	_check(d.view.is_locked("sala_giochi") and not d.view.doors[0].is_open, "the room stays locked while its other mobs live")
+	for m in d.view.living_mobs("sala_giochi"):
+		m.execute()
+	await _frames(4)
+	_check(d.cleared.has("sala_giochi") and not d.view.is_locked("sala_giochi") and d.view.doors[0].is_open, "room cleared: the playground door opens")
+	# a stolen Pastellone survives the rejoin too
+	f.stolen.append(f.unequip_weapon(0))
+	p = bytes_to_var(var_to_bytes(_main.progress()))
+	d = await _load_level2()
+	_main.apply_progress(p)
+	_main.fighter.set_act(2)
+	_check(d.fighter.weapons[0] == "" and d.fighter.stolen.size() == 1, "a stolen Pastellone stays stolen after a rejoin")
 	root.get_node("Game").act = 1
 
 # ---------- A8: playground mobs ----------

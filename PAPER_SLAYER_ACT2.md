@@ -257,7 +257,16 @@ Baule Mio-Mio's "Capriccio" attack and the Capriccio card share a name: the mob'
   rebuilds the area like a death, as for glue). Bubbles are Italian only. Not tested online with two real games.
 - **A9 Baule Mio-Mio + Sala Giochi (PAUSE).** Normal enemy: steal order, give-back, death returns everything;
   clearing the room opens the playground door. Done when: tests cover each steal kind and the return; online rejoin
-  keeps stolen items.
+  keeps stolen items. Built (2026-11-16), see section 5 and `scripts/mobs/toy_chest.gd`. Claude's defaults (author
+  may change): the grab does no damage and Obiezione blocks it; a weapon is stolen from slot 3 before slot 2, an
+  ability from the last filled button; the Martellone takes its throw and Terremoto with it and brings them back;
+  things come back with the uses they had left (slot filled meanwhile -> the card goes back to B: hand, or deck if
+  the hand is full); the Shut ("NO!") comes right after each give-back; in a Bizze each of the 3 lid slams is a
+  shockwave and the toys (8, in a ring) spill on the first; the lid slams of the sketch are only played in a Bizze;
+  the slap is one hit of `Fighter.PLACEHOLDER_SLAP_DAMAGE` (1, same as the Pastellone: whole numbers) with no
+  combo; stolen things stay with the chest when she dies (the new chest of the reset room holds them) and after a
+  rejoin; with nothing left to steal a grab does nothing. Bubbles are Italian only. The rejoin is tested through
+  `main.progress()` / `apply_progress()`, not with two real games.
 - **A10 The 13 Act II cards + finding them.** Art from the template page, 3 followers on the `Follower` base, Spada
   di Gomma replaces the old Gummy Sword card, toy piles and playground clears hand them out. Done when: one test
   per card, a test that clearing the act gives all 13 once each; screenshot of the cards in frame A.
@@ -285,6 +294,10 @@ cards) goes into `main.progress()` for rejoin.
 - A8 (built): do the Lombricone's minis and the mini soffioni have to be beaten to clear an area (now: yes)? Does
   the Lumaca's puck hurt the fighter too (now: no)? When 3 castles stand, does the oldest crumble for a new one
   (now: no new castle)?
+- A9 (built): when does the chest shut its lid (now: after each give-back)? Should a grab also hurt (now: no)?
+  With nothing left to steal, should a grab do something else (now: nothing)? If she dies, do the stolen things
+  come back (now: no, the chest keeps them until it is beaten)?
+- Balance note (A9): a full Pastellone combo is 3 quick hits, so every combo sets off a Bizze.
 - Balance note (A8): the Sabbiera's 3 buckets leap together; standing still, their 3 slams take 9 of 10 health in
   the first 2 seconds.
 - Pastellone damage (A4 built): the plan says "less than scissors", but scissors deal 1 and damage is whole numbers,

@@ -1,8 +1,8 @@
 class_name Level2Data
 ## Level 2: the kindergarten (Act II). Same format as LevelData, read by Dungeon when its `act` is 2.
 ## Floor 0 = "Dentro" (indoors), 1 = "Il Cortile" (playground), joined by a door (stairs "out" / "in").
-## Mobs: the 4 indoor rooms (A7) and the 4 playground areas (A8). The Sala Giochi gets its own in A9; a room
-## without mobs counts as done for gates.
+## Mobs: the 4 indoor rooms (A7), the 4 playground areas (A8), the Sala Giochi with the Baule Mio-Mio (A9); a
+## room without mobs counts as done for gates.
 ## Extra keys, on top of LevelData's:
 ## Floor "outdoor": true = hedges instead of walls. Floor "loot": "toys" = loot piles are toy piles.
 ## Floor "decor": [kind, tile] drawing only (drawing / hooks on a corridor wall, mobile on the floor).
@@ -89,6 +89,8 @@ const FLOORS := [
 				"rug": Rect2i(43, 23, 10, 8),
 				"roads": [Rect2i(44, 24, 8, 1), Rect2i(44, 29, 8, 1), Rect2i(44, 24, 1, 6), Rect2i(51, 24, 1, 6)],
 				"loot": Vector2i(42, 31),
+				"mobs": [["toy_chest", Vector2i(48, 27)], ["wind_up_car", Vector2i(46, 24)], ["wind_up_car", Vector2i(50, 29)],   # cars on the road mat
+					["block_tower", Vector2i(54, 30)], ["torn_teddy", Vector2i(53, 21)]],
 				"unlock_when_rooms": ["aula", "bagno", "mensa", "nanna"],            # opens when the 4 other rooms are done
 				"npcs": []},
 		],

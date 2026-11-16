@@ -61,6 +61,7 @@ const HEROES := {1: "pigtails", 2: "bimba"}   # hero sketch of each act (set_act
 const BASIC_WEAPONS := {1: "scissors", 2: "pastellone"}   # slot 1 of each act: never breaks, same combo
 const PLACEHOLDER_CRAYON_DAMAGE := 1          # Pastellone base damage (scissors: PLACEHOLDER_ATTACK_DAMAGE); buffs add on top
 const PLACEHOLDER_CRAYON_PUSH := 40.0         # px every enemy a Pastellone swing hits is shoved away (scissors: none)
+const PLACEHOLDER_SLAP_DAMAGE := 1            # bare hands (slot 1 stolen by the Baule Mio-Mio): one weak hit, no combo, no buffs
 const PLACEHOLDER_HERO_SCALE := 0.66          # baked frames are half the sketch's size; mobs use ~0.6-0.66
 const HERO_PIVOT := 30.0                      # px above the feet: she rolls / spins around this point
 
@@ -98,6 +99,9 @@ var ability_uses := {}       # ability / passive id -> uses left (only limited o
 var _rage_total_left := 0.0
 var _rage_idle_left := 0.0
 var rooted := false          # smashing a loot pile: can't walk, dash or roll
+## What the Baule Mio-Mio holds, oldest first: {"kind": "weapon" / "ability" / "passive" / "card" / "basic", "id", ...}.
+## Kept here so it survives the chest's room reset (her death, an online rejoin); ToyChest.give_back returns one.
+var stolen: Array = []
 
 var _swing_left := 0.0
 var _combo_left := 0.0
@@ -139,7 +143,7 @@ func _load_hero() -> void:
 ## The act's body and slot-1 weapon: Act I = Pigtails with the scissors, Act II = Bimba with the Pastellone.
 ## Collision, stats and the other slots are untouched.
 func set_act(act: int) -> void:
-	weapons[0] = BASIC_WEAPONS.get(act, "scissors")
+	weapons[0] = "" if stolen.any(func(s): return s.kind == "basic") else BASIC_WEAPONS.get(act, "scissors")
 	var h: String = HEROES.get(act, HERO)
 	if h != hero:
 		hero = h
@@ -203,6 +207,8 @@ func _physics_process(delta: float) -> void:
 	if FighterInput.pressed("fighter_dash"):
 		dash(dir)
 	var scissors := weapon_action(basic_weapon())     # slot 1: scissors, or the Pastellone in Act II
+	if basic_weapon() == "":                          # stolen (Baule Mio-Mio): Square is a bare-hand slap
+		scissors = "" if silenced else "fighter_attack_1"
 	if scissors != "" and FighterInput.pressed(scissors):
 		var pile := pile_in_reach()
 		if pile:
@@ -331,7 +337,8 @@ func attack() -> void:
 	if is_attacking() or is_dashing() or is_rolling():
 		_attack_buffered = true
 		return
-	var step := combo_step + 1 if _combo_left > 0.0 else 1
+	var slap := basic_weapon() == ""         # slot 1 stolen: a weak slap, no combo, buffs don't count
+	var step := combo_step + 1 if _combo_left > 0.0 and not slap else 1
 	var cost := 0 if free_combos else (PLACEHOLDER_SPIN_MANA if step == COMBO_LENGTH else PLACEHOLDER_ACTION_MANA)
 	if not pay_mana(cost):
 		if step == COMBO_LENGTH:
@@ -346,6 +353,8 @@ func attack() -> void:
 	var crayon := has_crayon()
 	# The Pastellone is blunt: its own base damage instead of the scissors', and it shoves what it hits.
 	var damage := attack_damage - PLACEHOLDER_ATTACK_DAMAGE + PLACEHOLDER_CRAYON_DAMAGE if crayon else attack_damage
+	if slap:
+		damage = PLACEHOLDER_SLAP_DAMAGE
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e is Node2D and e.has_method("take_damage") and _in_reach(e.global_position - global_position, spin):
 			var away: Vector2 = e.global_position - global_position
@@ -564,10 +573,41 @@ func use_weapon(weapon_id: String) -> void:
 	if weapon_uses[weapon_id] <= 0:
 		break_weapon(weapon_id)
 
+## Baule Mio-Mio: takes the weapon out of attack slot `slot` (0-2), with no "broken" signal. Returns what was
+## taken ({} if the slot is empty): the uses left, and for the Martellone its Terremoto and throw (they go with it).
+## Slot 0 is the act's basic weapon: without it Square is a slap.
+func unequip_weapon(slot: int) -> Dictionary:
+	if slot < 0 or slot >= weapons.size() or weapons[slot] == "":
+		return {}
+	var id := weapons[slot]
+	if slot == 0:
+		weapons[0] = ""
+		combo_step = 0                   # the combo is gone with it (no cooldown: she can slap at once)
+		_combo_left = 0.0
+		_attack_buffered = false
+		return {"kind": "basic", "id": id}
+	var item := {"kind": "weapon", "id": id, "uses": weapon_uses.get(id, PLACEHOLDER_WEAPON_DURABILITY),
+		"quake": id == "martellone" and has_node("Hammer") and get_node("Hammer").quake,
+		"throw": id == "martellone" and "lancio_martello" in abilities}
+	_drop_weapon(id)
+	return item
+
+## Baule Mio-Mio: takes the newest passive. Returns {"kind": "passive", "id", "uses"} ({} if there is none).
+func remove_passive() -> Dictionary:
+	if passives.is_empty():
+		return {}
+	var id: String = passives.pop_back()
+	var item := {"kind": "passive", "id": id, "uses": ability_uses.get(id, 0)}
+	ability_uses.erase(id)
+	return item
+
 func break_weapon(weapon_id: String) -> void:
+	if weapon_id in weapons and weapon_id not in BASIC_WEAPONS.values():
+		_drop_weapon(weapon_id)
+		weapon_broken.emit(weapon_id)
+
+func _drop_weapon(weapon_id: String) -> void:
 	var i := weapons.find(weapon_id)
-	if i < 0 or weapon_id in BASIC_WEAPONS.values():
-		return
 	weapons[i] = ""
 	weapon_uses.erase(weapon_id)
 	var node_name: String = WEAPON_NODES.get(weapon_id, "")
@@ -578,7 +618,6 @@ func break_weapon(weapon_id: String) -> void:
 	if weapon_id == "martellone":
 		remove_ability("lancio_martello")     # nothing left to throw (Terremoto goes with the hammer)
 	move_factor = 1.0
-	weapon_broken.emit(weapon_id)
 
 ## Ability (or passive) with a use count: one use. At 0 it is gone and its button / slot frees up.
 func use_ability(ability_id: String) -> void:

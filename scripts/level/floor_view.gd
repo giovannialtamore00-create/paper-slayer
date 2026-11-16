@@ -64,6 +64,7 @@ static func make_mob(mob_id: String) -> Mob:
 		"snail": return Snail.new()
 		"dandelion": return Dandelion.new()
 		"sand_bucket": return SandBucket.new()
+		"toy_chest": return ToyChest.new()
 	push_error("Unknown mob id: %s" % mob_id)
 	return null
 

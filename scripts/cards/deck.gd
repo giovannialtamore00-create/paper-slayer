@@ -168,6 +168,28 @@ func buy_draw() -> DrawResult:
 	draw(1)
 	return DrawResult.DRAWN
 
+## Baule Mio-Mio: a random card leaves the hand (not played, not burned). Returns its id, "" if the hand is empty.
+func take_random_from_hand() -> String:
+	if hand.is_empty():
+		return ""
+	_sync_state()
+	var i := rng.randi_range(0, hand.size() - 1)
+	var id := hand[i]
+	hand.remove_at(i)
+	hand_state.remove_at(i)
+	changed.emit()
+	return id
+
+## A stolen card comes back: to the hand if there is room, else into the deck.
+func give_back(id: String) -> void:
+	if hand.size() < MAX_HAND:
+		_sync_state()
+		hand.append(id)
+		hand_state.append(_fresh_state())
+		changed.emit()
+	else:
+		add_card(id)
+
 # ---------- fire and ice ----------
 
 ## Fire hit: every card in hand starts burning. Cards already burning keep their timer.

@@ -53,6 +53,7 @@ const PLACEHOLDER_ROLL_DISTANCE := 230.0      # px (Rotolata card)
 const PLACEHOLDER_ROLL_TIME := 0.32           # s
 const PLACEHOLDER_ROLL_DAMAGE := 2            # to each enemy rolled over
 const LAYER_WALLS := 1                        # walls, columns, tombs, pedestals...
+const LAYER_TALL := 4                         # walls and tall furniture (shelves, columns...): stop shots and sight
 const LAYER_LOW := 2                          # low furniture (tables, desks, benches): a roll passes under
 const COMBO_LENGTH := 3
 const RADIUS := 18.0

@@ -68,6 +68,7 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("enemies")
 	health = max_health
+	_set_temperament()
 	var shape := CollisionShape2D.new()
 	var c := CircleShape2D.new()
 	c.radius = 14.0
@@ -92,15 +93,136 @@ func _load_frames() -> void:
 	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "meta.json"))
 	_anchor = Vector2(meta.anchor[0], meta.anchor[1])
 	_fps = meta.fps
+	if meta.has("size"):
+		body_radius = maxf(14.0, minf(meta.size[0], meta.size[1]) * art_scale * PLACEHOLDER_BODY_FRACTION)
 	for i in int(meta.frames):
 		_frames.append(load(dir + "frame_%02d.png" % i))
 
-## Activates the mob (its room just locked) and starts its attack loop from the top.
+## Activates the mob (it noticed the fighter) and starts its attack loop from the top.
 func activate(fighter: Fighter) -> void:
 	target = fighter
 	add_collision_exception_with(fighter)    # the fighter is on the wall layer; mobs walk through it
 	active = true
+	notice_left = 0.0
+	_noticing = null
 	loop_t = 0.0
+
+# ---------- noticing the fighter (mobs of a room do not all wake together) ----------
+
+const PLACEHOLDER_NOTICE_SPEED := 320.0      # px of distance noticed per second (far mobs wake later)
+const PLACEHOLDER_NOTICE_GAP := 0.7          # s at least between two mobs of a room waking up
+const PLACEHOLDER_NO_SIGHT_RATE := 0.4       # x how fast it notices her while something tall hides her
+const PLACEHOLDER_BOLD_NOTICE := 0.6         # x notice time of an aggressive mob
+const PLACEHOLDER_COWARD_NOTICE := 1.4       # x notice time of a coward
+
+var notice_left := 0.0                   # s until it notices the fighter (counts slower with no line of sight)
+var _noticing: Fighter                   # the fighter it is about to notice (null = asleep or already awake)
+
+## The room locked: it wakes up `seconds` from now (at once when hit). Bosses wake at once.
+func alert(fighter: Fighter, seconds: float) -> void:
+	if active:
+		return
+	if is_boss or seconds <= 0.0:
+		activate(fighter)
+		return
+	_noticing = fighter
+	notice_left = seconds
+
+## True from the moment its room locked: waking up or awake.
+func is_alerted() -> bool:
+	return active or _noticing != null
+
+## Wakes the mobs one after the other: the nearest first, far ones later, never two in the same moment.
+static func alert_all(mobs: Array, fighter: Fighter) -> void:
+	var order := mobs.duplicate()
+	order.sort_custom(func(a, b): return a.global_position.distance_squared_to(fighter.global_position) < b.global_position.distance_squared_to(fighter.global_position))
+	var last := -PLACEHOLDER_NOTICE_GAP
+	for m in order:
+		var t: float = m.global_position.distance_to(fighter.global_position) / PLACEHOLDER_NOTICE_SPEED * m.notice_factor()
+		t = maxf(t, last + PLACEHOLDER_NOTICE_GAP)
+		if m.is_boss:
+			t = 0.0
+		else:
+			last = t
+		m.alert(fighter, t)
+
+func notice_factor() -> float:
+	return PLACEHOLDER_BOLD_NOTICE if is_bold() else (PLACEHOLDER_COWARD_NOTICE if is_coward() else 1.0)
+
+## True when nothing tall (wall, column, shelf...) stands between it and the point. Low furniture does not hide.
+func sees(point: Vector2) -> bool:
+	var q := PhysicsRayQueryParameters2D.create(global_position, point, Fighter.LAYER_TALL)
+	return get_world_2d().direct_space_state.intersect_ray(q).is_empty()
+
+# ---------- temperament and personal space ----------
+
+const PLACEHOLDER_BODY_FRACTION := 0.4       # body radius = this x the smaller side of its art
+const PLACEHOLDER_BODY_OVERLAP := 0.8        # two mobs get no closer than this x their body radii (they overlap a bit)
+const PLACEHOLDER_COWARD_BELOW := 0.34       # boldness under this = coward
+const PLACEHOLDER_BOLD_ABOVE := 0.66         # boldness over this = aggressive
+const PLACEHOLDER_COWARD_STANDOFF := 150.0   # px further back a coward stays while a braver mob is in front
+const PLACEHOLDER_BOLD_SPEED := 1.25         # x walking speed of an aggressive mob
+
+var boldness := 0.5                      # 0 coward .. 1 aggressive; set from its place in the room's list
+var body_radius := 14.0                  # px, from its art
+var rooted := false                      # never pushed aside by other mobs (holes, things that do not walk)
+
+func is_coward() -> bool:
+	return boldness < PLACEHOLDER_COWARD_BELOW and not is_boss
+
+func is_bold() -> bool:
+	return boldness > PLACEHOLDER_BOLD_ABOVE and not is_boss
+
+## Mobs of the same room and kind still differ: a fixed spread (no dice: the same on both screens online).
+func _set_temperament() -> void:
+	if spawn_index >= 0:
+		boldness = fmod(spawn_index * 0.618 + 0.15, 1.0)
+
+## Plain walking only (a charge, a leap or a drive is left alone): aggressive mobs walk faster, cowards stop
+## further back, and back off, while a braver mob of the room is nearer to the fighter.
+func _temper(v: Vector2) -> Vector2:
+	if v == Vector2.ZERO or v.length() > speed + 1.0 or is_boss:
+		return v
+	if is_bold():
+		return v * PLACEHOLDER_BOLD_SPEED
+	if not is_coward():
+		return v
+	var d := global_position.distance_to(target.global_position)
+	var hold := keep_distance + PLACEHOLDER_COWARD_STANDOFF
+	if d >= hold or not _someone_in_front(d):
+		return v
+	var toward := (target.global_position - global_position).normalized()
+	if d < hold - 40.0:
+		return -toward * speed * 0.5
+	return v - toward * maxf(v.dot(toward), 0.0)
+
+## Moving faster than it walks (a charge, a puck slide, a leap): it rushes through other mobs.
+func _charging() -> bool:
+	return velocity.length() > speed * PLACEHOLDER_BOLD_SPEED + 1.0
+
+func _someone_in_front(my_distance: float) -> bool:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and e is Mob and e.active and e.room_id == room_id and not e.is_coward() \
+				and e.global_position.distance_to(target.global_position) < my_distance:
+			return true
+	return false
+
+## Mobs never lump together: pushed out of any other mob it overlaps by more than a little.
+func _keep_apart() -> void:
+	if rooted or is_boss or speed <= 0.0 or not can_be_hit() or _charging():
+		return
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e == self or not (e is Mob) or e.is_boss or not e.can_be_hit() or e._charging():
+			continue
+		var gap: float = (body_radius + e.body_radius) * PLACEHOLDER_BODY_OVERLAP
+		var off: Vector2 = global_position - e.global_position
+		var d := off.length()
+		if d >= gap:
+			continue
+		if d < 0.01:                     # exactly on top of each other: step aside by their order in the tree
+			off = Vector2.RIGHT if get_index() > e.get_index() else Vector2.LEFT
+		var share := 1.0 if (e.rooted or e.speed <= 0.0 or not e.active) else 0.5
+		move_and_collide(off.normalized() * (gap - d) * share)
 
 ## Ordine / Campanella: stands still, its attack loop paused, for `seconds`.
 func freeze(seconds: float) -> void:
@@ -162,6 +284,14 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	if not active:
+		if _noticing != null:
+			if not is_instance_valid(_noticing):
+				_noticing = null
+			else:
+				notice_left -= delta * (1.0 if sees(_noticing.global_position) else PLACEHOLDER_NO_SIGHT_RATE)
+				if notice_left <= 0.0:
+					activate(_noticing)
+					return
 		loop_t += delta
 		if loop_t >= idle_range.y:
 			loop_t = idle_range.x
@@ -188,8 +318,9 @@ func _physics_process(delta: float) -> void:
 	elif is_scared() and target:
 		velocity = (global_position - target.global_position).normalized() * speed * PLACEHOLDER_SCARE_SPEED
 	else:
-		velocity = _velocity() if target and not target.dead else Vector2.ZERO
+		velocity = _temper(_velocity()) if target and not target.dead else Vector2.ZERO
 	move_and_slide()
+	_keep_apart()
 	if faces_target and target:
 		var dx := target.global_position.x - global_position.x
 		if absf(dx) > 4.0:
@@ -223,6 +354,8 @@ func take_damage(amount: int) -> void:
 	if health <= 0 or not can_be_hit():
 		return
 	health = maxi(health - amount, 0)
+	if not active and _noticing != null and is_instance_valid(_noticing):
+		activate(_noticing)                  # a hit wakes it at once
 	hurt.emit(amount)
 	_flash = PLACEHOLDER_HIT_FLASH
 	_show_frame()

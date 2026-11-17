@@ -16,6 +16,14 @@ const PAPER_OVERHANG := 20        # paper tiles drawn beyond that, so no bare ba
 const HATCH_DEPTH := 1            # void tiles next to a wall that get hatching; the rest stays blank paper
 const SMUDGE := Color(0.6, 0.59, 0.63, 0.45)
 const LOW := ["table", "desk", "bench"]   # low furniture: the Rotolata roll passes under
+## Short things: they block walking, but shots fly over them and mobs see over them. Everything else
+## (walls, columns, shelves, cabinets, pedestals, lamps...) is tall: it stops shots and sight, drawn darker.
+const SHOTS_PASS := ["table", "desk", "bench", "tomb", "pit"]
+const TALL_SHADOW := Color(0.16, 0.18, 0.34, 0.22)
+const TALL_INK := Color(0.08, 0.12, 0.3)
+
+static func is_tall(kind: String) -> bool:
+	return not (kind in SHOTS_PASS or kind in KinderProps.SHOTS_PASS)
 const ERASABLE :=["column", "pedestal", "tomb", "table", "desk", "bench", "shelf", "cabinet"]   # not pits
 
 var data: Dictionary
@@ -290,6 +298,8 @@ func _add_obstacle_body(kind: String, rect: Rect2i) -> void:
 	var body := _add_body(px(rect), kind == "column" or kind == "pedestal" or kind == "lamp" or kind in KinderProps.ROUND)
 	if kind in LOW or kind in KinderProps.LOW:
 		body.collision_layer = Fighter.LAYER_LOW      # a roll goes under it; everything else bumps into it
+	elif is_tall(kind):
+		body.collision_layer = Fighter.LAYER_WALLS | Fighter.LAYER_TALL
 	obstacle_bodies[rect] = body
 
 ## Obstacles of a room the Revisionist can erase, not erased yet: [{"kind", "rect"}].
@@ -324,7 +334,7 @@ func _add_wall_bodies() -> void:
 			if is_wall and run_start == -999:
 				run_start = x
 			elif not is_wall and run_start != -999:
-				_add_body(px(Rect2i(run_start, y, x - run_start, 1)))
+				_add_body(px(Rect2i(run_start, y, x - run_start, 1))).collision_layer = Fighter.LAYER_WALLS | Fighter.LAYER_TALL
 				run_start = -999
 
 func _touches_floor(t: Vector2i) -> bool:
@@ -422,10 +432,15 @@ func _draw() -> void:
 		for o in r.obstacles:
 			if erased.has(o[1]):
 				_draw_smudge(px(o[1]))
-			elif o[0] in KinderProps.KINDS:
-				KinderProps.draw(self, o[0], px(o[1]))
 			else:
-				_draw_obstacle(o[0], px(o[1]))
+				if is_tall(o[0]):
+					_tall_shadow(o[0], px(o[1]))
+				if o[0] in KinderProps.KINDS:
+					KinderProps.draw(self, o[0], px(o[1]))
+				else:
+					_draw_obstacle(o[0], px(o[1]))
+				if is_tall(o[0]):
+					_tall_outline(o[0], px(o[1]))
 		var label_tile: Vector2i = r.rect.position + Vector2i(1, 1)
 		for cut in r.cuts:
 			if cut.has_point(label_tile):
@@ -563,6 +578,26 @@ func _rand(r: Rect2, i: int) -> float:
 	return h - floorf(h)
 
 ## Soft shadow down-right, so props sit on the page.
+## Tall things cast a long dark shadow (down-right) and get a thick dark outline: they stop shots.
+func _tall_shadow(kind: String, r: Rect2) -> void:
+	var inner := r.grow(-4)
+	if _is_round(kind):
+		for k in 3:
+			draw_circle(inner.get_center() + Vector2(6 + k * 4, 8 + k * 5), inner.size.x * 0.45, TALL_SHADOW)
+	else:
+		for k in 3:
+			draw_rect(Rect2(inner.position + Vector2(6 + k * 4, 8 + k * 5), inner.size), TALL_SHADOW)
+
+func _tall_outline(kind: String, r: Rect2) -> void:
+	var inner := r.grow(-4)
+	if _is_round(kind):
+		draw_arc(inner.get_center(), inner.size.x * 0.45, 0, TAU, 32, TALL_INK, 4.0)
+	else:
+		draw_rect(inner, TALL_INK, false, 4.0)
+
+func _is_round(kind: String) -> bool:
+	return kind == "column" or kind == "pedestal" or kind == "lamp" or kind in KinderProps.ROUND
+
 func _prop_shadow(r: Rect2) -> void:
 	draw_rect(Rect2(r.position + Vector2(5, 6), r.size), SHADOW)
 

@@ -141,8 +141,7 @@ func _guard_rooms() -> void:
 		if r.has_point(fighter.global_position):
 			return
 	view.lock_room(room_id)
-	for mob in view.living_mobs(room_id):
-		mob.activate(fighter)
+	Mob.alert_all(view.living_mobs(room_id), fighter)    # the nearest notices her first, far / hidden ones later
 	room_locked.emit(room_id)
 
 func _on_mob_defeated(mob: Mob) -> void:

@@ -41,7 +41,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		var step := minf(Hammer.PLACEHOLDER_THROW_SPEED * delta, _travel_left)
 		var to := global_position + direction * step
-		var q := PhysicsRayQueryParameters2D.create(global_position, to, Fighter.LAYER_WALLS)
+		var q := PhysicsRayQueryParameters2D.create(global_position, to, Fighter.LAYER_TALL)   # flies over desks
 		var wall := get_world_2d().direct_space_state.intersect_ray(q)
 		if not wall.is_empty():
 			to = wall.position - direction * 6.0

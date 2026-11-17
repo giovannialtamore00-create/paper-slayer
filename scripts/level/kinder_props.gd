@@ -27,7 +27,9 @@ const KINDS := ["easel", "kid_table", "paint", "loo", "sink", "hatch", "long_tab
 	"toy_shelf", "ball_pit", "trike", "cone", "slide", "swing", "seesaw", "tree", "mould", "lettuce", "can",
 	"scarecrow", "fountain"]
 const LOW := ["kid_table", "long_table", "cot", "seesaw"]            # the Rotolata roll passes under
-const ROUND := ["tree", "fountain", "cone", "scarecrow"]             # round collision
+const SHOTS_PASS := ["kid_table", "long_table", "cot", "seesaw", "trike", "cone", "lettuce", "mould", "ball_pit",
+	"fountain", "can", "paint"]                                      # short: shots fly over (FloorView.is_tall)
+const ROUND :=["tree", "fountain", "cone", "scarecrow"]             # round collision
 
 static func crayon(v: FloorView, r: Rect2, i: int) -> Color:
 	return CRAYONS[int(v._rand(r, i) * CRAYONS.size()) % CRAYONS.size()]

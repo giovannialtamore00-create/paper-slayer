@@ -404,3 +404,12 @@
   games; followers are not restored on an online rejoin (same as the Stagista). Sounds come in A12.
   Open questions: `PAPER_SLAYER_ACT2.md` section 9.
   Next: A11 Birthday party + wish + Act III stub (PAUSE: author's texts go in).
+- Mob AI balance (branch `mob-ai`, from `act-2`, 2026-11-17): walking into a room alerts its mobs one by one
+  (`Mob.alert_all()`: nearest first, time grows with distance, at least `PLACEHOLDER_NOTICE_GAP` 0.7 s apart, slower
+  with no line of sight; a hit wakes a mob at once; bosses and mobs back after loot wake at once). Mobs push apart
+  when they overlap more than 20% of their bodies (`PLACEHOLDER_BODY_OVERLAP`; charges and slides pass through).
+  Temper from the mob's place in the room list (no randomness, online-safe): cowards hang back
+  (`PLACEHOLDER_COWARD_STANDOFF`) while a braver mob is closer, bold ones walk 25% faster. Tall furniture (shelves,
+  columns, closets, walls, door barriers...; `FloorView.is_tall()`) stops all shots and blocks sight, drawn with a
+  thick dark outline and a blue shadow; low furniture (desks, tables, benches, tombs, pits, kid tables, cots, cones,
+  ball pit...: `SHOTS_PASS`) lets shots fly over. Fighter API only gained `LAYER_TALL`. 1429 tests pass.

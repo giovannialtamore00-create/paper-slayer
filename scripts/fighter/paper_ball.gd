@@ -18,8 +18,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var step := minf(SPEED * delta, distance - travelled)
 	var to := global_position + direction * step
-	var q := PhysicsRayQueryParameters2D.create(global_position, to, Fighter.LAYER_WALLS)
-	if not get_world_2d().direct_space_state.intersect_ray(q).is_empty():
+	if MobShot.blocked(self, global_position, to):        # walls and tall furniture; flies over desks
 		queue_free()
 		return
 	global_position = to

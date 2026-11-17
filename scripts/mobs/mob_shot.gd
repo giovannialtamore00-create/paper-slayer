@@ -32,6 +32,9 @@ func setup(art_id: String, vel: Vector2, dmg: int, push_speed: float, fighter: F
 	add_child(sprite)
 
 func _physics_process(delta: float) -> void:
+	if is_inside_tree() and blocked(self, global_position, global_position + velocity * delta):
+		queue_free()                      # a wall or something tall (shelf, column...) is in the way
+		return
 	position += velocity * delta
 	travelled += velocity.length() * delta
 	sprite.rotation += spin * delta
@@ -49,6 +52,11 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 	if sprite.texture == null:
 		queue_redraw()
+
+## True when a wall or tall furniture stands between `from` and `to`. Low furniture (desks, benches) does not.
+static func blocked(from_node: Node2D, from: Vector2, to: Vector2) -> bool:
+	var q := PhysicsRayQueryParameters2D.create(from, to, Fighter.LAYER_TALL)
+	return not from_node.get_world_2d().direct_space_state.intersect_ray(q).is_empty()
 
 ## Placeholder fire / ice shot (no art yet): a pen-outlined fireball or ice shard.
 func _draw() -> void:

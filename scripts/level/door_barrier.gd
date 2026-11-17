@@ -12,6 +12,7 @@ var tiles: Array[Vector2i] = []
 func setup(door_tiles: Array[Vector2i]) -> void:
 	tiles = door_tiles
 	z_index = 2
+	collision_layer = Fighter.LAYER_WALLS | Fighter.LAYER_TALL   # also stops shots and sight
 	for t in tiles:
 		var shape := CollisionShape2D.new()
 		var b := RectangleShape2D.new()

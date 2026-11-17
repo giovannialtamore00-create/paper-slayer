@@ -4,6 +4,7 @@ extends SceneTree
 ## --fixed-fps makes frames run as fast as possible, not in real time. Exit code 1 = a test failed.
 
 const MAX_FRAMES := 600   # cap per test
+const WAKE_FRAMES := 900  # a room's mobs notice her one after the other (Mob.alert_all): cap on waiting for all
 
 var _failures := 0
 var _main: Node
@@ -42,6 +43,7 @@ func _run() -> void:
 	_test_history_art_and_spawns()
 	await _test_history_attacks()
 	await _test_room_locks()
+	await _test_mob_ai()
 	await _test_death_respawn()
 	_test_card_art()
 	await _test_author_cards()
@@ -1235,6 +1237,7 @@ func _test_room_locks() -> void:
 			_check(mobs.all(func(m): return not m.active), "%s mobs wait until you come in" % r.name)
 			await _walk(d, _room_target(d.view, r), {})
 			_check(d.view.is_locked(r.id) and r.id in locked, "walking into %s locks it" % r.name)
+			await _frames_until(func(): return d.view.living_mobs(r.id).all(func(m): return m.active), WAKE_FRAMES)
 			_check(d.view.living_mobs(r.id).all(func(m): return m.active), "%s mobs wake up" % r.name)
 			var corridor := Vector2i(r.rect.get_center().x, 18)
 			ok = await _walk(d, corridor, {})
@@ -1259,6 +1262,158 @@ func _test_room_locks() -> void:
 	d.go_to_floor(1, LevelData.FLOORS[0].stairs[0].arrive)
 	await _frames(2)
 	_check(LevelData.FLOORS[1].rooms.all(func(r): return d.view.living_mobs(r.id).is_empty() and not d.view.is_locked(r.id)), "cleared rooms stay cleared")
+
+## Test goblin on the Law floor: `speed` raised so the test is short, its place in a room list sets its temper.
+func _test_goblin(d: Dungeon, tile: Vector2i, index: int, spd := 200.0) -> Mob:
+	var m := FloorView.make_mob("goblin_judges")
+	m.room_id = "law_courtroom"
+	m.spawn_index = index
+	m.position = FloorView.tile_center(tile)
+	d.view.add_child(m)
+	m.speed = spd
+	return m
+
+func _test_mob_ai() -> void:
+	print("mob AI: staggered noticing, line of sight, personal space, cowards, tall and low obstacles")
+	var d := await _load_level()
+	var f := d.fighter
+	f.damage_reduction = 99
+	d.go_to_floor(1, LevelData.FLOORS[0].stairs.filter(func(s): return s.to == 1)[0].arrive)
+	await _frames(2)
+	_check(FloorView.is_tall("shelf") and FloorView.is_tall("column") and FloorView.is_tall("easel") and not FloorView.is_tall("desk")
+		and not FloorView.is_tall("bench") and not FloorView.is_tall("kid_table"), "shelves, columns, easels are tall; desks, benches, kid tables are low")
+	# staggered noticing: the room's 5 mobs wake one by one, nearest first
+	var court := d.view.living_mobs("law_courtroom")
+	f.teleport_to(FloorView.tile_center(Vector2i(16, 12)))
+	await _frames(3)
+	_check(d.view.is_locked("law_courtroom") and court.all(func(m): return m.is_alerted()) and court.filter(func(m): return m.active).size() <= 1,
+		"the room locks: every mob is alerted, but at most one is awake at once (%d)" % court.filter(func(m): return m.active).size())
+	var woke := {}
+	for i in WAKE_FRAMES:
+		for m in court:
+			if is_instance_valid(m) and m.active and not woke.has(m):
+				woke[m] = i
+		if woke.size() == court.size():
+			break
+		await physics_frame
+	var times := woke.values()
+	times.sort()
+	var gaps_ok := true
+	for k in range(1, times.size()):
+		gaps_ok = gaps_ok and times[k] - times[k - 1] >= int(Mob.PLACEHOLDER_NOTICE_GAP * 60) - 2
+	_check(woke.size() == 5 and gaps_ok, "they wake one after the other, %.1f s apart or more (frames %s)" % [Mob.PLACEHOLDER_NOTICE_GAP, str(times)])
+	var nearest: Mob = court[0]
+	for m in court:
+		if m.global_position.distance_to(f.global_position) < nearest.global_position.distance_to(f.global_position):
+			nearest = m
+	_check(woke[nearest] == times[0], "the nearest mob notices her first")
+	for m in get_nodes_in_group("enemies"):
+		m.queue_free()
+	await _frames(2)
+	d.view.unlock_room("law_courtroom")
+	d.view.no_lock["law_library"] = true
+	# a hit wakes a mob at once
+	f.teleport_to(FloorView.tile_center(Vector2i(16, 12)))
+	var sleepy := _test_goblin(d, Vector2i(8, 12), 2)
+	await _frames(2)
+	sleepy.alert(f, 5.0)
+	sleepy.take_damage(1)
+	_check(sleepy.active, "a hit wakes a mob at once")
+	sleepy.queue_free()
+	# line of sight: a shelf hides her, so the mob behind it notices her later
+	f.teleport_to(FloorView.tile_center(Vector2i(34, 5)))   # between two shelves
+	var hidden := _test_goblin(d, Vector2i(31, 5), 2)
+	var seen := _test_goblin(d, Vector2i(35, 8), 2)
+	await _frames(2)
+	_check(not hidden.sees(f.global_position) and seen.sees(f.global_position), "a shelf hides her from the mob behind it")
+	var low := _test_goblin(d, Vector2i(14, 5), 2)
+	await _frames(2)
+	_check(low.sees(FloorView.tile_center(Vector2i(14, 1))) and low.sees(FloorView.tile_center(Vector2i(22, 5))), "a desk does not hide her")
+	low.queue_free()
+	hidden.alert(f, 1.0)
+	seen.alert(f, 1.0)
+	await _frames(30)
+	_check(seen.notice_left < hidden.notice_left - 0.2, "with no line of sight it notices her slower (%.2f vs %.2f s left)" % [seen.notice_left, hidden.notice_left])
+	hidden.queue_free()
+	seen.queue_free()
+	await _frames(2)
+	# shots: fly over a desk, stop at a shelf
+	var shot := MobShot.new()
+	shot.setup("", Vector2(400, 0), 1, 0.0, f)
+	shot.position = FloorView.tile_center(Vector2i(11, 2))
+	d.view.add_child(shot)
+	await _frames(70)
+	_check(is_instance_valid(shot) and shot.position.x > FloorView.tile_center(Vector2i(20, 2)).x, "a mob shot flies over the judge's desk")
+	if is_instance_valid(shot):
+		shot.queue_free()
+	shot = MobShot.new()
+	shot.setup("", Vector2(400, 0), 1, 0.0, f)
+	shot.position = FloorView.tile_center(Vector2i(31, 5))
+	d.view.add_child(shot)
+	var gone_at := -1.0
+	for i in 60:
+		await physics_frame
+		if not is_instance_valid(shot):
+			break
+		gone_at = shot.position.x
+	_check(not is_instance_valid(shot) and gone_at < FloorView.tile_center(Vector2i(33, 5)).x, "a mob shot stops at a bookshelf (last seen x %.0f)" % gone_at)
+	var ball := PaperBall.new()
+	ball.direction = Vector2.RIGHT
+	ball.distance = 400.0
+	ball.position = FloorView.tile_center(Vector2i(10, 2))
+	d.view.add_child(ball)
+	await _frames(40)
+	_check(not is_instance_valid(ball) or ball.position.x > FloorView.tile_center(Vector2i(20, 2)).x, "her paper ball flies over a desk too")
+	var ball2 := PaperBall.new()
+	ball2.direction = Vector2.RIGHT
+	ball2.distance = 400.0
+	ball2.position = FloorView.tile_center(Vector2i(31, 5))
+	d.view.add_child(ball2)
+	var ball_x := 0.0
+	for i in 40:
+		await physics_frame
+		if not is_instance_valid(ball2):
+			break
+		ball_x = ball2.position.x
+	_check(not is_instance_valid(ball2) and ball_x < FloorView.tile_center(Vector2i(33, 5)).x, "her paper ball stops at a bookshelf")
+	# personal space: 5 mobs dropped on one spot spread out, overlapping only a little
+	f.teleport_to(FloorView.tile_center(Vector2i(16, 12)))
+	var pack := []
+	for k in 5:
+		pack.append(_test_goblin(d, Vector2i(10, 8), 2))   # same temper: only the spacing differs
+	await _frames(2)
+	for m in pack:
+		m.activate(f)
+	await _frames(120)
+	var closest := INF
+	for a in pack.size():
+		for b in range(a + 1, pack.size()):
+			closest = minf(closest, pack[a].global_position.distance_to(pack[b].global_position))
+	var gap: float = (pack[0].body_radius * 2.0) * Mob.PLACEHOLDER_BODY_OVERLAP
+	_check(closest >= gap - 2.0 and closest < pack[0].body_radius * 2.0 + 30.0,
+		"5 mobs on one spot spread out: closest pair %.0f px (no closer than %.0f, bodies %.0f)" % [closest, gap, pack[0].body_radius * 2.0])
+	for m in pack:
+		m.queue_free()
+	await _frames(2)
+	# cowards hang back while a braver one goes in; aggressive ones walk faster
+	var bold := _test_goblin(d, Vector2i(15, 4), 1)        # the aisle between the benches, below the judge's bench
+	var coward := _test_goblin(d, Vector2i(17, 4), 0)
+	_check(bold.is_bold() and coward.is_coward() and not _test_goblin(d, Vector2i(6, 8), 4).is_coward(), "the same kind of mob can be aggressive, normal or a coward")
+	await _frames(2)
+	for m in get_nodes_in_group("enemies"):
+		if m != bold and m != coward:
+			m.queue_free()
+	f.teleport_to(FloorView.tile_center(Vector2i(16, 13)))
+	bold.activate(f)
+	coward.activate(f)
+	await _frames(300)
+	var db := bold.global_position.distance_to(f.global_position)
+	var dc := coward.global_position.distance_to(f.global_position)
+	_check(dc > db + 80.0 and dc >= bold.keep_distance + Mob.PLACEHOLDER_COWARD_STANDOFF - 60.0,
+		"the coward stays further back (%.0f px) than the aggressive one (%.0f px)" % [dc, db])
+	bold.queue_free()
+	coward.queue_free()
+	await _frames(2)
 
 func _test_death_respawn() -> void:
 	print("fighter death and respawn")
@@ -2664,7 +2819,7 @@ func _test_level2_layout() -> void:
 			_check(v.is_road(Vector2i(44, 24)) and not v.is_road(Vector2i(47, 27)) and v.puddle_tiles.has(Vector2i(27, 6)) and v.puddle_tiles.has(Vector2i(50, 6)),
 				"road-mat roads in the Sala Giochi, puddles in the Bagno, spills in the Mensa")
 			_check(v.obstacle_bodies[Rect2i(5, 6, 3, 2)].collision_layer == Fighter.LAYER_LOW and v.obstacle_bodies[Rect2i(23, 22, 1, 2)].collision_layer == Fighter.LAYER_LOW
-				and v.obstacle_bodies[Rect2i(6, 2, 1, 1)].collision_layer == Fighter.LAYER_WALLS, "low tables and cots: a roll goes under; easels are solid")
+				and v.obstacle_bodies[Rect2i(6, 2, 1, 1)].collision_layer == Fighter.LAYER_WALLS | Fighter.LAYER_TALL, "low tables and cots: a roll goes under; easels are solid (and tall)")
 			_check(v.get_children().any(func(c): return c is ColorRect and c.position == FloorView.px(Rect2i(21, 20, 18, 13)).position), "the nap room is dim")
 		else:
 			_check(v.is_road(Vector2i(5, 6)) and v.sand_tiles.size() == 24 * 11 and v.slides == {Vector2i(55, 8): Vector2i(62, 8)}
@@ -3165,6 +3320,7 @@ func _test_kinder_rooms() -> void:
 			m.bubble.spoke.connect(func(line): said[m] = line)
 		f.teleport_to(FloorView.tile_center(_room_target(d.view, r)))
 		await _frames(3)
+		await _frames_until(func(): return mobs.all(func(m): return m.active), WAKE_FRAMES)
 		_check(d.view.is_locked(r.id) and mobs.size() == 5 and mobs.all(func(m): return m.active), "%s: walking in locks it and wakes its 5 mobs" % r.name)
 		await _frames(250)
 		_check(mobs.all(func(m): return said.get(m, "") == KINDER_LINES[m.mob_id]), "%s: every mob shows its bubble" % r.name)
@@ -3353,6 +3509,7 @@ func _test_sala_giochi() -> void:
 	f.teleport_to(FloorView.tile_center(Vector2i(47, 22)))
 	await _frames(3)
 	var mobs: Array = d.view.living_mobs("sala_giochi")
+	await _frames_until(func(): return mobs.all(func(m): return m.active), WAKE_FRAMES)
 	_check(d.view.is_locked("sala_giochi") and mobs.size() == 5 and mobs.all(func(m): return m.active) and not d.view.doors[0].is_open,
 		"walking in locks it and wakes its 5 mobs; the playground door is shut")
 	var chest: ToyChest = mobs.filter(func(m): return m is ToyChest)[0]
@@ -3776,6 +3933,7 @@ func _test_playground_rooms() -> void:
 			m.bubble.spoke.connect(func(line): said[m] = line)
 		f.teleport_to(FloorView.tile_center(_room_target(d.view, r)))
 		await _frames(3)
+		await _frames_until(func(): return mobs.all(func(m): return m.active), WAKE_FRAMES)
 		_check(d.view.is_locked(r.id) and mobs.size() == 5 and mobs.all(func(m): return m.active), "%s: walking in locks it and wakes its 5 mobs" % r.name)
 		await _frames(260)
 		mobs = mobs.filter(func(m): return is_instance_valid(m))

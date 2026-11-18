@@ -271,7 +271,8 @@
   Open questions: bubble language, empty deck. UI issues left: see `PAPER_SLAYER_PLAYTEST.md`.
 - Scissor combo 20% faster (`PLACEHOLDER_COMBO_SPEED` 1.2 divides snip, spin and combo cooldown times; combo window
   unchanged).
-- Balance plan (branch `balance`, folder `Papers Slayers-balance`, from main + sfx): `PAPER_SLAYER_BALANCE.md`,
+- Merged into main 2026-11-18 (fast-forward): `sfx` M11, `balance` B1-B4, `act-2` A1-A10, `mob-ai` B5. 1429 tests pass.
+- Balance plan (built on branch `balance`, now in main): `PAPER_SLAYER_BALANCE.md`,
   milestones B1-B4, author's answers and open questions there.
   B1 mana done: `Game.MAX_MANA` 25, +1/s, draw costs 3 (`Deck.PLACEHOLDER_DRAW_COST`); every swing, dash, roll,
   hammer slam/throw and paper ball costs 1 (`Fighter.PLACEHOLDER_ACTION_MANA`, `Fighter.pay_mana()`), spin cut 2
@@ -287,7 +288,7 @@
   `rage_ended`, `weapon_broken`, `used_up`. 833 tests pass.
   B4 card costs + starting deck done: every card costs 3..10 (those under 3 raised to 3, no drawback;
   `CardLibrary.MIN_COST` / `MAX_COST`); the run starts with 12 generic cards (`CardLibrary.PLACEHOLDER_STARTING_DECK`,
-  1 copy each listed), every other card only as a reward. 834 tests pass. Balance plan done; not merged into main.
+  1 copy each listed), every other card only as a reward. 834 tests pass. Balance plan done.
   Open questions in `PAPER_SLAYER_BALANCE.md`. Known flaky test: Book Golem teleport picks a random clone, the test
   assumes the first.
 - Act II plan (branch `act-2`, folder `Papers Slayers-branches/Papers Slayers-act2`, 2026-11-07): written in
@@ -404,7 +405,7 @@
   games; followers are not restored on an online rejoin (same as the Stagista). Sounds come in A12.
   Open questions: `PAPER_SLAYER_ACT2.md` section 9.
   Next: A11 Birthday party + wish + Act III stub (PAUSE: author's texts go in).
-- Mob AI balance (branch `mob-ai`, from `act-2`, 2026-11-17): walking into a room alerts its mobs one by one
+- Mob AI balance (built on branch `mob-ai`, now in main, 2026-11-17): walking into a room alerts its mobs one by one
   (`Mob.alert_all()`: nearest first, time grows with distance, at least `PLACEHOLDER_NOTICE_GAP` 0.7 s apart, slower
   with no line of sight; a hit wakes a mob at once; bosses and mobs back after loot wake at once). Mobs push apart
   when they overlap more than 20% of their bodies (`PLACEHOLDER_BODY_OVERLAP`; charges and slides pass through).

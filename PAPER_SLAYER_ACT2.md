@@ -220,66 +220,8 @@ Idea cut (not built yet, 2026-11-13, kept for later): Celo-Manca (see the top 3 
 Baule Mio-Mio's "Capriccio" attack and the Capriccio card share a name: the mob's attack is called "Bizze" in code.
 
 ## 8. Milestones (one per session; each ends with headless tests + screenshot; commit `A<n>: <title>`)
-- **A0 Bring the branch up to date.** Built (2026-11-13): `act-2` holds main + `balance` (B1-B4, starter deck).
-- **A1 Front door + outside + Proud Mom moved.** Built (2026-11-13). Claude's defaults (author may change): the gate
-  is on the yard's east wall with Mom beside it (same pose as by her old window), the street runs past it; you can walk
-  back into the university; the door's bubble is Italian only for now.
-- **A2 Act break + Act II shell.** Built (2026-11-13). Claude's defaults (author may change): Italian text only, default
-  font, the deck and gear come along into Act II until A3 / A4 take them away.
-- **A3 Forget your cards.** Built (2026-11-14), see section 2. Not tested online with two real games.
-- **A4 Bimba + Pastellone + pop-up (PAUSE: author OKs the look).** Built (2026-11-15), see section 2. Claude's
-  defaults (author may change): the pop-up shows line 1, then line 2 + the crayon after 1.2 s, and only then a button
-  closes it; Italian text only; the Pastellone shoves every mob it hits 40 px; its sounds are "scribble" + "hit".
-  Not tested online with two real games.
-- **A5 Kindergarten layout.** Built (2026-11-15), see section 3; no mobs yet, so every room is open (a room
-  without mobs counts as done). Claude's defaults (author may change): the playground door is in the Sala Giochi's
-  bottom wall and arrives at the top of the playground, a path leads down to the square (a safe room, "Piazzetta");
-  the front door answers "Sei ancora troppo piccola." (author's line, 2026-11-15); each sub-area has 1-2 gaps in its
-  hedge; the slide runs left to right in 0.45 s; a puddle slide lasts about 70 px; toy piles still give the Act I
-  reward offer until A10; worm holes come with the Lombrichi (A8); no worm holes, castles or NPCs placed.
-- **A6 Mob art.** Built (2026-11-15); see Status in CLAUDE.md for the frame-set names.
-- **A7 Indoor mobs** K01-K07 + bubbles + soggy cards + glue. Built (2026-11-15); see Status in CLAUDE.md. Claude's
-  defaults (author may change): the Macchinina is in the Pista since A8 and comes to the Sala Giochi in A9; the Torre gets smaller with each block lost (the art has no block-by-block version), min 1 block;
-  the Peluche holds until she escapes (no time limit), also freed when it is frozen, on strike, scared or beaten;
-  the glue does no damage; a soap bubble pops by itself after 6 s, on walls and when its Flacone is beaten, and
-  anything that hits enemies pops it (B's cards too); a Plastilina that merged back never splits again, and the
-  `dough_half` still is unused (halves are the animated blob, smaller); soggy marks end on an online rejoin like
-  burning / frozen ones. Bubbles are Italian only for now.
-- **A8 Playground mobs** K08-K12 + bubbles + split / sprout / castle / puck rules. Built (2026-11-15); see Status
-  in CLAUDE.md. The 4 areas have their 5 mobs (the Pista too: 3 Macchinina, Torre, Peluche). Claude's defaults
-  (author may change): the Lombrichi's 3 holes sit around its spot, it says CUCÙ! as it pops out; a shorter
-  Lombricone is the same drawing with its tail end cut away (not drawn smaller), a cut gives 4 + 2 segments, then
-  2 + 2, health shared by segments, a hit by the head or on the tail end only hurts; minis are harmless but must be
-  beaten to clear the area; the Lumaca's slime lasts 6 s and is left during the shell spin too, the puck slides
-  0.9 s and hurts mobs only; seeds on the ground can be cut away and vanish when their Soffione is beaten, the minis
-  stay and must be beaten, sand is not grass; with 3 castles standing a bucket builds no new one, castles stay
-  after their bucket is beaten until the floor is rebuilt, and are not saved for an online rejoin (a rejoin
-  rebuilds the area like a death, as for glue). Bubbles are Italian only. Not tested online with two real games.
-- **A9 Baule Mio-Mio + Sala Giochi (PAUSE).** Normal enemy: steal order, give-back, death returns everything;
-  clearing the room opens the playground door. Done when: tests cover each steal kind and the return; online rejoin
-  keeps stolen items. Built (2026-11-16), see section 5 and `scripts/mobs/toy_chest.gd`. Claude's defaults (author
-  may change): the grab does no damage and Obiezione blocks it; a weapon is stolen from slot 3 before slot 2, an
-  ability from the last filled button; the Martellone takes its throw and Terremoto with it and brings them back;
-  things come back with the uses they had left (slot filled meanwhile -> the card goes back to B: hand, or deck if
-  the hand is full); the Shut ("NO!") comes right after each give-back; in a Bizze each of the 3 lid slams is a
-  shockwave and the toys (8, in a ring) spill on the first; the lid slams of the sketch are only played in a Bizze;
-  the slap is one hit of `Fighter.PLACEHOLDER_SLAP_DAMAGE` (1, same as the Pastellone: whole numbers) with no
-  combo; stolen things stay with the chest when she dies (the new chest of the reset room holds them) and after a
-  rejoin; with nothing left to steal a grab does nothing. Bubbles are Italian only. The rejoin is tested through
-  `main.progress()` / `apply_progress()`, not with two real games.
-- **A10 The 13 Act II cards + finding them.** Art from the template page, 3 followers on the `Follower` base, Spada
-  di Gomma replaces the old Gummy Sword card, toy piles and playground clears hand them out. Done when: one test
-  per card, a test that clearing the act gives all 13 once each; screenshot of the cards in frame A.
-  Built (2026-11-16), see Status in CLAUDE.md. Claude's defaults (author may change): a pile gives its card however
-  many hits it took; costs Merenda 3, Bacino 3, Paletta 3, Pistola 4, Palloncino 3, Tutti Giù 5, Nascondino 4,
-  Orsetto 4, Dino 4, Amico 3, Spada 3, Pisolino 5, Capriccio 4; Paletta does no damage, bosses are not blinded; the
-  Pistola hits every 0.4 s for 1, a burst (press to release) is 1 mana and 1 use, the tank holds 3 s; the Spada
-  winds up 0.3 s, throws mobs 150 px, +2 damage on a wall; Palloncino has 5 uses and a 6 s cooldown, "ground
-  attacks" = Gavel slam, Foot stomp, Secchiello slam, Tombstone hands, Paper Hole, Baule's Bizze shockwave;
-  Nascondino's x2 is armed when played, the hit that uses it ends the hiding with the shout, bosses still see her;
-  Capriccio's stomp is the Terremoto ring with damage 1; Pisolino: a hit wakes her and the nap is wasted (no heal,
-  no mana); the Orsetto's hug and the Dino's chomp reach 260 px; a second follower card is refused while one lives
-  (as on main; the plan said "replaces the old").
+- A0-A10 built (merged into main 2026-11-18); details and Claude's defaults in CLAUDE.md Status and git history
+  (`git show 303ccba:PAPER_SLAYER_ACT2.md`).
 - **A11 Birthday party + wish + Act III stub (PAUSE: author's texts go in).** Section 6. Done when: a test clears
   the playground -> Ingresso decorated with 13 hatted guests that can't be hit -> dialogue -> cake -> wish panel ->
   candles -> black -> narration -> `level_3.tscn` with act 3 (stepped frames); screenshots of the party and each

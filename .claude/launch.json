@@ -58,7 +58,7 @@
     {
       "name": "ui-web",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Desktop/Papers Slayers-ui/build/web", "-p", "5332", "-c-1"],
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Papers Slayers-branches/Papers Slayers-ui/build/web", "-p", "5332", "-c-1"],
       "port": 5332
     },
     {

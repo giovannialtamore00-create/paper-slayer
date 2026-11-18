@@ -1,4 +1,4 @@
-# PAPER SLAYER - Balance rules (decided 2026-11-07; built on branch `balance` 2026-11-09, not merged)
+# PAPER SLAYER - Balance rules (decided 2026-11-07; built 2026-11-09, merged into main 2026-11-18)
 
 The author's balance rules. Read before any balance, damage, mana, card-cost or deck work.
 All numbers stay `PLACEHOLDER_*` constants.
@@ -31,15 +31,8 @@ No passive boost lasts forever (for now).
 ## 4. Deck
 - Starting deck: 12 cards.
 
-## Milestones (all built on branch `balance`, see CLAUDE.md Status)
-- B1 Mana: max 25, regen 1/s, draw cost 3, every fighter attack swing and dodge (dash, roll) costs 1 mana
-  (0 mana -> the action does not happen). Done when: tests prove each cost and the new regen.
-- B2 Damage categories: `Damage` constants (SCRATCH 1, SMALL 2, MEDIUM 3, HARD 4, HEAVY 5); every mob attack
-  assigned one. Done when: a test lists every mob attack with its category.
-- B3 Limited buffs (PAUSE: changes how cards feel): Shield pool 10, Rage timeouts, weapon durability 10,
-  a limit on every other lasting card. Done when: tests break the shield, end rage both ways, break a weapon.
-- B4 Card costs 3-10 + 12-card starting deck (PAUSE: needs the author's card list and drawbacks).
-  Done when: every card cost is in range or has a drawback, the deck starts with 12.
+## Milestones
+- B1-B4 built; see CLAUDE.md Status.
 
 ## Author's answers (2026-11-08, built)
 - Starting deck: generic cards only, no Law or History themed cards.

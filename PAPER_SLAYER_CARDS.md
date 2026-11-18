@@ -34,6 +34,22 @@ The 8 test cards already in code (`scripts/cards/card_library.gd`) are not liste
 - **Sciopero**: small enemies stop attacking for PLACEHOLDER_5 s. Bosses are not affected.
 - **Pausa Pranzo**: heals the fighter and removes stress. PLACEHOLDER amounts.
 
+## History cards (Claude's placeholder designs, 2026-11-18, built in M13)
+Author asked for "as many history themed cards as there are law cards" (11). Names and effects are Claude's, not the
+author's: change freely. Numbers are `PLACEHOLDER_*`. Act I cards (Act II forgets them).
+- **Catapulta** (5): drag onto any spot: a paper boulder falls there (0.8 s), 4 damage + shove around it.
+- **Damnatio Memoriae** (4): drag onto an enemy (not a boss): it forgets her for 6 s.
+- **Annibale alle Porte** (4): enemies near her panic and run for 4 s.
+- **Peste Nera** (6): 8 s, enemies near her lose 2 health every 2 s.
+- **Rinascimento** (5): 12 s, she heals 1 every 2 s.
+- **Testuggine** (4): 4 s, hits do nothing to her, but she can't attack.
+- **Panem et Circenses** (4): 15 s, each kill she makes gives +1 health and +2 mana.
+- **Vesuvio** (7): ash on enemies near her: 2 damage and still for 3 s.
+- **Corsi e Ricorsi** (3): the last 2 played cards go back on top of the deck.
+- **Nota a piè di Pagina** (3): draw 1 card, +2 mana.
+- **Polvere da Sparo** (3): her next scissor hit (within 20 s) explodes around her.
+- Heal removed from the game (Panino al Prosciutto already replaced it in the deck).
+
 ## Ideas (name only)
 - Cauzione
 - Testimone

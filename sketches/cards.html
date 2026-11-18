@@ -48,7 +48,6 @@
 
 <script>
 const CARDS = [
-  { id: 'heal', name: 'Heal', cost: 4, text: 'Refill health', acc: '#3aa655' },
   { id: 'rage', name: 'Rage', cost: 3, text: '+1 damage', acc: '#e0473a' },
   { id: 'shield', name: 'Shield', cost: 3, text: '-1 damage from attacks', acc: '#4aa3c8' },
   { id: 'greed', name: 'Greed', cost: 2, text: 'Draw 2', acc: '#e6b422' },
@@ -428,6 +427,80 @@ Object.assign(ICONS, {
      <path class="k" d="M90 30 V94 M84 30 v14 q0 6 6 6 q6 0 6 -6 V30"/>
      <path class="w" d="M34 36 C22 28 20 20 24 16 C28 12 32 14 34 18 C36 14 40 12 44 16 C48 20 46 28 34 36Z" style="fill:#f4a0a0"/>`],
 });
+// History cards (Act I, History floor). Designed by Claude as placeholders (2026-11-18); same rules: no eyes, chunky stickman.
+CARDS.push(
+  { id: 'catapulta', name: 'Catapulta', cost: 5, text: 'Drag onto a spot: a paper boulder lands there', acc: '#b07a3c' },
+  { id: 'damnatio_memoriae', name: 'Damnatio Memoriae', cost: 4, text: 'Drag onto an enemy: it forgets her for 6 s', acc: '#8d5a2b' },
+  { id: 'annibale', name: 'Annibale alle Porte', cost: 4, text: 'Enemies near her panic and run for 4 s', acc: '#8a94a6' },
+  { id: 'peste_nera', name: 'Peste Nera', cost: 6, text: '8 s: enemies near her lose 2 health every 2 s', acc: '#6f8f3a' },
+  { id: 'rinascimento', name: 'Rinascimento', cost: 5, text: '12 s: she heals 1 every 2 s', acc: '#3aa655' },
+  { id: 'testuggine', name: 'Testuggine', cost: 4, text: "4 s: hits do nothing to her, but she can't attack", acc: '#d4564a' },
+  { id: 'panem_circenses', name: 'Panem et Circenses', cost: 4, text: '15 s: each kill gives +1 health and +2 mana', acc: '#e6b422' },
+  { id: 'vesuvio', name: 'Vesuvio', cost: 7, text: 'Ash on enemies near her: 2 damage, still for 3 s', acc: '#e0473a' },
+  { id: 'corsi_ricorsi', name: 'Corsi e Ricorsi', cost: 3, text: 'The last 2 played cards go back on top of the deck', acc: '#7a4cc2' },
+  { id: 'nota_pie_pagina', name: 'Nota a piè di Pagina', cost: 3, text: 'Draw 1 card, +2 mana', acc: '#4a90d9' },
+  { id: 'polvere_da_sparo', name: 'Polvere da Sparo', cost: 3, text: 'Her next scissor hit (20 s) explodes around her', acc: '#e8731f' },
+);
+Object.assign(ICONS, {
+  catapulta: [`<path class="t" d="M62 8 q-8 4 -10 12 M54 4 q-10 6 -12 14"/>
+     <rect class="w" x="12" y="74" width="58" height="10" rx="2" style="fill:#d9a35f"/>
+     <path class="k" d="M44 74 L34 54" style="stroke-width:6;stroke:#8d5a2b"/>
+     <path class="k" d="M22 76 L72 26" style="stroke-width:6;stroke:#8d5a2b"/>
+     <path class="a" d="M64 22 q8 -8 16 0 q-6 10 -16 0Z"/>
+     <circle class="w" cx="84" cy="14" r="11"/><path class="t" d="M78 10 l6 6 l5 -7 M79 18 l9 -1"/>
+     <circle class="w" cx="22" cy="86" r="8"/><circle class="w" cx="60" cy="86" r="8"/>`],
+  damnatio_memoriae: [`<rect class="w" x="14" y="6" width="72" height="88" rx="4" style="fill:#e8c36a"/>
+     <rect class="w" x="22" y="14" width="56" height="72"/>
+     <circle class="dk" cx="50" cy="38" r="12" style="fill-opacity:.35"/>
+     <path class="dk" d="M30 84 C30 62 40 56 50 56 C60 56 70 62 70 84Z" style="fill-opacity:.35"/>
+     <path class="k" d="M26 26 L74 32 L28 42 L72 50 L28 60 L72 68 L32 78" style="stroke:#d4564a;stroke-width:5"/>`],
+  annibale: [`<path class="k" d="M4 30 h14 M2 46 h12 M6 62 h10"/>
+     <path class="a" d="M22 74 V54 C22 38 36 28 54 28 C68 28 76 34 80 44 C86 48 90 56 90 66 C90 76 86 84 80 90 L74 86 C78 80 80 72 78 64 L76 72 H68 V90 H58 V74 H42 V90 H32 V74Z"/>
+     <path class="dk" d="M50 32 C38 40 40 62 58 66 C68 58 70 42 62 32Z" style="fill-opacity:.45"/>
+     <path class="w" d="M80 62 l12 -4 l-8 9Z"/>
+     <path class="k" d="M22 58 C14 60 12 68 16 72"/>`],
+  peste_nera: [`<circle class="a" cx="26" cy="24" r="7"/><circle class="a" cx="46" cy="12" r="9"/><circle class="a" cx="66" cy="22" r="6"/>
+     <circle class="a" cx="84" cy="10" r="6"/><circle class="a" cx="12" cy="42" r="5"/><circle class="a" cx="86" cy="36" r="4"/>
+     <path class="k" d="M28 74 C14 74 8 84 16 90 C24 94 30 88 26 84"/>
+     <path class="dk" d="M26 72 C26 56 40 48 56 48 C70 48 80 56 84 64 L94 68 L84 72 C80 78 68 80 56 80 H36 C30 80 26 78 26 72Z" style="fill-opacity:.8"/>
+     <circle class="w" cx="64" cy="48" r="7"/>
+     <path class="k" d="M42 80 v8 M66 80 v8" style="stroke-width:4"/>`],
+  rinascimento: [`<circle class="k" cx="50" cy="54" r="40" style="stroke-width:2.4"/>
+     <rect class="k" x="14" y="18" width="72" height="72" style="stroke-width:2.4"/>
+     <path class="t" d="M50 42 L22 28 M50 42 L78 28 M50 64 L26 86 M50 64 L74 86" style="stroke-width:3"/>
+     <path class="k" d="M50 36 V64 M50 42 L16 42 M50 42 L84 42 M50 64 L38 90 M50 64 L62 90" style="stroke-width:8"/>
+     <circle class="dk" cx="50" cy="26" r="10"/>`],
+  testuggine: [`<path class="a" d="M8 70 C8 40 28 20 50 20 C72 20 92 40 92 70Z"/>
+     <path class="k" d="M29 25 V70 M50 20 V70 M71 25 V70 M12 46 H88"/>
+     <circle class="dk" cx="19" cy="60" r="3"/><circle class="dk" cx="40" cy="34" r="3"/><circle class="dk" cx="60" cy="34" r="3"/>
+     <circle class="dk" cx="40" cy="60" r="3"/><circle class="dk" cx="60" cy="60" r="3"/><circle class="dk" cx="81" cy="60" r="3"/>
+     <path class="k" d="M20 72 v16 M38 72 v16 M62 72 v16 M80 72 v16" style="stroke-width:8"/>
+     <path class="k" d="M6 70 H94" style="stroke-width:5"/>`],
+  panem_circenses: [`<path class="a" d="M8 36 V8 H92 V36Z"/>
+     <path class="w" d="M18 36 V22 a7 7 0 0 1 14 0 V36 M43 36 V22 a7 7 0 0 1 14 0 V36 M68 36 V22 a7 7 0 0 1 14 0 V36"/>
+     <path class="w" d="M10 70 C10 52 28 44 50 44 C72 44 90 52 90 70 C90 80 82 86 70 86 H30 C18 86 10 80 10 70Z" style="fill:#e0a85c"/>
+     <path class="k" d="M30 54 l8 10 M46 50 l8 12 M62 52 l8 10"/>`],
+  vesuvio: [`<circle class="dk" cx="50" cy="28" r="12" style="fill-opacity:.4"/><circle class="dk" cx="34" cy="16" r="9" style="fill-opacity:.4"/>
+     <circle class="dk" cx="64" cy="12" r="10" style="fill-opacity:.4"/><circle class="dk" cx="82" cy="22" r="7" style="fill-opacity:.35"/>
+     <path class="w" d="M6 94 L36 46 H64 L94 94Z" style="fill:#b9a58a"/>
+     <path class="a" d="M36 46 L42 54 L48 48 L54 56 L60 48 L64 46Z"/>
+     <path class="k" d="M44 52 l-6 18 M56 54 l5 16" style="stroke:#e0473a;stroke-width:4"/>
+     <circle class="d" cx="20" cy="40" r="2"/><circle class="d" cx="80" cy="44" r="2"/><circle class="d" cx="12" cy="58" r="1.6"/><circle class="d" cx="90" cy="60" r="1.6"/>`],
+  corsi_ricorsi: [`<path class="k" d="M18 50 A32 32 0 0 1 78 32" style="stroke-width:5"/><path class="k" d="M78 32 l-13 -1 M78 32 l1 -13" style="stroke-width:5"/>
+     <path class="k" d="M82 50 A32 32 0 0 1 22 68" style="stroke-width:5"/><path class="k" d="M22 68 l13 1 M22 68 l-1 13" style="stroke-width:5"/>
+     <path class="a" d="M40 32 H60 L50 50 L60 68 H40 L50 50Z"/>
+     <path class="k" d="M36 32 H64 M36 68 H64" style="stroke-width:4"/>`],
+  nota_pie_pagina: [`<path class="w" d="M18 6 H70 L84 20 V94 H18Z"/><path class="w" d="M70 6 V20 H84"/>
+     <path class="t" d="M26 22 H62 M26 32 H76 M26 42 H76 M26 52 H58"/>
+     <path class="k" d="M62 52 l4 -5 v12" style="stroke:#d4564a;stroke-width:3"/>
+     <path class="t" d="M26 70 H52" style="stroke-width:2.4"/>
+     <path class="k" d="M26 84 l3 -4 v10" style="stroke:#d4564a;stroke-width:2.6"/><path class="t" d="M36 86 H76"/>`],
+  polvere_da_sparo: [`<path class="w" d="M22 36 C18 52 18 72 22 88 H74 C78 72 78 52 74 36Z" style="fill:#c99a66"/>
+     <path class="k" d="M20 50 H76 M20 76 H76"/>
+     <path class="dk" d="M22 36 C30 30 66 30 74 36 C66 42 30 42 22 36Z" style="fill-opacity:.7"/>
+     <path class="k" d="M48 36 C50 22 62 16 70 14" style="stroke-dasharray:3 4"/>
+     <path class="a" d="M76 2 l4 7 l7 -2 l-3 7 l7 4 l-8 1 l1 8 l-6 -5 l-4 6 l-1 -8 l-7 -1 l6 -4Z"/>`],
+});
 // Act II cards (PAPER_SLAYER_ACT2.md section 7). Spada di Gomma is the 'gummy' card above, renamed.
 CARDS.push(
   { id: 'merenda', name: 'Merenda', cost: 3, text: 'Heal 3 health, +1 mana', acc: '#3aa655' },
@@ -632,13 +705,16 @@ function frameC(c, icon) {
 }
 
 // Game export: card art without text (the game draws cost number, name and description itself).
-const GAME_IDS = { heal: 'heal', rage: 'rage', shield: 'shield', greed: 'greed', gummy: 'spada_gomma', boost: 'fast_boost', palla: 'palla_ombra', teleport: 'anatrasportele', mudino: 'mudino', devastazione: 'devastazione', rilassamento: 'rilassamento', pioggia: 'pioggia_graffette', rotolata: 'rotolata',
+const GAME_IDS = { rage: 'rage', shield: 'shield', greed: 'greed', gummy: 'spada_gomma', boost: 'fast_boost', palla: 'palla_ombra', teleport: 'anatrasportele', mudino: 'mudino', devastazione: 'devastazione', rilassamento: 'rilassamento', pioggia: 'pioggia_graffette', rotolata: 'rotolata',
   risarcimento: 'risarcimento', cavillo: 'cavillo', obiezione: 'obiezione', appello: 'appello', ordine: 'ordine', sentenza: 'sentenza',
   prova: 'prova_schiacciante', condono: 'condono', panino: 'panino', campanella: 'campanella', sciopero: 'sciopero',
   martellone: 'martellone', lancio: 'lancio_martello', richiamo: 'richiamo', terremoto: 'terremoto', palline: 'palline_carta',
   stagista: 'stagista', ruggito: 'ruggito', incoraggiamento: 'incoraggiamento',
   merenda: 'merenda', bacino: 'bacino', paletta: 'paletta', pistola: 'pistola_acqua', palloncino: 'palloncino', tuttigiu: 'tutti_giu',
-  nascondino: 'nascondino', orsetto: 'orsetto', dino: 'dino_pezza', amico: 'amico_immaginario', pisolino: 'pisolino', capriccio: 'capriccio' };
+  nascondino: 'nascondino', orsetto: 'orsetto', dino: 'dino_pezza', amico: 'amico_immaginario', pisolino: 'pisolino', capriccio: 'capriccio',
+  catapulta: 'catapulta', damnatio_memoriae: 'damnatio_memoriae', annibale: 'annibale', peste_nera: 'peste_nera',
+  rinascimento: 'rinascimento', testuggine: 'testuggine', panem_circenses: 'panem_circenses', vesuvio: 'vesuvio',
+  corsi_ricorsi: 'corsi_ricorsi', nota_pie_pagina: 'nota_pie_pagina', polvere_da_sparo: 'polvere_da_sparo' };
 function cardArtSvg(c, icon) {
   const defs = document.querySelector('svg defs').outerHTML;
   const css = 'svg{--ink:#25418a;--paper:#f8f6ee} ' + [...document.styleSheets[0].cssRules].map(r => r.cssText).filter(t => t.startsWith('svg ')).join(' ');

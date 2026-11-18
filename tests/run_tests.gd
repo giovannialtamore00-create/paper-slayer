@@ -53,6 +53,7 @@ func _run() -> void:
 	await _test_rotolata_roll()
 	await _test_law_cards()
 	await _test_law_enemy_cards()
+	await _test_history_cards()
 	await _test_appello()
 	await _test_weapon_slots()
 	await _test_hammer()
@@ -560,12 +561,12 @@ func _test_deck_basics() -> void:
 	await _load_main()
 	var deck = _main.deck
 	_check(deck.hand.size() == 4, "4 cards drawn at start")
-	_check(CardLibrary.ids().size() == 30 and deck.draw_pile.size() == 12 - 4, "B4: the deck starts with 12 cards, 8 left after the first 4")
+	_check(CardLibrary.ids().size() == 41 and deck.draw_pile.size() == 12 - 4, "B4: the deck starts with 12 cards, 8 left after the first 4")
 	var themed: Array = CardLibrary.law_ids()
 	_check(CardLibrary.PLACEHOLDER_STARTING_DECK.size() == 12 and CardLibrary.PLACEHOLDER_STARTING_DECK.all(
 		func(id): return id in CardLibrary.ids() and (id == "panino" or not id in themed)), "B4: 12 starting cards, all generic")
 	var bad := []
-	for id in CardLibrary.ids() + ["heal"]:
+	for id in CardLibrary.ids():
 		var cost: int = CardLibrary.card(id)["cost"]
 		if cost < CardLibrary.MIN_COST or cost > CardLibrary.MAX_COST:
 			bad.append("%s %d" % [id, cost])
@@ -596,25 +597,25 @@ func _test_deck_basics() -> void:
 	c.game.reset()
 	c.deck.draw_pile.clear()
 	_check(c.deck.buy_draw() == 2 and c.game.mana == c.game.MAX_MANA, "empty deck: draw refused, nothing paid")
-	c.deck.draw_pile.assign(["heal"])
+	c.deck.draw_pile.assign(["panino"])
 	c.ui.buy_draw()
 	_check(c.deck.hand.size() == 2, "the hand UI draw (Y / Up) buys a card")
-	c.deck.draw_pile.assign(["heal"])
+	c.deck.draw_pile.assign(["panino"])
 	var pile_center: Vector2 = c.ui.deck_rect().get_center()
 	await _mouse("button", pile_center, true)
 	await _mouse("button", pile_center, false)
 	_check(c.deck.hand.size() == 3, "clicking the deck pile buys a card")
-	c.deck.add_card("heal")
-	_check("heal" in c.deck.draw_pile, "fighter can add a card to the deck")
+	c.deck.add_card("panino")
+	_check("panino" in c.deck.draw_pile, "fighter can add a card to the deck")
 
 func _test_card_effects() -> void:
 	print("card effects")
-	var c := await _cards(["heal", "rage", "shield", "greed", "fast_boost", "palla_ombra"], ["rage", "rage", "rage", "rage", "rage", "rage", "rage", "rage", "rage", "rage"])
+	var c := await _cards(["panino", "rage", "shield", "greed", "fast_boost", "palla_ombra"], ["rage", "rage", "rage", "rage", "rage", "rage", "rage", "rage", "rage", "rage"])
 	var f: Fighter = c.f
 	var deck = c.deck
 	f.take_damage(6)
-	deck.play(deck.hand.find("heal"), {"fighter": f})
-	_check(f.health == f.max_health, "Heal refills health")
+	deck.play(deck.hand.find("panino"), {"fighter": f})
+	_check(f.health == f.max_health, "Panino refills health")
 	deck.play(deck.hand.find("rage"), {"fighter": f})
 	_check(f.attack_damage == 2, "Rage +1 damage")
 	c.game.reset()
@@ -632,15 +633,15 @@ func _test_card_effects() -> void:
 	c.game.reset()
 	deck.play(deck.hand.find("palla_ombra"), {"fighter": f})
 	_check("palla_ombra" in f.abilities and f.has_node("PallaOmbra"), "Palla ombra ability given")
-	_check(not "heal" in deck.hand or deck.hand.count("heal") == 0, "played cards are gone")
+	_check(not "panino" in deck.hand or deck.hand.count("panino") == 0, "played cards are gone")
 
 func _test_not_enough_mana() -> void:
 	print("not enough mana")
-	var c := await _cards(["heal", "rage"])
+	var c := await _cards(["panino", "rage"])
 	c.game.add_mana(3 - c.game.MAX_MANA)
 	var r = c.ui.try_play(0, {})
-	_check(r == 1, "Heal (4) with 3 mana is refused")
-	_check(c.deck.hand == ["heal", "rage"] and c.game.mana == 3, "card stays in hand, no mana spent")
+	_check(r == 1, "Panino (4) with 3 mana is refused")
+	_check(c.deck.hand == ["panino", "rage"] and c.game.mana == 3, "card stays in hand, no mana spent")
 
 func _test_aim_race() -> void:
 	print("mana lost while aiming")
@@ -1865,6 +1866,121 @@ func _test_law_enemy_cards() -> void:
 	await _frames(240)
 	_check(_main.get_children().any(func(n): return n is MobShot) or f.health < f.max_health, "after 5 s they attack again")
 
+# ---------- History cards (Claude's placeholder designs, 2026-11-18) ----------
+
+func _test_history_cards() -> void:
+	print("History cards: Catapulta .. Polvere da Sparo")
+	var ids := CardLibrary.ids()
+	var hist := CardLibrary.history_ids()
+	_check(hist.size() == CardLibrary.law_ids().size() and hist.all(func(id): return id in ids), "as many History cards as Law cards (11), all in the deck list")
+	_check(hist.all(func(id): return id in CardLibrary.act1_ids()), "History cards are Act I cards (Act II forgets them)")
+	_check(hist.all(func(id): return ResourceLoader.exists("res://assets/cards/%s.png" % id)), "every History card has art")
+	_check(hist.all(func(id): return Sfx.CARD_SOUNDS.has(id)), "every History card has a sound")
+	_check(not ResourceLoader.exists("res://assets/cards/heal.png") and not Sfx.CARD_SOUNDS.has("heal"), "Heal is gone (art, sound)")
+	# Catapulta: drag anywhere, a boulder falls there and hurts what is under it.
+	var c := await _cards(["catapulta"])
+	var f: Fighter = c.f
+	var spot := f.global_position + Vector2(300, 0)
+	var e := _fake_enemy(spot + Vector2(30, 0))
+	var far := _fake_enemy(spot + Vector2(400, 0))
+	_check(CardLibrary.needs_target("catapulta"), "Catapulta needs a target")
+	_check(c.deck.play(0, {"fighter": f, "target": spot}) == 0, "Catapulta plays on an empty spot")
+	_check(e.damage_taken == 0, "the boulder is still falling")
+	await _frames(60)
+	_check(e.damage_taken == CardLibrary.PLACEHOLDER_CATAPULTA_DAMAGE and far.damage_taken == 0, "it lands: %d damage under it, nothing far away" % CardLibrary.PLACEHOLDER_CATAPULTA_DAMAGE)
+	e.queue_free()
+	far.queue_free()
+	# Damnatio Memoriae: on an enemy, it loses her for 6 s.
+	c = await _cards(["damnatio_memoriae"])
+	f = c.f
+	var mob := await _mob_in_arena("goblin_judges", f.global_position + Vector2(260, 0), f)
+	var r = c.deck.play(0, {"fighter": f, "target": f.global_position + Vector2(-300, 0)})
+	_check(r == 2 and c.deck.hand[0] == "damnatio_memoriae", "Damnatio on empty floor: refused, card stays")
+	r = c.deck.play(0, {"fighter": f, "target": mob.global_position})
+	_check(r == 0 and mob.is_lost(), "Damnatio on an enemy: it forgets her")
+	# Annibale alle Porte: enemies near her panic.
+	c = await _cards(["annibale"])
+	f = c.f
+	var near := await _mob_in_arena("goblin_judges", f.global_position + Vector2(200, 0), f)
+	var away := await _mob_in_arena("spinning_globe", f.global_position + Vector2(900, 0), f)
+	c.deck.play(0, {"fighter": f})
+	_check(near.is_scared() and not away.is_scared(), "Annibale: near enemies panic, far ones don't")
+	# Vesuvio: near enemies take damage and stop.
+	c = await _cards(["vesuvio"])
+	f = c.f
+	near = await _mob_in_arena("goblin_judges", f.global_position + Vector2(200, 0), f)
+	away = await _mob_in_arena("spinning_globe", f.global_position + Vector2(900, 0), f)
+	var hp0: int = near.health
+	c.deck.play(0, {"fighter": f})
+	_check(near.health == hp0 - CardLibrary.PLACEHOLDER_VESUVIO_DAMAGE and near.frozen_left > 2.9, "Vesuvio: near enemy -2 health, still 3 s")
+	_check(away.frozen_left == 0.0, "far enemies are untouched")
+	_check(_main.get_children().any(func(n): return n is AshCloud), "an ash cloud is drawn")
+	# Peste Nera: 2 damage every 2 s to enemies near her, for 8 s.
+	c = await _cards(["peste_nera"])
+	f = c.f
+	e = _fake_enemy(f.global_position + Vector2(150, 0))
+	far = _fake_enemy(f.global_position + Vector2(900, 0))
+	c.deck.play(0, {"fighter": f})
+	await _frames(125)
+	_check(e.damage_taken == TimedEffect.PLACEHOLDER_PESTE_DAMAGE and far.damage_taken == 0, "Peste Nera: first tick after 2 s (%d)" % e.damage_taken)
+	await _frames(400)
+	_check(e.damage_taken == 4 * TimedEffect.PLACEHOLDER_PESTE_DAMAGE, "4 ticks in 8 s, then it stops (%d)" % e.damage_taken)
+	e.queue_free()
+	far.queue_free()
+	# Rinascimento: heals 1 every 2 s.
+	c = await _cards(["rinascimento"])
+	f = c.f
+	f.take_damage(5)
+	var h0 := f.health
+	c.deck.play(0, {"fighter": f})
+	await _frames(250)
+	_check(f.health == h0 + 2 * TimedEffect.PLACEHOLDER_RINASCIMENTO_HEAL, "Rinascimento: +1 health every 2 s (%d -> %d)" % [h0, f.health])
+	# Testuggine: no damage, no attacks for 4 s, then back to normal.
+	c = await _cards(["testuggine"])
+	f = c.f
+	c.deck.play(0, {"fighter": f})
+	f.take_damage(5)
+	_check(f.health == f.max_health and f.silenced, "Testuggine: hits do nothing, she can't attack")
+	f.get_node("Effect_testuggine").time_left = 0.02
+	await _frames(3)
+	f.take_damage(2)
+	_check(f.health == f.max_health - 2 and not f.silenced and f.damage_taken_multiplier == 1, "after 4 s hits land and she attacks again")
+	# Panem et Circenses: each kill gives health and mana.
+	c = await _cards(["panem_circenses"])
+	f = c.f
+	c.deck.play(0, {"fighter": f})
+	f.take_damage(3)
+	c.game.add_mana(-5)
+	var m0: int = c.game.mana
+	h0 = f.health
+	f.killed.emit(null)
+	_check(f.health == h0 + TimedEffect.PLACEHOLDER_PANEM_HEAL and c.game.mana == m0 + TimedEffect.PLACEHOLDER_PANEM_MANA, "Panem et Circenses: a kill = +1 health, +2 mana")
+	# Corsi e Ricorsi: the last 2 played cards come back on top.
+	c = await _cards(["rage", "shield", "corsi_ricorsi"], ["greed"])
+	f = c.f
+	c.deck.play(0, {"fighter": f})
+	c.deck.play(0, {"fighter": f})
+	c.deck.play(0, {"fighter": f})
+	_check(c.deck.draw_pile == ["greed", "shield", "rage"], "Corsi e Ricorsi: the last 2 played cards are back on top, Rage drawn next %s" % str(c.deck.draw_pile))
+	# Nota a piè di Pagina: draw 1, +2 mana.
+	c = await _cards(["nota_pie_pagina"], ["greed"])
+	f = c.f
+	c.deck.play(0, {"fighter": f})
+	_check(c.deck.hand == ["greed"] and c.game.mana == c.game.MAX_MANA - CardLibrary.PLACEHOLDER_COST_NOTA + CardLibrary.PLACEHOLDER_NOTA_MANA, "Nota: draws 1 card and gives +2 mana (%d)" % c.game.mana)
+	# Polvere da Sparo: the next scissor hit explodes, once.
+	c = await _cards(["polvere_da_sparo"])
+	f = c.f
+	f.facing = Vector2.RIGHT
+	e = _fake_enemy(f.global_position + Vector2(40, 0))
+	c.deck.play(0, {"fighter": f})
+	f.attack()
+	await _frames(80)
+	_check(e.damage_taken == 1 + TimedEffect.PLACEHOLDER_POLVERE_DAMAGE and f.get_node_or_null("Effect_polvere_da_sparo") == null, "Polvere: the snip explodes (+%d), then it is used up (%d)" % [TimedEffect.PLACEHOLDER_POLVERE_DAMAGE, e.damage_taken])
+	f.attack()
+	await _frames(80)
+	_check(e.damage_taken == 2 + TimedEffect.PLACEHOLDER_POLVERE_DAMAGE, "the next snip is normal")
+	e.queue_free()
+
 func _test_appello() -> void:
 	print("Appello and the card UI for Law cards")
 	var c := await _cards(["appello", "rage", "ordine"])
@@ -2213,7 +2329,7 @@ func _test_card_art() -> void:
 func _test_fighter_card_sounds() -> void:
 	print("fighter + card sounds")
 	var sfx = root.get_node("Sfx")
-	var c := await _cards(["heal", "rage", "shield"])
+	var c := await _cards(["panino", "rage", "shield"])
 	var f: Fighter = c.f
 	var ui = c.ui
 	var deck = c.deck
@@ -2241,7 +2357,7 @@ func _test_fighter_card_sounds() -> void:
 	f.block_hits = 1
 	f.take_damage(1)
 	heard.call("ding", "Obiezione blocks a hit")
-	ui.try_play(deck.hand.find("heal"), {})
+	ui.try_play(deck.hand.find("panino"), {})
 	_check("flip" in sfx.played, "card played -> flip")
 	heard.call("chime", "Heal played")
 	f.take_element_hit(1, "ice")
@@ -2338,7 +2454,7 @@ func _test_mob_room_sounds() -> void:
 
 func _test_burning_cards() -> void:
 	print("fire hit: the hand burns")
-	var c := await _cards(["heal", "rage", "shield"])
+	var c := await _cards(["panino", "rage", "shield"])
 	var f: Fighter = c.f
 	var deck = c.deck
 	var lost := []
@@ -2354,10 +2470,10 @@ func _test_burning_cards() -> void:
 	_check(deck.hand.size() == 2, "playing draws nothing")
 	_check(deck.buy_draw() == 0 and deck.hand.size() == 3 and deck.burn_left(2) == 0.0, "a card drawn after is not burning")
 	deck.tick(3.1)
-	_check(deck.hand == ["rage"] and lost.size() == 2 and "heal" in lost and "shield" in deck.burned and deck.burned.size() == 2, "time up: the burning cards are lost, the new one stays")
-	_check(not "heal" in deck.draw_pile and not "heal" in deck.played, "burned cards are gone for good")
+	_check(deck.hand == ["rage"] and lost.size() == 2 and "panino" in lost and "shield" in deck.burned and deck.burned.size() == 2, "time up: the burning cards are lost, the new one stays")
+	_check(not "panino" in deck.draw_pile and not "panino" in deck.played, "burned cards are gone for good")
 	# Obiezione blocks the hit: nothing burns.
-	c = await _cards(["heal", "rage"])
+	c = await _cards(["panino", "rage"])
 	f = c.f
 	f.block_hits = 1
 	f.take_element_hit(1, "fire")
@@ -2369,7 +2485,7 @@ func _test_burning_cards() -> void:
 
 func _test_frozen_cards() -> void:
 	print("ice hit: a card freezes")
-	var c := await _cards(["heal", "rage", "shield"])
+	var c := await _cards(["panino", "rage", "shield"])
 	var f: Fighter = c.f
 	var deck = c.deck
 	f.take_element_hit(1, "ice")
@@ -2397,14 +2513,14 @@ func _test_frozen_cards() -> void:
 
 func _test_element_mobs() -> void:
 	print("placeholder fire and ice mobs")
-	var c := await _cards(["heal", "rage", "shield"])
+	var c := await _cards(["panino", "rage", "shield"])
 	var f: Fighter = c.f
 	var fire := await _mob_in_arena("ember_imp", f.global_position + Vector2(240, 0), f)
 	_check(fire is EmberImp and fire.is_in_group("enemies"), "the fire mob spawns as an enemy")
 	await _frames(240)
 	_check(c.deck.burn_left(0) > 0.0 and f.health < f.max_health, "its fireball hits: the hand burns")
 	fire.queue_free()
-	c = await _cards(["heal", "rage", "shield"])
+	c = await _cards(["panino", "rage", "shield"])
 	f = c.f
 	var ice := await _mob_in_arena("frost_imp", f.global_position + Vector2(240, 0), f)
 	await _frames(240)
@@ -2422,7 +2538,7 @@ func _test_element_mobs() -> void:
 
 func _test_boss_core() -> void:
 	print("Book Golem: spawn, passives, movement, spell order, death")
-	var c := await _cards(["heal", "rage", "shield"])
+	var c := await _cards(["panino", "rage", "shield"])
 	var f: Fighter = c.f
 	f.damage_reduction = 99
 	var g: BookGolem = await _mob_in_arena("book_golem", f.global_position + Vector2(600, 0), f)
@@ -2463,7 +2579,7 @@ func _test_boss_core() -> void:
 
 func _test_boss_spells() -> void:
 	print("Book Golem spells: fireball (and sending it back), Page Storm, Lightning Runes")
-	var c := await _cards(["heal", "rage", "shield"])
+	var c := await _cards(["panino", "rage", "shield"])
 	var f: Fighter = c.f
 	var g: BookGolem = await _mob_in_arena("book_golem", f.global_position + Vector2(400, 0), f)
 	g.active = false                      # holds him still (no spell of his own: the test casts them)
@@ -2660,7 +2776,7 @@ func _test_forget_cards() -> void:
 	var act1: Array = CardLibrary.act1_ids()
 	var starter: Array = CardLibrary.PLACEHOLDER_STARTING_DECK.duplicate()
 	starter.sort()
-	_check(act1.size() == 10 and "sentenza" in act1 and not CardLibrary.is_generic("sentenza"), "Act I cards = the 10 Law cards outside the starter deck")
+	_check(act1.size() == 21 and "sentenza" in act1 and "vesuvio" in act1 and not CardLibrary.is_generic("sentenza"), "Act I cards = the 10 Law cards outside the starter deck + 11 History cards")
 	_check(CardLibrary.is_generic("panino") and CardLibrary.is_generic("martellone") and CardLibrary.is_generic("stagista")
 		and CardLibrary.is_generic("lancio_martello"), "starter, hammer and follower cards are generic")
 	var deck_script = load("res://scripts/cards/deck.gd")       # loaded here, never named: see CLAUDE.md test rule
@@ -2672,7 +2788,7 @@ func _test_forget_cards() -> void:
 		deck.add_card(id)
 	deck.add_card("mudino")
 	deck.played.append(deck.hand.pop_back())
-	_check(deck.owned().size() == 33, "a full Act I deck: 12 starter + 20 Law + 1 found generic card")
+	_check(deck.owned().size() == 55, "a full Act I deck: 12 starter + 20 Law + 22 History + 1 found generic card")
 	_check(panel_script.options(deck) == act1, "the pick offers one of each Act I card owned")
 	deck.forget(act1, "sentenza")
 	var left: Array = deck.owned()
@@ -3013,7 +3129,7 @@ func _kinder_duel(id: String, mob_tile: Vector2i, fighter_tile: Vector2i) -> Arr
 
 func _test_soggy_cards() -> void:
 	print("A7: water hit: a card gets soggy (+1 mana)")
-	var c := await _cards(["heal", "rage", "shield"])
+	var c := await _cards(["panino", "rage", "shield"])
 	var f: Fighter = c.f
 	var deck = c.deck
 	var wet := func(): return range(deck.hand.size()).filter(func(i): return deck.is_soggy(i))
@@ -4121,7 +4237,7 @@ func _test_front_door() -> void:
 
 func _test_boss_clones() -> void:
 	print("Book Golem: clones, teleport between them, phase 2")
-	var c := await _cards(["heal", "rage", "shield"])
+	var c := await _cards(["panino", "rage", "shield"])
 	var f: Fighter = c.f
 	f.damage_reduction = 99
 	var g: BookGolem = await _mob_in_arena("book_golem", f.global_position + Vector2(300, 0), f)

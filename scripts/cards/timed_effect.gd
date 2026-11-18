@@ -22,15 +22,34 @@ const PLACEHOLDER_CAPRICCIO_DAMAGE := 1          # stomp ring damage (radius and
 const PLACEHOLDER_PISOLINO_TIME := 3.0
 const PLACEHOLDER_PISOLINO_MANA := 3
 const PLACEHOLDER_PISOLINO_HURT := 2             # x damage of hits taken while asleep
+## History cards. Peste Nera: enemies near her lose health on a tick. Rinascimento: she heals on a tick.
+## Testuggine: hits do nothing, her weapons and abilities don't work. Panem et Circenses: each kill heals and
+## gives mana. Polvere da Sparo: her next scissor hit that lands blows up a ring in front of her (once).
+const PLACEHOLDER_PESTE_TIME := 8.0
+const PLACEHOLDER_PESTE_EVERY := 2.0             # s between ticks
+const PLACEHOLDER_PESTE_DAMAGE := 2              # Small wound (damage over time)
+const PLACEHOLDER_PESTE_RADIUS := 300.0          # px around the fighter
+const PLACEHOLDER_RINASCIMENTO_TIME := 12.0
+const PLACEHOLDER_RINASCIMENTO_EVERY := 2.0
+const PLACEHOLDER_RINASCIMENTO_HEAL := 1
+const PLACEHOLDER_TESTUGGINE_TIME := 4.0
+const PLACEHOLDER_PANEM_TIME := 15.0
+const PLACEHOLDER_PANEM_HEAL := 1
+const PLACEHOLDER_PANEM_MANA := 2
+const PLACEHOLDER_POLVERE_TIME := 20.0           # s the powder stays ready
+const PLACEHOLDER_POLVERE_DAMAGE := 3            # Medium hit, QuakeRing radius
+const POLVERE_REACH := 40.0                      # px in front of her where the blast is centred
 
 signal shouted                                   # Nascondino: she jumped out of hiding
 signal stomped                                   # Capriccio: one stomp
 signal woke(rested: bool)                        # Pisolino ended: true = slept to the end (healed)
+signal exploded                                  # Polvere da Sparo blew up
 
 var kind := ""
 var duration := 0.0
 var time_left := 0.0
 var _still := 0.0
+var _tick := 0.0                                 # Peste Nera / Rinascimento: s since the last tick
 var woken := false                               # Pisolino: a hit woke her (no heal)
 
 ## Starts (or restarts) the effect `kind` on the fighter.
@@ -48,11 +67,21 @@ static func start(f: Fighter, effect: String) -> TimedEffect:
 			f.damaged.connect(e._on_stomp)
 		elif effect == "pisolino":
 			f.damaged.connect(e._on_woken)
+		elif effect == "panem_circenses":
+			f.killed.connect(e._on_kill)
+		elif effect == "polvere_da_sparo":
+			f.snipped.connect(e._on_snip)
 	e.duration = {"devastazione": PLACEHOLDER_DEVASTAZIONE_TIME, "rilassamento": PLACEHOLDER_RILASSAMENTO_TIME,
 		"risarcimento": PLACEHOLDER_RISARCIMENTO_TIME, "fast_boost": PLACEHOLDER_FAST_BOOST_TIME,
 		"nascondino": PLACEHOLDER_NASCONDINO_TIME, "capriccio": PLACEHOLDER_CAPRICCIO_TIME,
-		"pisolino": PLACEHOLDER_PISOLINO_TIME}[effect]
+		"pisolino": PLACEHOLDER_PISOLINO_TIME, "peste_nera": PLACEHOLDER_PESTE_TIME,
+		"rinascimento": PLACEHOLDER_RINASCIMENTO_TIME, "testuggine": PLACEHOLDER_TESTUGGINE_TIME,
+		"panem_circenses": PLACEHOLDER_PANEM_TIME, "polvere_da_sparo": PLACEHOLDER_POLVERE_TIME}[effect]
 	e.time_left = e.duration
+	e._tick = 0.0
+	if effect == "testuggine":
+		f.damage_taken_multiplier = 0
+		f.silenced = true
 	if effect == "devastazione":
 		f.reach_multiplier = PLACEHOLDER_DEVASTAZIONE_REACH
 		f.free_combos = true
@@ -100,9 +129,34 @@ func _shout() -> void:
 func _on_damaged(amount: int) -> void:
 	get_node("/root/Game").add_mana(amount)
 
+## Panem et Circenses: the crowd cheers a kill.
+func _on_kill(_enemy: Node) -> void:
+	var f := get_parent() as Fighter
+	if f and not f.dead and time_left > 0.0:
+		f.heal(PLACEHOLDER_PANEM_HEAL)
+		get_node("/root/Game").add_mana(PLACEHOLDER_PANEM_MANA)
+
+## Polvere da Sparo: the first scissor hit that lands blows up in front of her, then the powder is spent.
+func _on_snip(_step: int, hits: int) -> void:
+	var f := get_parent() as Fighter
+	if hits > 0 and f and time_left > 0.0:
+		QuakeRing.spawn(f.get_parent(), f.global_position + f.facing * POLVERE_REACH, PLACEHOLDER_POLVERE_DAMAGE)
+		time_left = 0.0
+		exploded.emit()
+
 func _physics_process(delta: float) -> void:
 	var f := get_parent() as Fighter
 	time_left -= delta
+	if kind in ["peste_nera", "rinascimento"] and f and not f.dead:
+		_tick += delta
+		var every := PLACEHOLDER_PESTE_EVERY if kind == "peste_nera" else PLACEHOLDER_RINASCIMENTO_EVERY
+		if _tick >= every:
+			_tick -= every
+			if kind == "rinascimento":
+				f.heal(PLACEHOLDER_RINASCIMENTO_HEAL)
+			else:
+				for e in CardLibrary._enemies_near(f, PLACEHOLDER_PESTE_RADIUS):
+					e.take_damage(PLACEHOLDER_PESTE_DAMAGE)
 	if kind == "rilassamento" and f and not f.dead:
 		if f.velocity.length() < STILL_SPEED:
 			_still += delta
@@ -123,6 +177,9 @@ func _physics_process(delta: float) -> void:
 				f.heal_full()
 				get_node("/root/Game").add_mana(PLACEHOLDER_PISOLINO_MANA)
 			woke.emit(not woken)
+		if kind == "testuggine" and f:
+			f.damage_taken_multiplier = 1
+			f.silenced = false
 		if kind == "devastazione" and f:
 			f.reach_multiplier = 1.0
 			f.free_combos = false
@@ -138,11 +195,19 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	var x: float = {"devastazione": -16.0, "rilassamento": 16.0, "risarcimento": 32.0, "fast_boost": -32.0,
-		"nascondino": -48.0, "capriccio": 48.0, "pisolino": 0.0}[kind]
-	var c := Vector2(x, -Fighter.HERO_PIVOT * 2.0 - 14.0)   # above her cap, beside the Palla ombra ring
+		"nascondino": -48.0, "capriccio": 48.0, "pisolino": 0.0, "peste_nera": -32.0, "rinascimento": -16.0,
+		"testuggine": 0.0, "panem_circenses": 16.0, "polvere_da_sparo": 32.0}[kind]
+	var row := 18.0 if kind in ["peste_nera", "rinascimento", "testuggine", "panem_circenses", "polvere_da_sparo"] else 0.0
+	var c := Vector2(x, -Fighter.HERO_PIVOT * 2.0 - 14.0 - row)   # above her cap, beside the Palla ombra ring
 	var col: Color = {"devastazione": Color(0.75, 0.2, 0.2), "rilassamento": Color(0.2, 0.55, 0.3),
 		"risarcimento": Color(0.29, 0.56, 0.85), "fast_boost": Color(0.91, 0.62, 0.15),
-		"nascondino": Color(0.45, 0.45, 0.5), "capriccio": Color(0.88, 0.3, 0.55), "pisolino": Color(0.4, 0.42, 0.8)}[kind]
+		"nascondino": Color(0.45, 0.45, 0.5), "capriccio": Color(0.88, 0.3, 0.55), "pisolino": Color(0.4, 0.42, 0.8),
+		"peste_nera": Color(0.35, 0.5, 0.2), "rinascimento": Color(0.13, 0.62, 0.25), "testuggine": Color(0.75, 0.2, 0.2),
+		"panem_circenses": Color(0.85, 0.6, 0.2), "polvere_da_sparo": Color(0.2, 0.2, 0.25)}[kind]
+	if kind == "testuggine":                     # a red shield shell over her
+		draw_arc(Vector2(0, -Fighter.HERO_PIVOT), Fighter.HERO_PIVOT + 14, PI, TAU, 24, col, 4.0)
+	if kind == "peste_nera":                     # a sickly ring on the floor around her
+		draw_arc(Vector2.ZERO, PLACEHOLDER_PESTE_RADIUS, 0, TAU, 64, Color(col, 0.25), 2.0)
 	if kind == "pisolino":
 		for k in 3:                              # Zzz drifting up while she sleeps
 			var p := Vector2(14 + k * 9, -Fighter.HERO_PIVOT - 4 - k * 11 - fmod(time_left * 8.0, 6.0))

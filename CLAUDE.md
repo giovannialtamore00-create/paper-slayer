@@ -315,7 +315,7 @@
   act's scene (`Net.scene_for_act()`). Debug: `--act2`, `--act-break`, `--shot-frames=N`. Default font (no handwriting
   font yet). Not tested online with two real games. 898 tests pass.
   A3 done (2026-11-14): forget your cards (`scripts/story/forget_cards.gd`, after the act title, before level 2).
-  Author's rule: generic cards stay, Act I cards (`CardLibrary.act1_ids()` = Law cards outside the starter deck) are
+  Author's rule: generic cards stay, Act I cards (`CardLibrary.act1_ids()` = Law cards outside the starter deck + History cards) are
   forgotten except one B picks; no Act I card owned -> panel skipped. `Deck.forget()`, `Deck.owned()`,
   `CardLibrary.is_generic()`; weapons, abilities, passives and pets cleared (`go_to_act(2, true)`), stats kept. Cards
   on any canvas: `CardHandUI.paint_card()` (static; keeps textures in a static cache or they draw white). Online: pick
@@ -414,3 +414,10 @@
   columns, closets, walls, door barriers...; `FloorView.is_tall()`) stops all shots and blocks sight, drawn with a
   thick dark outline and a blue shadow; low furniture (desks, tables, benches, tombs, pits, kid tables, cots, cones,
   ball pit...: `SHOTS_PASS`) lets shots fly over. Fighter API only gained `LAYER_TALL`. 1429 tests pass.
+- M13 done (2026-11-18, branch `history-cards`): 11 History cards (`CardLibrary.HISTORY_CARDS`, Claude's placeholder
+  designs, listed in `PAPER_SLAYER_CARDS.md`): Catapulta (new target "spot": any point, `catapult_boulder.gd`),
+  Damnatio Memoriae (`Mob.blind`), Annibale (`Mob.scare`), Peste Nera / Rinascimento / Testuggine / Panem et Circenses /
+  Polvere da Sparo (`TimedEffect`), Vesuvio (`ash_cloud.gd` + freeze + damage), Corsi e Ricorsi, Nota a piè di Pagina.
+  Act I cards (forgotten in Act II). Art in `sketches/cards.html`, exported to `assets/cards/`. F11 /
+  `--showcase-history` (run `res://scenes/level_1.tscn`). Heal card removed everywhere (Panino replaces it).
+  1465 tests pass. Waiting for the author's playtest.

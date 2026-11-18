@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/level/dungeon.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/fighter.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/cards/card_hand_ui.gd" id="4"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Dungeon" type="Node2D" parent="."]
+script = ExtResource("2")
+act = 3
+
+[node name="Fighter" parent="." instance=ExtResource("3")]
+
+[node name="Camera" type="Camera2D" parent="Fighter"]
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Floor" type="Label" parent="HUD"]
+offset_left = 48.0
+offset_top = 8.0
+offset_right = 600.0
+offset_bottom = 40.0
+theme_override_colors/font_color = Color(0.13, 0.23, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.97, 0.95, 0.89, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
+text = "La Scuola Elementare"
+
+[node name="Stats" type="Label" parent="HUD"]
+offset_left = 48.0
+offset_top = 38.0
+offset_right = 700.0
+offset_bottom = 80.0
+theme_override_colors/font_color = Color(0.13, 0.23, 0.55, 0.85)
+theme_override_colors/font_outline_color = Color(0.97, 0.95, 0.89, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 14
+text = "DMG 1  ARMOR 0  SPEED 338"
+
+[node name="Help" type="Label" parent="HUD"]
+visible = false
+offset_left = 640.0
+offset_top = 10.0
+offset_right = 1216.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.13, 0.23, 0.55, 0.8)
+theme_override_colors/font_outline_color = Color(0.97, 0.95, 0.89, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 2
+autowrap_mode = 3
+text = "Cheats: F1 card · F2 -3 mana · F3 -3 HP · F4 new cards · F5 Law cards · F6 hammer · F7 fire mob · F8 ice mob · F9 boss · R restart · Esc pause"
+
+[node name="Cards" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="CardHand" type="Node2D" parent="Cards"]
+script = ExtResource("4")

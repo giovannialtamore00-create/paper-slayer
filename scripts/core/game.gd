@@ -12,6 +12,7 @@ const PLACEHOLDER_MANA_REGEN_SECONDS := 1.0   # +1 mana every this many seconds 
 var mana: int = MAX_MANA
 var confidence := 0
 var act := 1                  # 1 = university, 2 = kindergarten; set by the level scene when it loads (main.gd)
+var party_ready := false      # Act II: all 4 playground areas cleared -> the Ingresso throws the party (in progress())
 var _regen_timer := 0.0
 
 func _ready() -> void:
@@ -34,6 +35,7 @@ func reset() -> void:
 	mana_changed.emit(mana, MAX_MANA)
 	confidence = 0
 	confidence_changed.emit(confidence)
+	party_ready = false
 
 ## 0..1: how far the next +1 mana has refilled (0 when full).
 func regen_progress() -> float:

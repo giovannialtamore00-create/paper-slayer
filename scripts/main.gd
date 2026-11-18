@@ -55,6 +55,12 @@ func _ready() -> void:
 			_show_forget_pick.call_deferred()
 		elif arg == "--act2" and Game.act == 1:      # debug: straight into Act II
 			go_to_act.call_deferred(2)
+		elif arg == "--act3" and Game.act < 3:       # debug: straight into the Act III stub
+			go_to_act.call_deferred(3)
+		elif arg == "--party":                       # debug (level_2.tscn): playground cleared, outside the party
+			_debug_party.call_deferred()
+		elif arg.begins_with("--party-phase="):      # screenshot (with --party): the party at that step
+			_show_party_phase.call_deferred(int(arg.trim_prefix("--party-phase=")))
 		elif arg == "--showcase-crayon":             # screenshot (level_2.tscn): Bimba mid-swipe inside a scribble ring
 			_show_crayon.call_deferred()
 		elif arg == "--showcase":
@@ -202,6 +208,9 @@ func execute_command(cmd: Dictionary) -> void:
 	if cmd.has("popup"):
 		close_scissors_popup()
 		return
+	if cmd.has("party"):
+		advance_party()
+		return
 	match cmd.get("debug", ""):
 		"add_card": deck.add_card(cmd.id)
 		"mana": Game.add_mana(-3)
@@ -227,6 +236,7 @@ func go_to_boss() -> void:
 ## Story NPCs on the floor just built: the Proud Mom's last interact starts the act break.
 func _hook_story() -> void:
 	var d := get_node_or_null("Dungeon") as Dungeon
+	_add_party(d)
 	for npc in d.view.npcs:
 		if npc.has_signal("story_told") and not npc.story_told.is_connected(start_act_break):
 			npc.story_told.connect(start_act_break)
@@ -383,6 +393,73 @@ func _on_room_cleared(_room: String) -> void:
 	var d := get_node_or_null("Dungeon") as Dungeon
 	if Game.act == 2 and d and d.floors[d.floor_index].get("outdoor", false):
 		deck.find_kinder_card()
+		if not Game.party_ready and PARTY_AREAS.all(func(id): return d.cleared.has(id)):
+			start_party_call()
+
+const PARTY_AREAS := ["pista", "prato", "sabbiera", "orto"]   # all cleared -> the Ingresso throws the party (A11)
+const PLACEHOLDER_PARTY_CALL := "...musica?"                  # what Bimba hears from inside (author's text later)
+
+## Act II end (A11): the 4 playground areas are cleared. A bell rings and music comes from the Ingresso.
+func start_party_call() -> void:
+	Game.party_ready = true
+	for i in 3:
+		get_tree().create_timer(0.25 * i).timeout.connect(func(): Sfx.play("ding", 1.0 + 0.2 * i))
+	var bubble := SpeechBubble.new()
+	bubble.name = "PartyCall"
+	bubble.position = Vector2(0, -90)
+	fighter.add_child(bubble)
+	bubble.say(PLACEHOLDER_PARTY_CALL)
+
+## The party in the Ingresso (floor 0 of Act II, once `Game.party_ready`).
+func _add_party(d: Dungeon) -> void:
+	if Game.act != 2 or d.floor_index != 0 or not Game.party_ready or d.view.has_node("BirthdayParty"):
+		return
+	var party := BirthdayParty.new()
+	party.name = "BirthdayParty"
+	party.setup(fighter, d.view)
+	party.next_asked.connect(_on_party_next)
+	party.finished.connect(func(): go_to_act(3))
+	d.view.add_child(party)
+
+func _on_party_next() -> void:
+	if Net.running:
+		Net.queue_command({"party": "next"})     # both games move on at the same tick
+	else:
+		advance_party()
+
+func advance_party() -> void:
+	var d := get_node_or_null("Dungeon") as Dungeon
+	var party := d.view.get_node_or_null("BirthdayParty") as BirthdayParty if d else null
+	if party:
+		party.advance()
+
+## Debug `--party`: the 4 playground areas count as cleared and the fighter is in the hall outside the Ingresso.
+func _debug_party() -> void:
+	var d := get_node_or_null("Dungeon") as Dungeon
+	if d == null or d.act != 2:
+		return
+	for r in d.floors[1].rooms:
+		d.cleared[r.id] = true
+	Game.party_ready = true
+	d.go_to_floor(0, Vector2i(10, 17))
+
+## Screenshot: the party at step `n` (0 walking among the guests, 1 dialogue, 2 wish, 3 candles out + confetti,
+## 4 narration, 5 act title).
+func _show_party_phase(n: int) -> void:
+	var d := get_node_or_null("Dungeon") as Dungeon
+	var party := d.view.get_node_or_null("BirthdayParty") as BirthdayParty if d else null
+	if party == null:
+		return
+	fighter.teleport_to(FloorView.tile_center(Vector2i(11, 22)))
+	var phases := [BirthdayParty.Phase.WALK, BirthdayParty.Phase.DIALOGUE, BirthdayParty.Phase.WISH,
+		BirthdayParty.Phase.BLOW, BirthdayParty.Phase.OUTRO, BirthdayParty.Phase.TITLE]
+	party._set_phase(phases[clampi(n, 0, 5)])
+	if n == 0:
+		party.guests[0].talk()
+	elif n == 3:
+		party.t = 2.0                               # all candles out, cheering
+	elif n == 4:
+		party.t = 0.6                               # halfway typed
 
 ## Debug: the hand becomes the 13 Act II cards.
 func _show_kinder_cards() -> void:
@@ -467,7 +544,8 @@ func progress() -> Dictionary:
 		"pets": get_children().filter(func(n): return n is Mudino).size(), "mana": Game.mana,
 		"draw": Array(deck.draw_pile), "hand": Array(deck.hand), "played": Array(deck.played),
 		"free": deck.free_cards, "rewards": deck.pending_rewards, "found": deck.found.duplicate(),
-		"stolen": f.stolen.duplicate(true)}                 # the Baule Mio-Mio still holds them after the rejoin
+		"stolen": f.stolen.duplicate(true),                 # the Baule Mio-Mio still holds them after the rejoin
+		"party": Game.party_ready}
 
 func apply_progress(p: Dictionary) -> void:
 	if p.is_empty():
@@ -475,6 +553,7 @@ func apply_progress(p: Dictionary) -> void:
 	fighter.stolen = p.get("stolen", []).duplicate(true)
 	if fighter.stolen.any(func(s): return s.kind == "basic"):
 		fighter.weapons[0] = ""
+	Game.party_ready = p.get("party", false) and p.get("act", 1) == 2
 	var d := get_node_or_null("Dungeon")
 	if d:
 		d.cleared.clear()

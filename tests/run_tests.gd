@@ -116,6 +116,7 @@ func _run() -> void:
 	await _test_kinder_crowd_cards()
 	await _test_kinder_followers()
 	await _test_kinder_finding()
+	await _test_birthday_party()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -4995,3 +4996,89 @@ func _test_kinder_finding() -> void:
 	_check(deck.find_kinder_card() == "" and deck.found.size() == 13, "nothing more to find")
 	_main.apply_progress(p)
 	_check(_main.deck.found.size() == 5, "a rejoin restores the found list")
+
+func _test_birthday_party() -> void:
+	print("A11: birthday party, wish, Act III stub")
+	var c := await _kinder()
+	var d: Dungeon = c.d
+	var f = c.f
+	var game = c.game
+	_check(not game.party_ready and _main.progress().party == false, "no party at the start")
+	for r in d.floors[1].rooms:
+		if r.id != "pista":
+			d.cleared[r.id] = true
+	d.go_to_floor(1, d.arrival_tile(1))
+	await _frames(2)
+	var guard := 0
+	while not d.cleared.has("pista") and guard < 30:
+		guard += 1
+		for mob in d.view.living_mobs("pista"):
+			mob.execute()
+		await _frames(2)
+	_check(game.party_ready, "clearing the last playground area starts the party")
+	var call = f.get_node_or_null("PartyCall")
+	_check(call != null and call.visible, "Bimba hears it (a bubble)")
+	_check(_main.progress().party == true, "the party flag is in the progress for a rejoin")
+	# back inside: the Ingresso is decorated
+	d.go_to_floor(0, Vector2i(10, 17))
+	await _frames(2)
+	var party = d.view.get_node_or_null("BirthdayParty")
+	_check(party != null, "the Ingresso throws the party")
+	if party == null:
+		return
+	_check(party.guests.size() == 13, "13 guests (%d)" % party.guests.size())
+	var ids: Array = party.guests.map(func(g): return g.mob_id)
+	_check(ids.has("toy_chest") and ids.has("snail") and ids.has("glue_bottle"), "one of each Act II mob + the Baule Mio-Mio")
+	_check(party.guests.all(func(g): return not g.is_in_group("enemies") and g.hat != "" and g.sprite.texture != null),
+		"guests wear hats and can't be hit")
+	_check(party.has_node("Confetti") and party.phase == BirthdayParty.Phase.WAITING, "confetti falls, nothing starts outside")
+	_check(not f.silenced, "outside the Ingresso weapons still work")
+	# walk in: the dialogue
+	f.teleport_to(FloorView.tile_center(Vector2i(11, 21)))
+	await _frames(2)
+	_check(party.phase == BirthdayParty.Phase.DIALOGUE and f.silenced, "walking in starts the dialogue, weapons off")
+	_check(_main.get_node("Cards").process_mode == Node.PROCESS_MODE_DISABLED, "no card can be played at the party")
+	_check(not party.ask_next(), "a press right away does not skip it")
+	await _frames(30)
+	_check(party.ask_next(), "a press moves the dialogue on")
+	await _frames(1)
+	_check(party.phase == BirthdayParty.Phase.WALK, "dialogue over: free to walk")
+	# a guest talks, then the cake
+	var g = party.guests[0]
+	f.teleport_to(party.to_global(g.position + (party.cake_pos - g.position).normalized() * 50.0))
+	await _frames(1)
+	await _press("fighter_interact")
+	_check(g.bubble.visible, "interact near a guest: it talks")
+	f.teleport_to(party.to_global(party.cake_pos + Vector2(0, -80)))
+	await _frames(1)
+	await _press("fighter_interact")
+	_check(party.phase == BirthdayParty.Phase.WISH, "interact at the cake: the wish panel")
+	await _frames(30)
+	party.ask_next()
+	await _frames(1)
+	_check(party.phase == BirthdayParty.Phase.BLOW and party.candles_lit > 0, "confirm: blowing the candles")
+	await _frames_until(func(): return party.candles_lit == 0, 300)
+	_check(party.candles_lit == 0, "the candles go out one by one")
+	await _frames(5)
+	_check(party.guests.all(func(g2): return g2.bubble.visible), "the guests cheer")
+	await _frames_until(func(): return party.phase == BirthdayParty.Phase.FADE, 300)
+	await _frames(30)
+	_check(party.darkness() > 0.1 and party.darkness() < 1.0, "the screen fades to black")
+	await _frames_until(func(): return party.phase == BirthdayParty.Phase.OUTRO, 300)
+	_check(party.darkness() == 1.0 and party.shown_outro().length() < party.outro_text().length(), "narration typed letter by letter")
+	_check(not party.ask_next(), "no skipping a screen while it is typed")
+	await _frames_until(func(): return party.can_confirm(), 600)
+	party.ask_next()
+	await _frames(1)
+	_check(party.phase == BirthdayParty.Phase.TITLE, "last screen -> ATTO III")
+	var act2_main := _main
+	await _frames_until(func(): return current_scene != null and current_scene.scene_file_path == "res://scenes/level_3.tscn", 400)
+	_main = current_scene
+	act2_main.queue_free()
+	await _frames(2)
+	_check(_main != null and _main.scene_file_path == "res://scenes/level_3.tscn" and game.act == 3, "Act III loads (level 3)")
+	if _main and _main.has_node("Dungeon"):
+		var d3: Dungeon = _main.get_node("Dungeon")
+		_check(d3.floors[0].name == "La Scuola Elementare" and not game.party_ready, "Act III stub: one empty classroom, party over")
+		_check(not _main.fighter.silenced and _main.get_node("Cards").process_mode != Node.PROCESS_MODE_DISABLED, "weapons and cards work again")
+	_check(root.get_node("Net").scene_for_act(3) == "res://scenes/level_3.tscn", "online: act 3 maps to level 3")

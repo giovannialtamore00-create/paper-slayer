@@ -404,7 +404,7 @@
   --showcase-kinder --play=orsetto,paletta --shot-frames=60`. 1414 tests pass. Not tested online with two real
   games; followers are not restored on an online rejoin (same as the Stagista). Sounds come in A12.
   Open questions: `PAPER_SLAYER_ACT2.md` section 9.
-  Next: A11 Birthday party + wish + Act III stub (PAUSE: author's texts go in).
+  A11 built: see below.
 - Mob AI balance (built on branch `mob-ai`, now in main, 2026-11-17): walking into a room alerts its mobs one by one
   (`Mob.alert_all()`: nearest first, time grows with distance, at least `PLACEHOLDER_NOTICE_GAP` 0.7 s apart, slower
   with no line of sight; a hit wakes a mob at once; bosses and mobs back after loot wake at once). Mobs push apart
@@ -414,3 +414,14 @@
   columns, closets, walls, door barriers...; `FloorView.is_tall()`) stops all shots and blocks sight, drawn with a
   thick dark outline and a blue shadow; low furniture (desks, tables, benches, tombs, pits, kid tables, cots, cones,
   ball pit...: `SHOTS_PASS`) lets shots fly over. Fighter API only gained `LAYER_TALL`. 1429 tests pass.
+- A11 birthday party + wish + Act III stub done (branch `a11-party`, 2026-11-18). Clearing the 4 playground areas sets
+  `Game.party_ready` (in `main.progress()`): 3 bell dings + Bimba's bubble "...musica?". Floor 0 then gets
+  `BirthdayParty` (`scripts/story/birthday_party.gd`) in the Ingresso: bunting, balloons, banner, falling confetti,
+  2 food tables, round cake table with 5 candles, 13 guests in a ring (`party_guest.gd`: one of each Act II mob +
+  Mio-Mio, idle loop only, party hat drawn game-side, solid, not enemies). In the Ingresso: no weapons
+  (`fighter.silenced`) and cards stop. Walk in -> dialogue panel -> free to walk (interact = guest talks / cake) ->
+  wish panel -> candles out one by one, "Evviva!", confetti burst -> fade to black -> narration typed letter by letter
+  -> "ATTO III" -> `level_3.tscn` (act 3: one empty classroom, Level3Data; Bimba + Pastellone kept: default).
+  Confirm presses go out as net command `{"party": "next"}`. All texts are `PLACEHOLDER_*` in birthday_party.gd and
+  main.gd until the author sends them. Debug: `res://scenes/level_2.tscn -- --party --party-phase=0..5`, `--act3`.
+  1457 tests pass. Not merged into main. Next: A12 Sounds + web build + merge.

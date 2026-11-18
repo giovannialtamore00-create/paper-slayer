@@ -37,6 +37,8 @@ var _slide_t := 0.0
 func _ready() -> void:
 	if act == 2:
 		floors = Level2Data.FLOORS
+	elif act == 3:
+		floors = Level3Data.FLOORS
 	fighter = get_node(fighter_path)
 	fighter.died.connect(func(): _respawn_left = PLACEHOLDER_RESPAWN_DELAY)
 	camera = fighter.get_node_or_null("Camera")

@@ -222,10 +222,7 @@ Baule Mio-Mio's "Capriccio" attack and the Capriccio card share a name: the mob'
 ## 8. Milestones (one per session; each ends with headless tests + screenshot; commit `A<n>: <title>`)
 - A0-A10 built (merged into main 2026-11-18); details and Claude's defaults in CLAUDE.md Status and git history
   (`git show 303ccba:PAPER_SLAYER_ACT2.md`).
-- **A11 Birthday party + wish + Act III stub (PAUSE: author's texts go in).** Section 6. Done when: a test clears
-  the playground -> Ingresso decorated with 13 hatted guests that can't be hit -> dialogue -> cake -> wish panel ->
-  candles -> black -> narration -> `level_3.tscn` with act 3 (stepped frames); screenshots of the party and each
-  panel. Texts are placeholders until the author sends them.
+- A11 built (branch `a11-party`, 2026-11-18); see CLAUDE.md Status. Texts are placeholders until the author sends them.
 - **A12 Sounds + web build + merge.** `Sfx.MOB_SOUNDS` / `CARD_SOUNDS` for everything new, launch.json `act2-web`
   (port 5341), merge into main after the author's playtest.
 Online: every new input goes through `FighterInput` / card commands; new state (act, stolen items, castles, soggy

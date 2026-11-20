@@ -188,7 +188,7 @@
   games reload the level from it at tick 0 with a new seed: the room being fought resets, timed card effects end.
   Rejoiner gets the role the other player doesn't have. Tests swap `Net.link_factory` for fake links. Real test:
   headless Edge, host page killed mid-game, fresh page joined by code, same state hash after. 455 tests pass.
-- Online fix (2026-11-20, not committed): a partner still loading the level is not "gone" (`Net.PLACEHOLDER_LOAD_WAIT`
+- Online fix (2026-11-20, commit d9792a2): a partner still loading the level is not "gone" (`Net.PLACEHOLDER_LOAD_WAIT`
   60 s while tick is 0; 8 s rule after), and the disconnect text shows why ("no data for 9 s", "connection: …").
   1434 checks pass. Not tested with two real devices.
 - Online plan (author's idea, 2026-11-20, not built yet): O6 start lobby. Host and joiner wait together on a lobby

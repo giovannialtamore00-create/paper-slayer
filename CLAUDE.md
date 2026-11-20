@@ -188,6 +188,14 @@
   games reload the level from it at tick 0 with a new seed: the room being fought resets, timed card effects end.
   Rejoiner gets the role the other player doesn't have. Tests swap `Net.link_factory` for fake links. Real test:
   headless Edge, host page killed mid-game, fresh page joined by code, same state hash after. 455 tests pass.
+- Online fix (2026-11-20, not committed): a partner still loading the level is not "gone" (`Net.PLACEHOLDER_LOAD_WAIT`
+  60 s while tick is 0; 8 s rule after), and the disconnect text shows why ("no data for 9 s", "connection: …").
+  1434 checks pass. Not tested with two real devices.
+- Online plan (author's idea, 2026-11-20, not built yet): O6 start lobby. Host and joiner wait together on a lobby
+  screen after the code is entered (both roles shown, "Partner connected"); the level loads only when Start is
+  pressed (default: host presses Start; guest sees "Waiting for host to start"). Done when: in `duo.html` both copies
+  show the lobby, nothing loads before Start, Start puts both in the game at tick 0, the guest leaving the lobby sends
+  the host back to "Waiting for a player"; tests pass.
 - NPCs + card drawing rule above committed as `N1` on `m8-hammer` (2026-10-31).
 - M12 Pile of Documents (branch `loot-piles`, folder `Papers Slayers-loot`): one glowing pile per Law/History room
   (`"loot"` tile in `level_data.gd`, `scripts/level/document_pile.gd`, solid). Square next to it = pile hit (no mana,

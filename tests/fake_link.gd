@@ -17,6 +17,7 @@ var sent: Array = []
 var next_cmds: Array = []       # commands sent with the next answer
 var state := 0
 var error := ""
+var status := ""
 
 func open(_code: String) -> void:
 	how = "open"

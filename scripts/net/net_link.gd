@@ -21,6 +21,7 @@ var state := State.IDLE
 var is_host := false
 var code := ""
 var error := ""
+var status := ""               # last status text (shown when the partner is lost)
 var taken := false             # open() failed because someone already holds this room code
 var _id := ""
 var _remote_id := ""
@@ -70,6 +71,7 @@ func _connect_server(id: String) -> void:
 
 func _set_state(s: State, text: String) -> void:
 	state = s
+	status = text
 	status_changed.emit(text)
 
 func _fail(text: String) -> void:

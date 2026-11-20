@@ -105,6 +105,7 @@ func _run() -> void:
 	await _test_online_same_game()
 	await _test_online_same_fight()
 	await _test_online_resync_and_leave()
+	await _test_online_slow_loading_partner()
 	await _test_online_host_migration()
 	await _test_online_rejoin_as_guest()
 	await _test_online_rejoin_from_menu()
@@ -4198,7 +4199,7 @@ var input_setup: Node:
 
 var _links := []      # fake links Net made while reconnecting (newest last)
 
-func _start_online(role: String, host_side := true, the_seed := 77):
+func _start_online(role: String, host_side := true, the_seed := 77, held := false):
 	_links.clear()
 	net.link_factory = func():     # never a real connection in tests
 		var l = load("res://tests/fake_link.gd").new()
@@ -4206,6 +4207,7 @@ func _start_online(role: String, host_side := true, the_seed := 77):
 		_links.append(l)
 		return l
 	var fake = load("res://tests/fake_link.gd").new()
+	fake.hold = held             # partner still loading: no answers yet
 	net.start_with_link(fake, host_side, role, the_seed)
 	await _load_level()
 	net.code = "TEST"
@@ -4995,3 +4997,28 @@ func _test_kinder_finding() -> void:
 	_check(deck.find_kinder_card() == "" and deck.found.size() == 13, "nothing more to find")
 	_main.apply_progress(p)
 	_check(_main.deck.found.size() == 5, "a rejoin restores the found list")
+
+## The partner's level loads slowly: no packets at tick 0 is not "partner gone" (8 s rule only after
+## the first tick); once playing, 8 s of silence is, and the screen says why.
+func _test_online_slow_loading_partner() -> void:
+	print("online: partner still loading the level")
+	var fake = await _start_online(net.ROLE_FIGHTER, true, 77, true)
+	await _frames(5)
+	_check(net.tick == 0, "no answer yet: still at tick 0 (tick %d)" % net.tick)
+	net.silence = net.LEFT_AFTER + 2.0
+	await _frames(3)
+	_check(not net.partner_left, "10 s without packets while the partner loads: still waiting")
+	net.silence = net.PLACEHOLDER_LOAD_WAIT + 1.0
+	await _frames(3)
+	_check(net.partner_left and net.left_reason.begins_with("no data"), "after the load wait: partner gone (%s)" % net.left_reason)
+	net._reset_session()
+	fake = await _start_online(net.ROLE_FIGHTER)
+	await _frames(10)
+	_check(net.tick > 0, "partner answers: ticks run")
+	fake.hold = true
+	await _frames(10)            # answers already on the way arrive first
+	net.silence = net.LEFT_AFTER + 1.0
+	await _frames(3)
+	_check(net.partner_left and net._wait_label.text.contains("(no data for"), "while playing, 8 s silence = gone, reason shown: %s" % net._wait_label.text.get_slice("\n", 0))
+	net._reset_session()
+	input_setup.build()

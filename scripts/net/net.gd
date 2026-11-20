@@ -24,6 +24,7 @@ const PLACEHOLDER_INPUT_DELAY := 4      # ticks (1 tick = 1/60 s): input lag tha
 const HASH_EVERY := 30                  # ticks between state checks
 const WAIT_SHOW := 0.35                 # s stuck before "Waiting for partner…" shows
 const LEFT_AFTER := 8.0                 # s without any packet = partner gone
+const PLACEHOLDER_LOAD_WAIT := 60.0     # s the partner may take to load the level (no tick run yet) before counting as gone
 const PING_EVERY := 1.0
 const PLACEHOLDER_RETRY_EVERY := 2.0    # s between tries to get the room code back
 const PLACEHOLDER_MAX_TRIES := 150      # about 5 min of tries, then "Couldn't reconnect"
@@ -43,6 +44,7 @@ var current_tick := -1         # tick being simulated right now
 var stall := 0.0               # s the game has been waiting for the partner
 var silence := 0.0             # s since the last packet
 var partner_left := false
+var left_reason := ""          # why the partner counted as gone (shown on screen)
 var ping_ms := -1
 var desyncs := 0
 var corrections := 0
@@ -177,6 +179,7 @@ func attach(root: Node) -> void:
 	_seed_counter = 0
 	if online:
 		running = true
+		silence = 0.0          # our own level loading is not the partner's silence
 		InputSetup.any_pad_for("fighter_" if role == ROLE_FIGHTER else "cards_")
 
 func detach(root: Node) -> void:
@@ -330,16 +333,21 @@ func _receive(delta: float) -> void:
 				_resume(msg[1], msg[3])     # packets after this one belong to the new session
 			&"B":
 				if running:
-					_lose_partner()
-	if running and not partner_left and (silence > LEFT_AFTER or link.is_lost()):
-		_lose_partner()
+					_lose_partner("they went back to the menu")
+	if running and not partner_left:
+		var limit := LEFT_AFTER if tick > 0 else PLACEHOLDER_LOAD_WAIT   # tick 0: partner may still be loading
+		if link.is_lost():
+			_lose_partner("connection: %s" % link.status)
+		elif silence > limit:
+			_lose_partner("no data for %d s" % int(silence))
 
 # ---------- partner gone: take the room back, rejoin ----------
 
-func _lose_partner() -> void:
+func _lose_partner(reason := "") -> void:
 	if partner_left:
 		return
 	partner_left = true
+	left_reason = reason
 	_tries = 0
 	_reconnect(true)
 
@@ -470,7 +478,7 @@ func _update_ui() -> void:
 	elif gave_up:
 		_wait_label.text = "Couldn't reconnect"
 	else:
-		_wait_label.text = "Partner disconnected\nWaiting for them to rejoin with code %s" % code
+		_wait_label.text = "Partner disconnected (%s)\nWaiting for them to rejoin with code %s" % [left_reason, code]
 
 # ---------- browser test hooks ----------
 

@@ -4304,7 +4304,19 @@ func _test_online_cards() -> void:
 	fake.next_cmds = [{"play": 0, "id": "rage"}]
 	await _frames(net.PLACEHOLDER_INPUT_DELAY + 4)
 	_check(deck.played.has("rage") and not deck.hand.has("rage"), "partner's play finds its card by name")
+	# the input delay follows the connection: up at once on a slow ping, down one tick per good ping
+	net._adapt_delay(300)
+	_check(net.input_delay == 11, "a 300 ms ping raises the input delay to 11 ticks (now %d)" % net.input_delay)
+	net._adapt_delay(2000)
+	_check(net.input_delay == net.PLACEHOLDER_MAX_INPUT_DELAY, "a huge ping stops at the max delay")
+	for i in 5:
+		net._adapt_delay(10)
+	_check(net.input_delay == net.PLACEHOLDER_MAX_INPUT_DELAY - 1, "stays up while the slow ping is among the last 5, then lowers one tick")
+	for i in 20:
+		net._adapt_delay(10)
+	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY, "never below the minimum delay")
 	net._reset_session()
+	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY, "a new session starts at the minimum delay")
 
 ## Same seed and same inputs = same game (what keeps two screens together).
 func _online_run(the_seed: int) -> Array:

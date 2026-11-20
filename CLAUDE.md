@@ -427,3 +427,10 @@
   ball pit...: `SHOTS_PASS`) lets shots fly over. Fighter API only gained `LAYER_TALL`. 1429 tests pass.
 - Scissors deal double damage (`Fighter.PLACEHOLDER_SCISSOR_DAMAGE` 2 x `attack_damage`, snip and spin only;
   Pastellone, slap, hammer and paper balls unchanged). Tests pass.
+- P1 Patch 1.1 (branch `patch-1-1`): online lag + desync fixes. Input delay now adapts to the ping (`Net.input_delay`,
+  4..`PLACEHOLDER_MAX_INPUT_DELAY` 15 ticks, up at once, down 1 per ping; shown in the status label). Desyncs fixed:
+  Document Pile smash timers ran on screen frames (now game ticks), Pioggia graffette online uses a standard
+  1280x720 screen around the fighter (not each window's shape), Golem clones' first shot no longer random.
+  Tools: `tests/sync_probe.gd` (record a fight at 60 fps, replay at 23: must print "same"), `tools/sync_check.mjs`
+  (two browser games in one page, `?lag=&jitter=` fake delay; needs the web build served on 5345 + `tools/duo.html`).
+  At 50 ms lag + 40 ms jitter the game waited 50% of frames before, 2.5% after; no desyncs. 1459 checks pass.

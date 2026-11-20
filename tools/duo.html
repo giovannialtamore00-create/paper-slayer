@@ -1,12 +1,13 @@
 <!doctype html>
-<!-- Test page: two copies of the game side by side, one hosts a room, the other joins it.
+<!-- Test page (?lag=ms&jitter=ms fakes a slow connection): two copies of the game side by side, one hosts a room, the other joins it.
      Both wait in the lobby: press Start in the host copy (or call psStart() in its frame). -->
 <html><head><meta charset="utf-8"><title>Paper Slashers - online test</title>
 <style>body{margin:0;display:flex;background:#ddd}iframe{width:50vw;height:100vh;border:0}</style></head>
 <body><script>
 const code = new URLSearchParams(location.search).get("code") || ("T" + Math.random().toString(36).slice(2, 5).toUpperCase().replace(/[^A-Z2-9]/g, "X"));
 const role = new URLSearchParams(location.search).get("role") || "fighter";
-const a = document.createElement("iframe"); a.id = "host"; a.src = "index.html?host=" + role + "&code=" + code;
+const extra = ["lag", "jitter"].filter(k => new URLSearchParams(location.search).has(k)).map(k => "&" + k + "=" + new URLSearchParams(location.search).get(k)).join("");
+const a = document.createElement("iframe"); a.id = "host"; a.src = "index.html?host=" + role + "&code=" + code + extra;
 document.body.appendChild(a);
-setTimeout(() => { const b = document.createElement("iframe"); b.id = "guest"; b.src = "index.html?join=" + code; document.body.appendChild(b); }, 6000);
+setTimeout(() => { const b = document.createElement("iframe"); b.id = "guest"; b.src = "index.html?join=" + code + extra; document.body.appendChild(b); }, 6000);
 </script></body></html>

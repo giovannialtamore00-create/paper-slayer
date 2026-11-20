@@ -65,7 +65,8 @@ func hit(by: Fighter) -> void:
 		smash_left = PLACEHOLDER_SMASH_TIME
 		fighter.rooted = true
 
-func _process(delta: float) -> void:
+## Game ticks, not screen frames: online both games must end the smash on the same tick.
+func _physics_process(delta: float) -> void:
 	_t += delta
 	if state == State.SMASHING:
 		smash_left -= delta
@@ -75,6 +76,8 @@ func _process(delta: float) -> void:
 		_burst_t += delta
 		if _burst_t > 0.9:
 			queue_free()
+
+func _process(_delta: float) -> void:
 	queue_redraw()
 
 func _burst() -> void:

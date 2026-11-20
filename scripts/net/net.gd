@@ -22,7 +22,10 @@ const ROLE_CARDS := "cards"
 const MENU_SCENE := "res://scenes/menu.tscn"
 const GAME_SCENE := "res://scenes/level_1.tscn"
 const ACT2_SCENE := "res://scenes/level_2.tscn"
-const PLACEHOLDER_INPUT_DELAY := 4      # ticks (1 tick = 1/60 s): input lag that hides the connection's delay
+const PLACEHOLDER_INPUT_DELAY := 4      # ticks (1 tick = 1/60 s): smallest input lag that hides the connection's delay
+const PLACEHOLDER_MAX_INPUT_DELAY := 15 # ticks (250 ms): the most input lag a slow connection gets
+const DELAY_MARGIN := 2                 # ticks on top of half the worst recent ping (covers jitter)
+const PING_SAMPLES := 5                 # recent pings looked at (the worst one counts)
 const HASH_EVERY := 30                  # ticks between state checks
 const WAIT_SHOW := 0.35                 # s stuck before "Waiting for partner…" shows
 const LEFT_AFTER := 8.0                 # s without any packet = partner gone
@@ -48,6 +51,8 @@ var silence := 0.0             # s since the last packet
 var partner_left := false
 var left_reason := ""          # why the partner counted as gone (shown on screen)
 var ping_ms := -1
+var input_delay := PLACEHOLDER_INPUT_DELAY   # ticks; grows with a slow connection (else the game keeps waiting)
+var _pings: Array[int] = []
 var desyncs := 0
 var corrections := 0
 var gave_up := false           # reconnect tries used up
@@ -78,6 +83,13 @@ var _retry_left := 0.0
 var _js_cb := []
 var url_start_used := false   # menu: ?host= / ?join= test shortcuts run once per page load
 var lobby_partner := false    # lobby: both players connected, waiting for the host's Start
+var stalled_frames := 0       # test counter: physics frames spent waiting for the partner
+var _test_lag := 0.0          # browser tests: ?lag=ms&jitter=ms delays every packet we send (fake internet)
+var _test_jitter := 0.0
+var _test_out := []           # [release time ms, bytes], released in order
+var _test_rng := RandomNumberGenerator.new()   # own dice: the game's randf() must not change in tests
+var test_log = null           # sync probe: Dictionary tick -> [qx, qy, buttons] of every fighter frame sent
+var test_feed = null          # sync probe: Dictionary tick -> [qx, qy, buttons] replayed instead of the keys
 var reopening := false        # lobby: the guest left, the host is opening the same room code again
 
 func _ready() -> void:
@@ -85,6 +97,11 @@ func _ready() -> void:
 	process_physics_priority = -1000
 	_build_ui()
 	_setup_js_hooks()
+	for arg in _url_args():
+		if arg.begins_with("lag="):
+			_test_lag = float(arg.trim_prefix("lag="))
+		elif arg.begins_with("jitter="):
+			_test_jitter = float(arg.trim_prefix("jitter="))
 
 var online: bool:
 	get: return mode == Mode.ONLINE
@@ -135,6 +152,8 @@ func _reset_session() -> void:
 	resume_progress = null
 	_clear_lockstep()
 	ping_ms = -1
+	input_delay = PLACEHOLDER_INPUT_DELAY
+	_pings.clear()
 	desyncs = 0
 	corrections = 0
 	InputSetup.build()      # back to the local 2-player controls
@@ -228,6 +247,7 @@ func queue_command(cmd: Dictionary) -> void:
 func _physics_process(delta: float) -> void:
 	if link == null:
 		return
+	_flush_test_lag()
 	_receive(delta)
 	if mode == Mode.ONLINE and not running:
 		return                        # game scene still loading
@@ -245,7 +265,7 @@ func _physics_process(delta: float) -> void:
 		_update_ui()
 		return
 	_collect_local_buttons()
-	while _sent_tick < tick + PLACEHOLDER_INPUT_DELAY:
+	while _sent_tick < tick + input_delay:
 		_send_frame(_sent_tick)
 		_sent_tick += 1
 	if _remote.has(tick):
@@ -253,6 +273,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		get_tree().paused = true
 		stall += delta
+		stalled_frames += 1
 	_update_ui()
 
 ## Lobby (menu screen): nothing loads until the host presses Start. Host: when the guest connects, tell
@@ -346,14 +367,34 @@ func _send_frame(t: int) -> void:
 		for i in BUTTONS.size():
 			if Input.is_action_pressed(BUTTONS[i]):
 				buttons |= 1 << (i + HELD_SHIFT)
+		if test_feed != null:                  # sync probe replay: the recorded input instead of the keys
+			var r: Array = test_feed.get(t, [0, 0, 0])
+			qx = r[0]
+			qy = r[1]
+			buttons = r[2]
 	var frame := [t, qx, qy, buttons, _pending_cmds.duplicate()]
+	if test_log != null:
+		test_log[t] = [qx, qy, buttons]
 	_pending_cmds.clear()
 	_local[t] = frame
 	_send([&"F"] + frame)
 
 func _send(msg: Array) -> void:
-	if link:
-		link.send(var_to_bytes(msg))
+	if not link:
+		return
+	if _test_lag > 0.0 or _test_jitter > 0.0:
+		var at := Time.get_ticks_msec() + _test_lag + _test_rng.randf() * _test_jitter
+		if not _test_out.is_empty():
+			at = maxf(at, _test_out[-1][0])      # ordered channel: never overtake
+		_test_out.append([at, var_to_bytes(msg)])
+		return
+	link.send(var_to_bytes(msg))
+
+func _flush_test_lag() -> void:
+	while not _test_out.is_empty() and _test_out[0][0] <= Time.get_ticks_msec():
+		if link:
+			link.send(_test_out[0][1])
+		_test_out.pop_front()
 
 func _receive(delta: float) -> void:
 	var packets: Array = link.poll(delta)
@@ -381,6 +422,7 @@ func _receive(delta: float) -> void:
 				_send([&"Q", msg[1]])
 			&"Q":
 				ping_ms = Time.get_ticks_msec() - int(msg[1])
+				_adapt_delay(ping_ms)
 			&"H":
 				_remote_hashes[msg[1]] = [msg[2], msg[3]]
 				_compare_hash(msg[1])
@@ -403,6 +445,21 @@ func _receive(delta: float) -> void:
 			_lose_partner("connection: %s" % link.status)
 		elif silence > limit:
 			_lose_partner("no data for %d s" % int(silence))
+
+## Lockstep only runs smoothly if each input arrives before its tick: the input delay must be longer than the
+## trip to the partner (half the ping). Too short = the game stops every few frames to wait (stutter, slow
+## motion). Grows at once to cover the worst recent ping, shrinks one tick per ping when the line is better.
+## Each game sets its own: a frame is never skipped (shrinking just sends nothing until the tick catches up).
+func _adapt_delay(ms: int) -> void:
+	_pings.append(ms)
+	if _pings.size() > PING_SAMPLES:
+		_pings.pop_front()
+	var trip_ticks := ceili(float(_pings.max()) * 0.5 / (1000.0 / Engine.physics_ticks_per_second))
+	var want := clampi(trip_ticks + DELAY_MARGIN, PLACEHOLDER_INPUT_DELAY, PLACEHOLDER_MAX_INPUT_DELAY)
+	if want > input_delay:
+		input_delay = want
+	elif want < input_delay:
+		input_delay -= 1
 
 # ---------- partner gone: take the room back, rejoin ----------
 
@@ -534,6 +591,7 @@ func _update_ui() -> void:
 		return
 	_status_label.text = "Online · room %s · you: %s · ping %s" % [code, "Fighter" if role == ROLE_FIGHTER else "Cards",
 		("%d ms" % ping_ms) if ping_ms >= 0 else "…"]
+	_status_label.text += " · delay %d" % input_delay
 	if desyncs > 0:
 		_status_label.text += " · resynced %d" % corrections
 	if not partner_left:
@@ -563,7 +621,9 @@ func _setup_js_hooks() -> void:
 			_main.debug_play(int(args[0]), Vector2(float(args[1]), float(args[2]))))
 	var start = JavaScriptBridge.create_callback(func(_args): start_game())
 	var leave_cb = JavaScriptBridge.create_callback(func(_args): leave())
-	_js_cb = [press, release, card, start, leave_cb]
+	var cmd_cb = JavaScriptBridge.create_callback(func(args): queue_command(JSON.parse_string(str(args[0]))))
+	_js_cb = [press, release, card, start, leave_cb, cmd_cb]
+	w.psCmd = cmd_cb           # tests: a debug command, e.g. {"debug": "spawn", "id": "ember_imp"}
 	w.psPress = press
 	w.psRelease = release
 	w.psCard = card
@@ -577,7 +637,8 @@ func _process(_delta: float) -> void:
 		"tick": tick, "stall": stall, "left": partner_left, "ping": ping_ms, "desyncs": desyncs,
 		"host": is_host, "tries": _tries, "partner": lobby_partner, "started": _started,
 		"scene": str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else "", "gave_up": gave_up, "lobby": link.state if link else -1, "error": link.error if link else "",
-		"ws": link._ws.get_ready_state() if link and link._ws else -1, "phys": Engine.get_physics_frames()}
+		"ws": link._ws.get_ready_state() if link and link._ws else -1, "phys": Engine.get_physics_frames(),
+		"stalled": stalled_frames, "corr": corrections, "delay": input_delay, "fps": Engine.get_frames_per_second()}
 	if _main and _main.has_method("debug_state"):
 		s.merge(_main.debug_state())
 	JavaScriptBridge.get_interface("window").psState = JSON.stringify(s)

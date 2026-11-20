@@ -28,7 +28,8 @@ func _init() -> void:
 func _ready() -> void:
 	super()
 	home = position
-	_t = randf() * PLACEHOLDER_SHOT_GAP * 0.5     # not all clones fire together
+	# not all clones fire together; from where it appeared, not randf(): online both games pick the same
+	_t = float(absi(hash(Vector2i(position))) % 1000) / 1000.0 * PLACEHOLDER_SHOT_GAP * 0.5
 	body.modulate = TINT
 
 ## Physical hit or Sentenza: pops.

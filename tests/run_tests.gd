@@ -321,7 +321,7 @@ func _test_snip_combo() -> void:
 	f.attack_damage = 2
 	var before: int = front.damage_taken
 	await _press("fighter_attack_1")
-	_check(front.damage_taken - before == 2, "snip deals attack_damage (cards change it)")
+	_check(front.damage_taken - before == 2 * Fighter.PLACEHOLDER_SCISSOR_DAMAGE, "snip deals attack_damage x scissor damage (cards change it)")
 
 func _test_dash() -> void:
 	print("dash (Cross / Space)")
@@ -381,7 +381,7 @@ func _test_level_dummies() -> void:
 	d.fighter.teleport_to(dummy.global_position + Vector2(-50, 0))
 	d.fighter.facing = Vector2.RIGHT
 	await _press("fighter_attack_1")
-	_check(dummy.hits == 1 and dummy.damage_taken == 1, "snip hits a dummy")
+	_check(dummy.hits == 1 and dummy.damage_taken == 2, "snip hits a dummy (deals 2)")
 	d.go_to_floor(1, LevelData.FLOORS[0].stairs[0].arrive)
 	await _frames(2)
 	_check(d.view.get_children().filter(func(n): return n is TrainingDummy).is_empty(), "no dummies on the Law floor")
@@ -1786,14 +1786,14 @@ func _test_law_cards() -> void:
 	var e := _fake_enemy(f.global_position + Vector2(40, 0))
 	f.attack()
 	await _frames(80)
-	_check(e.damage_taken == 1, "a normal snip deals 1")
+	_check(e.damage_taken == 2, "a normal snip deals 2")
 	c.deck.play(0, {"fighter": f})
 	f.attack()
 	await _frames(80)
-	_check(e.damage_taken == 3, "Prova schiacciante: the next snip deals 2")
+	_check(e.damage_taken == 6, "Prova schiacciante: the next snip deals 4")
 	f.attack()
 	await _frames(80)
-	_check(e.damage_taken == 4 and f.next_hit_multiplier == 1, "then back to 1")
+	_check(e.damage_taken == 8 and f.next_hit_multiplier == 1, "then back to 1")
 	# Condono: +2 mana (no bad effects exist yet).
 	c = await _cards(["condono"])
 	c.game.add_mana(4 - c.game.MAX_MANA)

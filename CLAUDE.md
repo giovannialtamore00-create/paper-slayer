@@ -425,3 +425,5 @@
   columns, closets, walls, door barriers...; `FloorView.is_tall()`) stops all shots and blocks sight, drawn with a
   thick dark outline and a blue shadow; low furniture (desks, tables, benches, tombs, pits, kid tables, cots, cones,
   ball pit...: `SHOTS_PASS`) lets shots fly over. Fighter API only gained `LAYER_TALL`. 1429 tests pass.
+- Scissors deal double damage (`Fighter.PLACEHOLDER_SCISSOR_DAMAGE` 2 x `attack_damage`, snip and spin only;
+  Pastellone, slap, hammer and paper balls unchanged). Tests pass.

@@ -25,6 +25,7 @@ signal killed(enemy: Node)                 # an enemy she hit died (not card kil
 const PLACEHOLDER_MAX_HEALTH := 10
 const PLACEHOLDER_MOVE_SPEED := 338.0
 const PLACEHOLDER_ATTACK_DAMAGE := 1
+const PLACEHOLDER_SCISSOR_DAMAGE := 2        # x attack_damage, scissors only (snip and spin)
 const PLACEHOLDER_SNIP_RANGE := 54.0          # px from the fighter's centre
 const PLACEHOLDER_SNIP_ARC_DEG := 110.0       # cone in front of the fighter
 const SNIP_TARGET_RADIUS := 14.0              # a mob's body (mob.gd): touching the cone counts as a hit
@@ -363,7 +364,7 @@ func attack() -> void:
 	var hits := 0
 	var crayon := has_crayon()
 	# The Pastellone is blunt: its own base damage instead of the scissors', and it shoves what it hits.
-	var damage := attack_damage - PLACEHOLDER_ATTACK_DAMAGE + PLACEHOLDER_CRAYON_DAMAGE if crayon else attack_damage
+	var damage := attack_damage - PLACEHOLDER_ATTACK_DAMAGE + PLACEHOLDER_CRAYON_DAMAGE if crayon else attack_damage * PLACEHOLDER_SCISSOR_DAMAGE
 	if slap:
 		damage = PLACEHOLDER_SLAP_DAMAGE
 	for e in get_tree().get_nodes_in_group("enemies"):

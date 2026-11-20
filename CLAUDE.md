@@ -191,7 +191,7 @@
 - Online fix (2026-11-20, commit d9792a2): a partner still loading the level is not "gone" (`Net.PLACEHOLDER_LOAD_WAIT`
   60 s while tick is 0; 8 s rule after), and the disconnect text shows why ("no data for 9 s", "connection: …").
   1434 checks pass. Not tested with two real devices.
-- O6 start lobby done (branch `o6-lobby`, folder `Papers Slayers-o6`): once the guest connects, the host sends "L"
+- O6 start lobby done (merged into main 2026-11-20 from branch `o6-lobby`): once the guest connects, the host sends "L"
   (guest's role) and both menus show the lobby (room code, "Partner connected", both roles). Only the host has Start
   (`Net.start_game()`); the guest sees "Waiting for host to start…". Nothing loads before Start; Start sends "S" and
   both load the level at tick 0. Guest leaves (Leave or drops) -> host opens the same code again, "Waiting for a

@@ -109,6 +109,7 @@ func _run() -> void:
 	await _test_online_host_migration()
 	await _test_online_rejoin_as_guest()
 	await _test_online_rejoin_from_menu()
+	await _test_online_lobby()
 	_test_menu_scene()
 	_test_kindergarten_art()
 	await _test_kinder_cards_basics()
@@ -4437,6 +4438,97 @@ func _test_online_rejoin_from_menu() -> void:
 	await _after_rejoin()
 	_check(net.running and net.role == net.ROLE_CARDS and _main.progress().floor == 1, "in the game as Cards, on the host's floor")
 	net._reset_session()
+
+## O6 start lobby: menu with fake links; only the first link connects by itself (reopened rooms wait).
+func _lobby_menu() -> Node:
+	if is_instance_valid(_main):      # the level an earlier lobby started must not keep running
+		_main.queue_free()
+		_main = null
+		await process_frame
+	_links.clear()
+	net.link_factory = func():
+		var l = load("res://tests/fake_link.gd").new()
+		l.connected = _links.is_empty()
+		_links.append(l)
+		return l
+	var m: Node = load("res://scenes/menu.tscn").instantiate()
+	root.add_child(m)
+	current_scene = m
+	await _frames(2)
+	return m
+
+func _sent_types(l) -> Array:
+	return l.sent.map(func(s): return s[0])
+
+func _test_online_lobby() -> void:
+	print("online: start lobby (O6)")
+	# host: partner connects -> lobby, nothing loads until Start
+	var m = await _lobby_menu()
+	m._host(net.ROLE_FIGHTER)
+	await _frames(30)
+	var l = _links[0]
+	_check(net.lobby_partner and _sent_types(l).has(&"L"), "host sees the partner and tells them their role")
+	_check(l.sent.filter(func(s): return s[0] == &"L")[0][1] == net.ROLE_CARDS, "guest gets the other role")
+	_check(m._lobby_box.visible and not m._main_box.visible and m._start.visible and not m._lobby_wait.visible,
+		"host lobby: both roles, Start shown")
+	_check(m._lobby_roles.text.contains("Fighter: you") and m._lobby_roles.text.contains("Card player: your friend"),
+		"roles shown (%s)" % m._lobby_roles.text.replace("\n", " / "))
+	_check(not net.running and not net._started and current_scene == m, "nothing loads before Start")
+	# guest leaves the lobby -> host back to waiting on the same code
+	l.push([&"B"])
+	await _frames(3)
+	_check(_links.size() == 2 and _links[1].how == "open" and not net.lobby_partner, "guest left: room opened again")
+	_check(not m._lobby_box.visible and m._main_box.visible and m._cancel.visible, "host back on the waiting screen")
+	_links[1].status_changed.emit("Room open")
+	_check(m._status.text.begins_with("Waiting for a player"), "says Waiting for a player (%s)" % m._status.text)
+	_links[1].connected = true
+	await _frames(3)
+	_check(net.lobby_partner and m._lobby_box.visible, "a new player joins the lobby")
+	_links[1].lost = true            # guest closed the page without saying goodbye
+	await _frames(3)
+	_check(_links.size() == 3 and _links[2].how == "open" and not net.lobby_partner, "guest dropped: room opened again")
+	_links[2].connected = true
+	await _frames(3)
+	# Start -> both into the game at tick 0
+	net.start_game()
+	var s: Array = _links[2].sent.filter(func(x): return x[0] == &"S")
+	_check(s.size() == 1 and s[0][2] == net.ROLE_CARDS, "Start sends the seed and the guest's role")
+	await _frames(10)
+	_main = current_scene
+	_check(net.running and _main != m and _main.has_node("Dungeon"), "Start loads the level")
+	_check(net.tick > 0 and net.tick <= 10, "lockstep starts at tick 0 (now %d)" % net.tick)
+	net._reset_session()
+	# guest: role from the host, waits for Start, Start from the host loads the level
+	m = await _lobby_menu()
+	m._code_edit.text = "ABCD"
+	m._join()
+	await _frames(5)
+	_check(not net.lobby_partner and not m._lobby_box.visible, "guest: no lobby before the host says hello")
+	_links[0].push([&"L", net.ROLE_CARDS])
+	await _frames(3)
+	_check(net.lobby_partner and net.role == net.ROLE_CARDS and m._lobby_box.visible and m._lobby_wait.visible
+		and not m._start.visible, "guest lobby: Waiting for host to start, no Start button")
+	_check(m._lobby_roles.text.contains("Card player: you"), "guest sees their role (%s)" % m._lobby_roles.text.replace("\n", " / "))
+	net.start_game()
+	await _frames(5)
+	_check(not net.running and current_scene == m and not _sent_types(_links[0]).has(&"S"), "guest can't start")
+	_links[0].push([&"S", 321, net.ROLE_CARDS])
+	await _frames(10)
+	_main = current_scene
+	_check(net.running and net.game_seed == 321 and _main.has_node("Dungeon"), "host's Start loads the guest's level")
+	net._reset_session()
+	# host leaves the lobby -> guest back to the menu with a reason
+	m = await _lobby_menu()
+	m._code_edit.text = "ABCD"
+	m._join()
+	_links[0].push([&"L", net.ROLE_FIGHTER])
+	await _frames(3)
+	_links[0].push([&"B"])
+	await _frames(3)
+	_check(net.link == null and not net.lobby_partner and m._main_box.visible and not m._lobby_box.visible,
+		"host left: guest back on the menu")
+	_check(m._status.text == "The host closed the room" and not m._cancel.visible, "says why (%s)" % m._status.text)
+	m.queue_free()
 
 func _test_menu_scene() -> void:
 	print("menu")

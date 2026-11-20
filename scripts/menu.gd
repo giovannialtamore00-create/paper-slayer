@@ -62,6 +62,7 @@ func _ready() -> void:
 	_cancel = _button("Cancel", _on_cancel)
 	_cancel.visible = false
 	_main_box.add_child(_cancel)
+	_build_lobby()
 	_options = OptionsPanel.new()
 	_options.visible = false
 	_options.closed.connect(_close_options)
@@ -82,6 +83,7 @@ func _load_art() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_refresh_lobby()
 	_debug_shot()
 	_options.size = _options.custom_minimum_size
 	_options.position = (size - _options.size) * 0.5 + Vector2(0, 40)
@@ -147,15 +149,62 @@ func _join() -> void:
 
 func _on_status(text: String) -> void:
 	if text == "Room open":
-		_status.text = "Give this code to your friend. Waiting for them to join…"
+		_status.text = "Waiting for a player… Give this code to your friend."
 	else:
 		_status.text = text
-	if Net.link and Net.link.is_lost():
+	if Net.reopening or Net.lobby_partner:
+		return
+	if Net.link == null or Net.link.is_lost():
 		_busy(false)
 		_code_label.text = ""
 
 func _on_cancel() -> void:
 	Net.leave()
+
+# ---------- lobby: both players connected, waiting for Start ----------
+
+var _lobby_box: VBoxContainer
+var _lobby_code: Label
+var _lobby_roles: Label
+var _lobby_wait: Label
+var _start: Button
+
+func _build_lobby() -> void:
+	_lobby_box = VBoxContainer.new()
+	_lobby_box.position = Vector2(LEFT, 240)
+	_lobby_box.custom_minimum_size = Vector2(440, 0)
+	_lobby_box.add_theme_constant_override("separation", 10)
+	_lobby_box.visible = false
+	add_child(_lobby_box)
+	_lobby_box.add_child(_label("Lobby", 30, PaperUI.INK))
+	_lobby_code = _label("", 56, RED)
+	_lobby_box.add_child(_lobby_code)
+	_lobby_box.add_child(_label("Partner connected", 20, PaperUI.INK))
+	_lobby_roles = _label("", 20, PaperUI.INK)
+	_lobby_box.add_child(_lobby_roles)
+	_start = PaperButton.new("Start", Net.start_game)
+	_lobby_box.add_child(_start)
+	_lobby_wait = _label("Waiting for host to start…", 20, PaperUI.PENCIL)
+	_lobby_box.add_child(_lobby_wait)
+	_lobby_box.add_child(PaperButton.new("Leave", _on_cancel))
+
+func _refresh_lobby() -> void:
+	var on := Net.lobby_partner and not _options.visible
+	if on == _lobby_box.visible:
+		return
+	_lobby_box.visible = on
+	_main_box.visible = not on and not _options.visible
+	if not on:
+		return
+	_lobby_code.text = "ROOM %s" % Net.code
+	var me := "you" + (" (host)" if Net.is_host else "")
+	var friend := "your friend" + ("" if Net.is_host else " (host)")
+	var fighter_is_me := Net.role == Net.ROLE_FIGHTER
+	_lobby_roles.text = "Fighter: %s\nCard player: %s" % [me if fighter_is_me else friend, friend if fighter_is_me else me]
+	_start.visible = Net.is_host
+	_lobby_wait.visible = not Net.is_host
+	if Net.is_host:
+		_start.grab_focus()
 
 func _url_start() -> void:
 	if Net.url_start_used:      # only on page load, not when coming back to the menu

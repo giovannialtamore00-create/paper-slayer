@@ -9,6 +9,8 @@ extends Node
 ## back (becomes host if the host crashed; joins instead if the partner still holds it). When the
 ## partner rejoins with the same code, the host sends its progress (main.progress()) and both games
 ## restart from it: same floor, cleared rooms, deck, mana, fighter stats; the room being fought resets.
+## Start lobby: after the code is entered both wait on the menu's lobby screen; the level loads only
+## when the host presses Start (start_game()), on both games at tick 0.
 ## Local mode (default, and in tests): everything reads Input directly, nothing here runs.
 
 signal lobby_status(text: String)
@@ -75,6 +77,8 @@ var _tries := 0
 var _retry_left := 0.0
 var _js_cb := []
 var url_start_used := false   # menu: ?host= / ?join= test shortcuts run once per page load
+var lobby_partner := false    # lobby: both players connected, waiting for the host's Start
+var reopening := false        # lobby: the guest left, the host is opening the same room code again
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -126,6 +130,8 @@ func _reset_session() -> void:
 	mode = Mode.LOCAL
 	running = false
 	_started = false
+	lobby_partner = false
+	reopening = false
 	resume_progress = null
 	_clear_lockstep()
 	ping_ms = -1
@@ -226,7 +232,8 @@ func _physics_process(delta: float) -> void:
 	if mode == Mode.ONLINE and not running:
 		return                        # game scene still loading
 	if not running:
-		_lobby_step()
+		if link:              # a lobby packet may have closed the session
+			_lobby_step(delta)
 		return
 	_ping_left -= delta
 	if _ping_left <= 0.0:
@@ -248,11 +255,56 @@ func _physics_process(delta: float) -> void:
 		stall += delta
 	_update_ui()
 
-func _lobby_step() -> void:
-	if is_host and link.is_open() and not _started:
-		game_seed = randi() & 0x7fffffff
-		_send([&"S", game_seed, ROLE_CARDS if role == ROLE_FIGHTER else ROLE_FIGHTER])
-		_begin_game()
+## Lobby (menu screen): nothing loads until the host presses Start. Host: when the guest connects, tell
+## them their role ("L"). The guest leaving or dropping sends the host back to waiting on the same code.
+## Guest: the host leaving or dropping sends the guest back to the menu.
+func _lobby_step(delta: float) -> void:
+	if _started:
+		return
+	if is_host:
+		if link.is_open() and not lobby_partner:
+			lobby_partner = true
+			reopening = false
+			_send([&"L", partner_role()])
+			lobby_status.emit("Partner connected")
+		elif link.is_lost() and (lobby_partner or reopening):
+			_retry_left -= delta
+			if lobby_partner or _retry_left <= 0.0:
+				_reopen_room()
+	elif lobby_partner and link.is_lost():
+		_host_left_lobby()
+
+func partner_role() -> String:
+	return ROLE_CARDS if role == ROLE_FIGHTER else ROLE_FIGHTER
+
+## Host, in the lobby with a partner: load the level on both games.
+func start_game() -> void:
+	if not (is_host and lobby_partner and link and link.is_open()) or _started:
+		return
+	game_seed = randi() & 0x7fffffff
+	_send([&"S", game_seed, partner_role()])
+	_begin_game()
+
+## Host: the guest left the lobby; open the same room code again and wait for a player.
+func _reopen_room() -> void:
+	if not reopening:
+		_tries = 0
+	_tries += 1
+	lobby_partner = false
+	if _tries > PLACEHOLDER_MAX_TRIES:
+		reopening = false
+		lobby_status.emit("Couldn't open the room again")
+		return
+	reopening = true
+	_retry_left = PLACEHOLDER_RETRY_EVERY
+	if link:
+		link.close()
+	link = _make_link()
+	link.open(code)
+
+func _host_left_lobby() -> void:
+	_reset_session()
+	lobby_status.emit("The host closed the room")
 
 func _run_tick() -> void:
 	var mine: Array = _local[tick]
@@ -316,6 +368,11 @@ func _receive(delta: float) -> void:
 		match msg[0]:
 			&"F":
 				_remote[msg[1]] = msg.slice(1)
+			&"L":
+				if not is_host and not running:
+					role = msg[1]
+					lobby_partner = true
+					lobby_status.emit("Partner connected")
 			&"S":
 				game_seed = msg[1]
 				role = msg[2]
@@ -334,6 +391,12 @@ func _receive(delta: float) -> void:
 			&"B":
 				if running:
 					_lose_partner("they went back to the menu")
+				elif not _started and is_host:
+					_reopen_room()
+					return
+				elif not _started:
+					_host_left_lobby()
+					return
 	if running and not partner_left:
 		var limit := LEFT_AFTER if tick > 0 else PLACEHOLDER_LOAD_WAIT   # tick 0: partner may still be loading
 		if link.is_lost():
@@ -498,17 +561,22 @@ func _setup_js_hooks() -> void:
 	var card = JavaScriptBridge.create_callback(func(args):
 		if _main and _main.has_method("debug_play"):
 			_main.debug_play(int(args[0]), Vector2(float(args[1]), float(args[2]))))
-	_js_cb = [press, release, card]
+	var start = JavaScriptBridge.create_callback(func(_args): start_game())
+	var leave_cb = JavaScriptBridge.create_callback(func(_args): leave())
+	_js_cb = [press, release, card, start, leave_cb]
 	w.psPress = press
 	w.psRelease = release
 	w.psCard = card
+	w.psStart = start          # lobby: the host's Start button
+	w.psLeave = leave_cb       # lobby: Leave / Cancel
 
 func _process(_delta: float) -> void:
 	if not OS.has_feature("web") or Engine.get_process_frames() % 10 != 0:
 		return
 	var s := {"mode": "online" if online else "local", "running": running, "role": role, "code": code,
 		"tick": tick, "stall": stall, "left": partner_left, "ping": ping_ms, "desyncs": desyncs,
-		"host": is_host, "tries": _tries, "gave_up": gave_up, "lobby": link.state if link else -1, "error": link.error if link else "",
+		"host": is_host, "tries": _tries, "partner": lobby_partner, "started": _started,
+		"scene": str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else "", "gave_up": gave_up, "lobby": link.state if link else -1, "error": link.error if link else "",
 		"ws": link._ws.get_ready_state() if link and link._ws else -1, "phys": Engine.get_physics_frames()}
 	if _main and _main.has_method("debug_state"):
 		s.merge(_main.debug_state())

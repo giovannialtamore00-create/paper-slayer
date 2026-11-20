@@ -11,6 +11,6 @@ Ranked: structural first. ⚠ = not decided by author, nothing built on it yet.
 7. **Camera/perspective of A's view.** ✅ Author: references are Hades and Cult of the Lamb for movement fluidity and POV (fixed angled top-down camera, snappy movement). Fits the shared view (#1).
 8. ⚠ **What does "cutting" target?** Free-form cuts anywhere, or marked cuttable paper pieces in the world?
 9. ⚠ **Online scope.** Join by invite code only, or matchmaking?
-   - Start lobby: planned as O6 (see CLAUDE.md Status, 2026-11-20).
+   - Start lobby: built as O6 (host presses Start; see CLAUDE.md Status).
 10. ⚠ **Game name / working title.**
 11. ⚠ **Drawn weapons.** B draws A's weapons. How does a drawing link to cards and the scissors (does drawing cost cards or paper pieces)? Does the drawn shape change how the weapon works?

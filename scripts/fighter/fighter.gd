@@ -20,6 +20,7 @@ signal element_hit(element: String)       # a fire / ice hit landed (Player B's 
 const PLACEHOLDER_MAX_HEALTH := 10
 const PLACEHOLDER_MOVE_SPEED := 338.0
 const PLACEHOLDER_ATTACK_DAMAGE := 1
+const PLACEHOLDER_SCISSOR_DAMAGE := 2        # x attack_damage, scissors only (snip and spin)
 const PLACEHOLDER_SNIP_RANGE := 54.0          # px from the fighter's centre
 const PLACEHOLDER_SNIP_ARC_DEG := 110.0       # cone in front of the fighter
 const SNIP_TARGET_RADIUS := 14.0              # a mob's body (mob.gd): touching the cone counts as a hit
@@ -273,7 +274,7 @@ func attack() -> void:
 	var hits := 0
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e is Node2D and e.has_method("take_damage") and _in_reach(e.global_position - global_position, spin):
-			e.take_damage(attack_damage * next_hit_multiplier)
+			e.take_damage(attack_damage * PLACEHOLDER_SCISSOR_DAMAGE * next_hit_multiplier)
 			hits += 1
 	if hits > 0 and next_hit_multiplier != 1:
 		next_hit_multiplier = 1

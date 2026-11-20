@@ -161,4 +161,6 @@
   Open questions: boss, bubble language, empty deck.
 - Scissor combo 20% faster (`PLACEHOLDER_COMBO_SPEED` 1.2 divides snip, spin and combo cooldown times; combo window
   unchanged). 603 tests pass. Waiting for the author's playtest.
+- Scissors deal double damage (`Fighter.PLACEHOLDER_SCISSOR_DAMAGE` 2 x `attack_damage`, snip and spin only; hammer and
+  paper balls unchanged). Tests pass.
 - Balance plan saved (2026-11-07, not built): `PAPER_SLAYER_BALANCE.md`, milestones B1-B4, open questions there.

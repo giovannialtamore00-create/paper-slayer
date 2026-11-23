@@ -45,7 +45,7 @@ func release() -> PaperBall:
 		return null
 	var f := _fighter()
 	charging = false
-	if not f.pay_mana(Fighter.PLACEHOLDER_ACTION_MANA):
+	if not f.pay_mana(Fighter.PLACEHOLDER_HIT_MANA):
 		charge = 0.0
 		return null
 	var ball := PaperBall.new()

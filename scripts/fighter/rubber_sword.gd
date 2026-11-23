@@ -46,7 +46,7 @@ func _physics_process(delta: float) -> void:
 func start() -> bool:
 	var f := get_parent() as Fighter
 	if f == null or windup_left > 0.0 or cooldown_left > 0.0 or f.is_dashing() or f.is_rolling() \
-			or not f.pay_mana(Fighter.PLACEHOLDER_ACTION_MANA):
+			or not f.pay_mana(Fighter.PLACEHOLDER_HIT_MANA):
 		return false
 	windup_left = PLACEHOLDER_WINDUP
 	f.move_factor = PLACEHOLDER_WINDUP_MOVE

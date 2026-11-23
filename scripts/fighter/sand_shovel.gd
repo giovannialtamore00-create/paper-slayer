@@ -31,7 +31,7 @@ func _physics_process(delta: float) -> void:
 func fling() -> int:
 	var f := get_parent() as Fighter
 	if f == null or cooldown_left > 0.0 or f.is_dashing() or f.is_rolling() \
-			or not f.pay_mana(Fighter.PLACEHOLDER_ACTION_MANA):
+			or not f.pay_mana(Fighter.PLACEHOLDER_HIT_MANA):
 		return -1
 	cooldown_left = PLACEHOLDER_COOLDOWN
 	_dir = f.facing

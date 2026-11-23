@@ -434,3 +434,7 @@
   Tools: `tests/sync_probe.gd` (record a fight at 60 fps, replay at 23: must print "same"), `tools/sync_check.mjs`
   (two browser games in one page, `?lag=&jitter=` fake delay; needs the web build served on 5345 + `tools/duo.html`).
   At 50 ms lag + 40 ms jitter the game waited 50% of frames before, 2.5% after; no desyncs. 1459 checks pass.
+- B5 mana fix (branch `b5-mana`): `Game.mana` is now a decimal (float). Attack swings/shots (scissors, hammer
+  slam/throw, paper ball, rubber sword, shovel, water pistol) cost 0.5 (`Fighter.PLACEHOLDER_HIT_MANA`), spin cut 1
+  (was 2); dash, roll, balloon still 1 (`PLACEHOLDER_ACTION_MANA`). Regen 1.2/s (`Game.PLACEHOLDER_MANA_REGEN_PER_SECOND`).
+  1461 checks pass.

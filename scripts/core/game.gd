@@ -2,14 +2,16 @@ extends Node
 ## Shared game state used by both players. Autoload name: Game.
 ## Mana is one pool shared by the fighter and the card player.
 
-signal mana_changed(mana: int, max_mana: int)
+signal mana_changed(mana: float, max_mana: int)
 signal confidence_changed(confidence: int)
 
 const MAX_MANA := 25          # BALANCE §3
 const DEFAULT_VOLUME := 0.3   # 30% of the engine default; sound starts muted (game rule)
-const PLACEHOLDER_MANA_REGEN_SECONDS := 1.0   # +1 mana every this many seconds (BALANCE §3)
+const PLACEHOLDER_MANA_REGEN_PER_SECOND := 1.2   # B5: 20% faster than B1's 1 per second
+const PLACEHOLDER_MANA_REGEN_SECONDS := 1.0 / PLACEHOLDER_MANA_REGEN_PER_SECOND   # +1 mana every this many seconds
 
-var mana: int = MAX_MANA
+## A decimal number since B5: attacks cost half a mana.
+var mana: float = MAX_MANA
 var confidence := 0
 var act := 1                  # 1 = university, 2 = kindergarten; set by the level scene when it loads (main.gd)
 var _regen_timer := 0.0
@@ -39,11 +41,11 @@ func reset() -> void:
 func regen_progress() -> float:
 	return 0.0 if mana >= MAX_MANA else _regen_timer / PLACEHOLDER_MANA_REGEN_SECONDS
 
-func can_pay(cost: int) -> bool:
+func can_pay(cost: float) -> bool:
 	return mana >= cost
 
 ## Spends mana only if there is enough. Returns false and spends nothing otherwise.
-func spend_mana(cost: int) -> bool:
+func spend_mana(cost: float) -> bool:
 	if mana < cost:
 		return false
 	mana -= cost
@@ -56,8 +58,8 @@ func add_confidence(amount: int) -> void:
 	confidence_changed.emit(confidence)
 
 ## Adds mana (negative amounts remove it, e.g. the fighter losing mana), clamped to 0..MAX_MANA.
-func add_mana(amount: int) -> void:
-	var new_mana := clampi(mana + amount, 0, MAX_MANA)
+func add_mana(amount: float) -> void:
+	var new_mana := clampf(mana + amount, 0.0, MAX_MANA)
 	if new_mana == mana:
 		return
 	mana = new_mana

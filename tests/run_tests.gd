@@ -284,12 +284,12 @@ func _test_snip_combo() -> void:
 	await _frames(10)
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 2 and front.hits == 2 and behind.hits == 0, "snip 2 continues the combo")
-	_check(game.mana == game.MAX_MANA - 2, "each snip costs 1 mana (mana=%d)" % game.mana)
+	_check(game.mana == game.MAX_MANA - 1.0, "each snip costs half a mana (mana=%.1f)" % game.mana)
 	await _frames(10)
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 3, "third press = spin cut")
 	_check(front.hits == 3 and behind.hits == 1 and side.hits == 1 and far.hits == 0, "spin cut hits all around, not far away")
-	_check(game.mana == game.MAX_MANA - 4 and Fighter.PLACEHOLDER_SPIN_MANA == 2, "the spin cut costs 2 mana (full combo 4, mana=%d)" % game.mana)
+	_check(game.mana == game.MAX_MANA - 2.0 and Fighter.PLACEHOLDER_SPIN_MANA == 1.0, "the spin cut costs 1 mana (full combo 2, mana=%.1f)" % game.mana)
 	await _frames(20)
 	_check(f.combo_step == 0 and f.combo_cooldown_left() > 0.0, "combo ends after the spin cut, cooldown starts")
 	await _press("fighter_attack_1")
@@ -316,6 +316,9 @@ func _test_snip_combo() -> void:
 	game.add_mana(-game.MAX_MANA)
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 0 and not f.is_attacking() and front.hits == 6, "no mana: a snip doesn't happen")
+	game.add_mana(0.5)
+	await _press("fighter_attack_1")
+	_check(f.combo_step == 1 and front.hits == 7 and game.mana == 0.0, "half a mana is enough for a snip")
 	game.reset()
 	await _frames(80)
 	f.attack_damage = 2
@@ -588,7 +591,7 @@ func _test_deck_basics() -> void:
 	_check(c.deck.buy_draw() == 0 and c.deck.hand.size() == 4 and c.deck.draw_pile.size() == pile_before - 1
 		and c.game.mana == c.game.MAX_MANA - c.deck.draw_cost(), "buy a draw: +1 card, pays the cost")
 	c.deck.buy_draw()
-	var m: int = c.game.mana
+	var m: float = c.game.mana
 	_check(c.deck.hand.size() == 5 and c.deck.buy_draw() == 1 and c.deck.hand.size() == 5 and c.game.mana == m, "hand full at 5: draw refused, nothing paid")
 	_check(c.deck.draw(3) == 0, "no card effect draws past 5 either")
 	c.deck.hand.assign(["rage"])
@@ -731,13 +734,14 @@ func _test_mana_regen() -> void:
 	print("mana refill")
 	var c := await _cards([])
 	c.game.add_mana(-5)
-	await _frames(30)
+	_check(Game.PLACEHOLDER_MANA_REGEN_PER_SECOND == 1.2, "regen is 1.2 per second (B5)")
+	await _frames(25)
 	var p: float = c.game.regen_progress()
-	_check(p > 0.4 and p < 0.6, "mana line creeps up between points (%.2f after 0.5 s)" % p)
-	await _frames(31)
-	_check(c.game.mana == c.game.MAX_MANA - 4, "+1 mana after 1 s (mana=%d)" % c.game.mana)
-	await _frames(60)
-	_check(c.game.mana == c.game.MAX_MANA - 3, "+1 more after 2 s: regen is 1 per second (mana=%d)" % c.game.mana)
+	_check(p > 0.4 and p < 0.6, "mana line creeps up between points (%.2f after 25 frames)" % p)
+	await _frames(26)
+	_check(c.game.mana == c.game.MAX_MANA - 4, "+1 mana after 0.85 s (mana=%.1f)" % c.game.mana)
+	await _frames(50)
+	_check(c.game.mana == c.game.MAX_MANA - 3, "+1 more after 1.68 s: 1 every 0.83 s (mana=%.1f)" % c.game.mana)
 	await _frames(600)
 	_check(c.game.mana == c.game.MAX_MANA, "never above max")
 
@@ -1503,7 +1507,7 @@ func _test_stagista() -> void:
 	var c := await _cards(["stagista", "mudino", "stagista"])
 	var f: Fighter = c.f
 	var game = c.game
-	var before: int = game.mana
+	var before: float = game.mana
 	_check(c.deck.play(0, {"fighter": f}) == 0, "Stagista card plays")
 	_check(game.mana == before - CardLibrary.PLACEHOLDER_COST_STAGISTA, "costs %d mana" % CardLibrary.PLACEHOLDER_COST_STAGISTA)
 	var s = Follower.of(f)
@@ -1524,7 +1528,7 @@ func _test_stagista() -> void:
 		await _frames(1)
 		said[s.bubble.text] = true
 	_check(said.keys().all(func(t): return t in Stagista.LINES) and said.size() == 3, "she says only her 3 lines %s" % [said.keys()])
-	var mana: int = game.mana
+	var mana: float = game.mana
 	_check(c.deck.play(0, {"fighter": f}) == 2 and c.deck.hand.size() == 2 and game.mana == mana, "Mudino refused while she follows, no mana spent")
 	_check(c.deck.play(1, {"fighter": f}) == 2, "a second Stagista is refused")
 	s.take_damage(Follower.PLACEHOLDER_HEALTH)
@@ -1678,13 +1682,13 @@ func _test_author_cards() -> void:
 	c.deck.play(0, {"fighter": f})
 	c.game.add_mana(-c.game.MAX_MANA)
 	await _frames(180)  # 3 s still
-	var still_gain: int = c.game.mana
+	var still_gain: float = c.game.mana
 	_check(still_gain >= 5, "standing still 3 s: +%d mana (3 card + 3 normal)" % still_gain)
 	c.game.add_mana(-c.game.MAX_MANA)
 	Input.action_press("fighter_right")
 	await _frames(180)  # 3 s walking
 	Input.action_release("fighter_right")
-	_check(c.game.mana <= 3, "walking: only the normal regen (+%d)" % c.game.mana)
+	_check(c.game.mana <= 4, "walking: only the normal regen, 3 s x 1.2 (+%d)" % c.game.mana)
 	f.get_node("Effect_rilassamento").time_left = 0.02
 	await _frames(3)
 	_check(not f.has_node("Effect_rilassamento"), "Rilassamento ends after its time")
@@ -1753,7 +1757,7 @@ func _test_law_cards() -> void:
 	var f: Fighter = c.f
 	c.deck.play(0, {"fighter": f})
 	c.game.add_mana(-5)
-	var m0: int = c.game.mana
+	var m0: float = c.game.mana
 	f.take_damage(3)
 	_check(c.game.mana == m0 + 3, "Risarcimento: 3 damage taken = +3 mana (%d -> %d)" % [m0, c.game.mana])
 	f.get_node("Effect_risarcimento").time_left = 0.02
@@ -1766,7 +1770,7 @@ func _test_law_cards() -> void:
 	f = c.f
 	c.deck.play(0, {"fighter": f})
 	_check(c.game.mana == c.game.MAX_MANA - CardLibrary.PLACEHOLDER_COST_CAVILLO, "Cavillo costs %d" % CardLibrary.PLACEHOLDER_COST_CAVILLO)
-	var m1: int = c.game.mana
+	var m1: float = c.game.mana
 	c.deck.play(c.deck.hand.find("rage"), {"fighter": f})
 	_check(c.game.mana == m1 and c.deck.free_cards == 0, "the next card is free")
 	c.deck.play(c.deck.hand.find("rage"), {"fighter": f})
@@ -1876,7 +1880,7 @@ func _test_appello() -> void:
 	_check(r == 2 and c.game.mana == c.game.MAX_MANA, "Appello with nothing played: refused")
 	c.deck.play(c.deck.hand.find("rage"), {"fighter": f})
 	_check(c.deck.played == ["rage"], "played cards go to the played pile")
-	var m0: int = c.game.mana
+	var m0: float = c.game.mana
 	ui.activate(c.deck.hand.find("appello"))
 	_check(ui.picking and ui.pick_options() == ["rage"], "Appello opens the played-card picker")
 	ui.confirm_pick(0)
@@ -2144,14 +2148,14 @@ func _test_action_mana() -> void:
 	_check(f.roll(Vector2.RIGHT) and game.mana == Game.MAX_MANA - 1, "a roll costs 1 mana")
 	await _frames(60)
 	game.reset()
-	_check(h.swing() and game.mana == Game.MAX_MANA - 1, "a hammer slam costs 1 mana")
+	_check(h.swing() and game.mana == Game.MAX_MANA - 0.5, "a hammer slam costs half a mana")
 	await _frames(60)
 	game.reset()
 	gun.charging = true
-	_check(gun.release() != null and game.mana == Game.MAX_MANA - 1, "a paper ball costs 1 mana")
+	_check(gun.release() != null and game.mana == Game.MAX_MANA - 0.5, "a paper ball costs half a mana")
 	await _frames(30)
 	game.reset()
-	_check(h.throw() and game.mana == Game.MAX_MANA - 1, "a hammer throw costs 1 mana")
+	_check(h.throw() and game.mana == Game.MAX_MANA - 0.5, "a hammer throw costs half a mana")
 	h.catch()
 	await _frames(30)
 	game.add_mana(-Game.MAX_MANA)
@@ -3027,7 +3031,7 @@ func _test_soggy_cards() -> void:
 	deck.tick(2.0)
 	f.take_element_hit(1, "water")
 	_check(wet.call().size() == 2 and absf(deck.soggy_left(i0) - 4.0) < 0.01, "a second hit soaks another card, each on its own timer")
-	var mana0: int = c.game.mana
+	var mana0: float = c.game.mana
 	var r = deck.play(i0, {"fighter": f})
 	_check(r == 0 and c.game.mana == mana0 - CardLibrary.cost(id0) - 1, "a soggy card costs 1 more mana (%d instead of %d)" % [mana0 - c.game.mana, CardLibrary.cost(id0)])
 	deck.tick(6.1)
@@ -4043,7 +4047,7 @@ func _test_act2_start() -> void:
 	await _frames(10)
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 3 and front.hits == 3 and behind.hits == 1, "third press = Scarabocchio spin, hits all around")
-	_check(game.mana == game.MAX_MANA - 2 * Fighter.PLACEHOLDER_ACTION_MANA - Fighter.PLACEHOLDER_SPIN_MANA, "same mana as the scissor combo (mana=%d)" % game.mana)
+	_check(game.mana == game.MAX_MANA - 2 * Fighter.PLACEHOLDER_HIT_MANA - Fighter.PLACEHOLDER_SPIN_MANA, "same mana as the scissor combo (mana=%.1f)" % game.mana)
 	var ring: Array = f.get_children().filter(func(t): return t is CutTrail and t.kind == CutTrail.Kind.SPIN)
 	_check(ring.size() == 1 and ring[0].crayon and ring[0].life == CutTrail.PLACEHOLDER_SCRIBBLE_RING_LIFE and ring[0].life > CutTrail.LIFE,
 		"the spin leaves a scribble ring that fades slowly")
@@ -4606,7 +4610,7 @@ func _test_loot_piles() -> void:
 	d.fighter.teleport_to(pile.global_position + Vector2(-50, 0))
 	await _frames(2)
 	_check(not d.view.living_mobs(court.id).is_empty(), "courtroom mobs are alive")
-	var mana_before: int = game.mana
+	var mana_before: float = game.mana
 	await _press("fighter_attack_1")
 	await _frames(70)
 	await _press("fighter_attack_1")
@@ -4793,7 +4797,7 @@ func _test_kinder_cards_basics() -> void:
 	var f: Fighter = c.f
 	# Merenda
 	f.take_damage(6)
-	var mana: int = c.game.mana
+	var mana: float = c.game.mana
 	_check(_play_kinder(c, "merenda") == c.deck.PlayResult.PLAYED and f.health == f.max_health - 3, "Merenda heals 3 (%d)" % f.health)
 	_check(c.game.mana == mana - CardLibrary.cost("merenda") + 1, "Merenda gives 1 mana back")
 	f.heal(99)
@@ -4849,12 +4853,12 @@ func _test_kinder_weapons() -> void:
 	front.global_position = f.global_position + Vector2(150, 0)
 	hp = front.health
 	var x := front.global_position.x
-	var mana: int = c.game.mana
+	var mana: float = c.game.mana
 	var action := f.weapon_action("pistola_acqua")
 	Input.action_press(action)
 	await _frames(50)
 	_check(pistol.firing and front.health == hp - 3 and front.global_position.x > x + 40.0, "held: the stream hurts on every tick and pushes (%d -> %d)" % [hp, front.health])
-	_check(pistol.tank < WaterPistol.PLACEHOLDER_TANK - 0.7 and c.game.mana == mana - 1, "the tank empties; the burst cost 1 mana once")
+	_check(pistol.tank < WaterPistol.PLACEHOLDER_TANK - 0.7 and (c.game.mana == mana - 0.5 or c.game.mana == mana + 0.5), "the tank empties; the burst cost half a mana once (+1 regen in 50 frames allowed, mana %.1f -> %.1f)" % [mana, c.game.mana])
 	Input.action_release(action)
 	await _frames(3)
 	var tank := pistol.tank
@@ -4977,7 +4981,7 @@ func _test_kinder_crowd_cards() -> void:
 	c.game.add_mana(-10)
 	f.heal_full()
 	f.take_damage(6)
-	var mana: int = c.game.mana
+	var mana: float = c.game.mana
 	_check(_play_kinder(c, "pisolino") == c.deck.PlayResult.PLAYED and f.napping, "Pisolino: she lies down")
 	var at := f.global_position
 	Input.action_press("fighter_right")

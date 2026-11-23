@@ -35,7 +35,8 @@ const PLACEHOLDER_SNIP_TIME := 0.12 / PLACEHOLDER_COMBO_SPEED   # s, a snip's sw
 const PLACEHOLDER_SPIN_TIME := 0.22 / PLACEHOLDER_COMBO_SPEED   # s, the spin cut's swing
 const PLACEHOLDER_COMBO_WINDOW := 0.4         # s after a swing to press again and continue the combo
 const PLACEHOLDER_COMBO_COOLDOWN := 0.6 / PLACEHOLDER_COMBO_SPEED   # s after a combo ends (spin cut done or window missed): Square ignored
-const PLACEHOLDER_ACTION_MANA := 1            # every attack swing, dash and roll costs this (BALANCE §3)
+const PLACEHOLDER_ACTION_MANA := 1.0          # every dodge (dash, roll, balloon) costs this (BALANCE §3)
+const PLACEHOLDER_HIT_MANA := 0.5             # every attack swing / shot costs this (B5: 50% less than B1)
 const PLACEHOLDER_SHIELD_POOL := 10           # hits the Shield card softens (BALANCE §2)
 const PLACEHOLDER_SHIELD_BLOCK := 1           # damage taken off each of those hits
 const PLACEHOLDER_RAGE_IDLE_END := 5.0        # s without fighting: Rage ends (author to set)
@@ -44,7 +45,7 @@ const PLACEHOLDER_WEAPON_DURABILITY := 10     # uses before a weapon breaks (sci
 const WEAPON_NODES := {"martellone": "Hammer", "palline": "PaperBallGun", "paletta": "SandShovel",
 	"pistola_acqua": "WaterPistol", "spada_gomma": "RubberSword"}
 const ABILITY_NODES := {"palla_ombra": "PallaOmbra", "rotolata": "Rotolata", "palloncino": "Balloon"}
-const PLACEHOLDER_SPIN_MANA := 2              # the combo's last hit (spin cut) costs this instead (author 2026-11-08)
+const PLACEHOLDER_SPIN_MANA := 1.0            # the combo's last hit (spin cut) costs this instead (author 2026-11-08: 2; B5 halves it)
 const PLACEHOLDER_ATTACK_MOVE_FACTOR := 0.35  # speed while swinging
 const PLACEHOLDER_DASH_DISTANCE := 160.0      # px
 const PLACEHOLDER_DASH_TIME := 0.14           # s
@@ -351,7 +352,7 @@ func attack() -> void:
 		return
 	var slap := basic_weapon() == ""         # slot 1 stolen: a weak slap, no combo, buffs don't count
 	var step := combo_step + 1 if _combo_left > 0.0 and not slap else 1
-	var cost := 0 if free_combos else (PLACEHOLDER_SPIN_MANA if step == COMBO_LENGTH else PLACEHOLDER_ACTION_MANA)
+	var cost: float = 0.0 if free_combos else (PLACEHOLDER_SPIN_MANA if step == COMBO_LENGTH else PLACEHOLDER_HIT_MANA)
 	if not pay_mana(cost):
 		if step == COMBO_LENGTH:
 			_end_combo()
@@ -381,7 +382,7 @@ func attack() -> void:
 
 ## Spends `cost` from the shared mana pool. False (nothing spent) if there isn't enough.
 ## Without the Game autoload (bare test scenes) actions are free.
-func pay_mana(cost: int) -> bool:
+func pay_mana(cost: float) -> bool:
 	if cost <= 0:
 		return true
 	var game := get_node_or_null("/root/Game")

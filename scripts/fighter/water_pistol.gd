@@ -39,7 +39,7 @@ func _physics_process(delta: float) -> void:
 ## Starts a burst. False if already firing, the tank is too low or there is no mana for it.
 func start() -> bool:
 	var f := get_parent() as Fighter
-	if f == null or firing or tank < PLACEHOLDER_MIN_TANK or not f.pay_mana(Fighter.PLACEHOLDER_ACTION_MANA):
+	if f == null or firing or tank < PLACEHOLDER_MIN_TANK or not f.pay_mana(Fighter.PLACEHOLDER_HIT_MANA):
 		return false
 	firing = true
 	_tick = 0.0

@@ -71,7 +71,7 @@ func _set_state(s: State) -> void:
 func swing() -> bool:
 	var f := _fighter()
 	if state != State.READY or f.dead or f.is_dashing() or f.is_rolling() or f.is_attacking() \
-			or not f.pay_mana(Fighter.PLACEHOLDER_ACTION_MANA):
+			or not f.pay_mana(Fighter.PLACEHOLDER_HIT_MANA):
 		return false
 	_left = PLACEHOLDER_WINDUP
 	_set_state(State.WINDUP)
@@ -102,7 +102,7 @@ func _in_reach(to: Vector2) -> bool:
 ## Lancio del martello. False if the hammer is not in her hand.
 func throw() -> bool:
 	var f := _fighter()
-	if state != State.READY or f.dead or not f.pay_mana(Fighter.PLACEHOLDER_ACTION_MANA):
+	if state != State.READY or f.dead or not f.pay_mana(Fighter.PLACEHOLDER_HIT_MANA):
 		return false
 	flying = ThrownHammer.new()
 	flying.hammer = self

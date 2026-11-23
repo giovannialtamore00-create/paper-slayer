@@ -23,8 +23,9 @@ No passive boost lasts forever (for now).
 
 ## 3. One mana pool for everything
 - Cards, fighter attacks and dodges all use the same shared mana.
-- Every fighter hit (attack swing) and every dodge (dash, roll) costs 1 mana.
-- Max mana 25, regen +1 per second.
+- Every fighter hit (attack swing) costs 0.5 mana, every dodge (dash, roll) 1 mana.
+  (B5 mana fix, author 2026-11-20: "hits consume 50% less, and it's regenerated 20% faster".)
+- Max mana 25, regen 1.2 per second.
 - Card costs 3 to 10. Cards cheaper than 3 may exist only with a drawback.
 - Drawing (buying) a card costs 3 mana.
 
@@ -32,7 +33,8 @@ No passive boost lasts forever (for now).
 - Starting deck: 12 cards.
 
 ## Milestones
-- B1-B4 built; see CLAUDE.md Status.
+- B1-B4 and B5 mana fix built; see CLAUDE.md Status.
+- Open (B5): dodges (dash, roll, balloon) kept at 1 mana and the spin cut halved to 1 (Claude's reading of "hits").
 
 ## Author's answers (2026-11-08, built)
 - Starting deck: generic cards only, no Law or History themed cards.

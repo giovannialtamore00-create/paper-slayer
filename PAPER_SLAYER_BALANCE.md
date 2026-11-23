@@ -49,3 +49,17 @@ No passive boost lasts forever (for now).
 - Damage values unchanged in B2 (1 = Scratch, 2 = Small): no mob does Medium or more yet.
 - Rage timeouts X (no fighting) and Y (total): placeholders 5 s and 20 s until the author sets them.
 - Which drawbacks are allowed on cards cheaper than 3? (none built)
+
+## Balance sim (2026-11-19, bot built, not committed)
+Bot: `tests/sim_bot.gd` (untracked, in worktree `Papers Slayers-branches/Papers Slayers-main`). One process = one full act,
+one `ROOM|...` line per room. Run: `$G --headless --path . --fixed-fps 60 -s res://tests/sim_bot.gd -- --act=1 --seed=N [--human]`
+(~45 s per run; 5 in parallel is fine; seeds vary the bot's habits). `tests/playtest_bot.gd` is the older bot (its counters are broken).
+Results (the "always swinging" bot, 20 games per act, 7-death cap per room): 5 clears out of 360 room tries; ~75-85% of a room's
+mob health left on its last life; ~7 deaths per room; out of mana 25-75 s per room; 0-2 cards played per room.
+Why: mob health per room is 44-84, scissors do 1 per hit, each swing costs 1 mana (spin cut 2), regen 1/s, so sustained damage is
+~0.75/s, and one life lasts ~15 s. Auditorium (boss) never reached; Orto probably unreachable for the bot (bot problems, no data).
+The author's point (2026-11-19): a human strikes only ~20% of the time and spends ~80% moving and dodging, so the bot's constant
+swinging is unrealistic (it dies far more than a human). Mana income still caps damage, but dodging should cut deaths a lot.
+Next (not done): the `--human` style (patch already in `sim_bot.gd`, untested: 1.5 s strike burst every 6 s, rest kiting + dash),
+re-run 20 games per act, compare clear rate and deaths. Then try balance changes (not decided): scissor damage 2 or free first
+two snips; mob health -1/3 or mana per kill; cheaper cards or a separate pool for the card player; deaths not resetting the room.

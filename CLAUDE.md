@@ -438,3 +438,12 @@
   slam/throw, paper ball, rubber sword, shovel, water pistol) cost 0.5 (`Fighter.PLACEHOLDER_HIT_MANA`), spin cut 1
   (was 2); dash, roll, balloon still 1 (`PLACEHOLDER_ACTION_MANA`). Regen 1.2/s (`Game.PLACEHOLDER_MANA_REGEN_PER_SECOND`).
   1461 checks pass.
+- F5 two followers + follower health (branch `followers-hp`, 2026-11-29): max 2 followers (`Follower.MAX_FOLLOWERS`;
+  the second walks behind the first; 3rd card refused). Each has half the fighter's max health (`set_fighter()`),
+  a small red bar under it once hurt, dies at 0 (its powers with it). Power cards go to the oldest follower that
+  doesn't have it yet (Incoraggiamento: oldest literate one). Mobs still aim only at the fighter; their attacks hurt
+  followers in the area (`Follower.hurt_near()` / `Follower.all()`): shots and seeds hit the follower in their way and
+  are used up; slam/stomp/bump/ring/lightning/clod areas, tombstone hands, worm lunge, block topple, duck jet, page
+  storm and charges (Pencil Knight, car, snail, mini-bust) hurt each follower once per attack. Not hitting followers:
+  grabs/holds aimed at her (Torn Teddy, Toy Chest grab), Paper Hole pull, worm body touch. Not tested online.
+  1476 checks pass. Not merged into main.

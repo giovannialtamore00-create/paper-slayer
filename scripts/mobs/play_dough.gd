@@ -49,6 +49,7 @@ func _on_event(e: String) -> void:
 	if e != "pop":
 		return
 	bumps += 1
+	Follower.hurt_near(get_tree(), global_position, PLACEHOLDER_BUMP_RADIUS, act2_damage(PLACEHOLDER_BUMP_DAMAGE))
 	if target and not target.dead:
 		var to := target.global_position - global_position
 		if to.length() <= PLACEHOLDER_BUMP_RADIUS:

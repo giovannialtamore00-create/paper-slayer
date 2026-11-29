@@ -48,6 +48,7 @@ func _run() -> void:
 	_test_card_art()
 	await _test_author_cards()
 	await _test_stagista()
+	await _test_two_followers()
 	await _test_ruggito()
 	await _test_incoraggiamento()
 	await _test_rotolata_roll()
@@ -1514,7 +1515,7 @@ func _test_stagista() -> void:
 	_check(s is Stagista and s.literate, "a literate Stagista joins the fighter")
 	await _frames(2)
 	_check(s.sprite.texture != null and s.sprite.texture.get_width() > 20, "she is drawn with her baked frames")
-	_check(s.health == Follower.PLACEHOLDER_HEALTH, "she has %d health" % s.health)
+	_check(s.health == ceili(f.max_health / 2.0) and s.max_health == s.health, "she has half the fighter's health (%d of %d)" % [s.health, f.max_health])
 	f.teleport_to(f.global_position + Vector2(250, 0))
 	await _frames(10)
 	_check(s.moving and s.sprite.texture in s._sets.walk.frames, "walking: walk frames")
@@ -1528,13 +1529,71 @@ func _test_stagista() -> void:
 		await _frames(1)
 		said[s.bubble.text] = true
 	_check(said.keys().all(func(t): return t in Stagista.LINES) and said.size() == 3, "she says only her 3 lines %s" % [said.keys()])
+	_check(c.deck.play(0, {"fighter": f}) == 0 and Follower.all_of(f).size() == 2, "Mudino joins her: 2 followers")
 	var mana: float = game.mana
-	_check(c.deck.play(0, {"fighter": f}) == 2 and c.deck.hand.size() == 2 and game.mana == mana, "Mudino refused while she follows, no mana spent")
-	_check(c.deck.play(1, {"fighter": f}) == 2, "a second Stagista is refused")
-	s.take_damage(Follower.PLACEHOLDER_HEALTH)
+	_check(c.deck.play(0, {"fighter": f}) == 2 and c.deck.hand.size() == 1 and game.mana == mana, "a third follower is refused (max 2), no mana spent")
+	s.take_damage(s.max_health)
 	await _frames(1)
-	_check(Follower.of(f) == null, "at 0 health she dies")
-	_check(c.deck.play(0, {"fighter": f}) == 0 and Follower.of(f) is Mudino, "with no follower, Mudino can come")
+	_check(Follower.all_of(f).size() == 1 and Follower.of(f) is Mudino, "at 0 health she dies, Mudino stays")
+	_check(c.deck.play(0, {"fighter": f}) == 0 and Follower.all_of(f).size() == 2, "a free spot: the Stagista can come again")
+
+## Followers: max 2, half the fighter's health, never aimed at but hurt by mob attacks in the area.
+func _test_two_followers() -> void:
+	print("Two followers + follower health")
+	var c := await _cards(["stagista", "mudino", "ruggito", "ruggito", "incoraggiamento", "stagista"])
+	var f: Fighter = c.f
+	c.game.mana = c.game.MAX_MANA
+	c.deck.play(0, {"fighter": f})
+	c.deck.play(0, {"fighter": f})
+	var list := Follower.all_of(f)
+	_check(list.size() == 2 and list[0] is Stagista and list[1] is Mudino, "Stagista and Mudino both follow")
+	_check(list.all(func(fo): return fo.max_health == ceili(f.max_health / 2.0)), "each has half the fighter's health")
+	_check(CardLibrary.refusal("stagista", {"fighter": f}) == "Already has 2 followers", "a third is refused")
+	c.game.mana = c.game.MAX_MANA
+	_check(c.deck.play(0, {"fighter": f}) == 0 and "ruggito" in list[0].powers and not "ruggito" in list[1].powers, "Ruggito goes to the first follower")
+	_check(c.deck.play(0, {"fighter": f}) == 0 and "ruggito" in list[1].powers, "a second Ruggito goes to the other one")
+	_check(CardLibrary.refusal("ruggito", {"fighter": f}) == "Already has it", "both have Ruggito: refused")
+	c.game.mana = c.game.MAX_MANA
+	_check(c.deck.play(0, {"fighter": f}) == 0 and "incoraggiamento" in list[0].powers, "Incoraggiamento goes to the literate Stagista")
+	f.teleport_to(f.global_position + Vector2(200, 0))
+	await _frames(90)
+	_check(list[0].global_position.distance_to(list[1].global_position) > 45.0, "the second walks behind the first, not on top of it (%.0f px)" % list[0].global_position.distance_to(list[1].global_position))
+	list[0].take_damage(1)
+	_check(list[0].health_bar != null and list[0].health == list[0].max_health - 1, "hurt: it loses health, its bar shows")
+	list[1].take_damage(99)
+	await _frames(1)
+	_check(Follower.all_of(f).size() == 1 and CardLibrary.refusal("stagista", {"fighter": f}) == "", "at 0 health Mudino dies: a spot is free")
+	for fo in Follower.all_of(f):
+		fo.queue_free()
+	# In a real room: the Gavel still goes for the fighter; its slam ring hurts a follower standing in it.
+	var duel := await _mob_duel("floating_gavel", 2)
+	var d: Dungeon = duel[0]
+	var gavel: Mob = duel[1]
+	f = d.fighter
+	var near := Mudino.new()
+	near.set_fighter(f)
+	f.get_parent().add_child(near)
+	var away := Mudino.new()
+	away.set_fighter(f)
+	f.get_parent().add_child(away)
+	var hp0: int = near.health
+	for i in 108:                           # 1.8 s: wind-up over the fighter, then the slam
+		near.global_position = gavel.global_position
+		away.global_position = gavel.global_position + Vector2(FloatingGavel.PLACEHOLDER_SLAM_RADIUS + 80, 0)
+		await _frames(1)
+	_check(gavel.target == f and gavel.global_position.distance_to(f.global_position) < FloatingGavel.PLACEHOLDER_SLAM_RADIUS, "the Gavel still aims at the fighter")
+	_check(gavel.slams >= 1 and near.health == hp0 - FloatingGavel.PLACEHOLDER_SLAM_DAMAGE, "its slam hurts the follower in the ring (%d -> %d)" % [hp0, near.health])
+	_check(away.health == away.max_health, "a follower outside the ring is not hurt")
+	# A shot flying into a follower hits it and is used up; the fighter is not hurt.
+	var shot := MobShot.new()
+	shot.setup("", Vector2.ZERO, 1, 0.0, f)
+	d.view.add_child(shot)
+	shot.global_position = away.global_position
+	var fhp: int = f.health
+	await _frames(2)
+	_check(away.health == away.max_health - 1 and not is_instance_valid(shot) and f.health == fhp, "a shot hits the follower in its way, not the fighter")
+	near.queue_free()
+	away.queue_free()
 
 ## F2: Ruggito, a follower power: roars now and every 10 s, nearby enemies walk away and don't attack.
 func _test_ruggito() -> void:
@@ -1650,7 +1709,10 @@ func _test_author_cards() -> void:
 	_check(pets[0].bubble.is_showing() and pets[0].bubble.text in Mudino.LINES, "the pet says \"%s\"" % pets[0].bubble.text)
 	c.deck.hand.assign(["mudino"])
 	c.deck.hand_state.clear()
-	_check(c.deck.play(0, {"fighter": f}) == 2 and c.deck.hand == ["mudino"], "a second Mudino is refused (one follower), stays in hand")
+	_check(c.deck.play(0, {"fighter": f}) == 0, "a second Mudino fits (max 2 followers)")
+	c.deck.hand.assign(["mudino"])
+	c.deck.hand_state.clear()
+	_check(c.deck.play(0, {"fighter": f}) == 2 and c.deck.hand == ["mudino"], "a third Mudino is refused (max 2), stays in hand")
 	# Devastazione: for 15 s hits reach twice as far (pierce through to enemies behind).
 	c = await _cards(["devastazione"])
 	f = c.f
@@ -5014,7 +5076,7 @@ func _test_kinder_followers() -> void:
 	var teddy = Follower.of(f)
 	_check(teddy is KinderFollower and teddy.kind == "orsetto" and not teddy.literate, "a plush teddy follows her")
 	_check(teddy.lines == ["abbraccio?", "...", "ho sonno"], "it has its 3 lines")
-	_check(CardLibrary.refusal("dino_pezza", {"fighter": f}) == "Already has a follower", "one follower at a time")
+	_check(CardLibrary.refusal("dino_pezza", {"fighter": f}) == "", "room for a second follower")
 	_check(CardLibrary.refusal("incoraggiamento", {"fighter": f}) == "Not literate" and CardLibrary.refusal("ruggito", {"fighter": f}) == "", "it can't read; Ruggito fits it")
 	teddy.act_left = 0.2
 	await _frames(20)

@@ -65,6 +65,11 @@ func _physics_process(delta: float) -> void:
 		target.take_damage(damage)
 		queue_free()
 		return
+	for fo in Follower.all(get_tree()):     # a follower in the way takes the seed
+		if global_position.distance_to(fo.global_position) <= HIT_RADIUS:
+			fo.take_damage(damage)
+			queue_free()
+			return
 	if travelled >= Dandelion.PLACEHOLDER_SEED_RANGE:
 		_land(view)
 

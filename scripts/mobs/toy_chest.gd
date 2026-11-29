@@ -207,6 +207,7 @@ func _shut() -> void:
 
 ## One lid slam of a Bizze: a shockwave ring around the chest; the first also spills the toys.
 func _slam(spill: bool) -> void:
+	Follower.hurt_near(get_tree(), global_position, PLACEHOLDER_BIZZE_RADIUS, act2_damage(PLACEHOLDER_BIZZE_DAMAGE))
 	if target and not target.dead:
 		var to := target.global_position - global_position
 		if to.length() <= PLACEHOLDER_BIZZE_RADIUS:

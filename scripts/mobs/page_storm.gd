@@ -20,6 +20,7 @@ var target: Fighter
 var radius := PLACEHOLDER_START_RADIUS
 var returning := false
 var hit := false                              # hit the fighter on the current pass
+var _followers_hit := {}                      # followers hit on the current pass
 var hits := 0
 var _spin := 0.0
 
@@ -29,6 +30,10 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_spin += delta * (2.2 if not returning else -2.6)
 	radius += PLACEHOLDER_SPEED * delta * (-1.0 if returning else 1.0)
+	for fo in Follower.all(get_tree()):
+		if not _followers_hit.has(fo) and absf(fo.global_position.distance_to(global_position) - radius) <= PLACEHOLDER_BAND:
+			_followers_hit[fo] = true
+			fo.take_damage(PLACEHOLDER_DAMAGE)
 	if not hit and is_instance_valid(target) and not target.dead and not target.is_dashing() and not target.is_rolling():
 		if absf(target.global_position.distance_to(global_position) - radius) <= PLACEHOLDER_BAND:
 			hit = true
@@ -37,6 +42,7 @@ func _physics_process(delta: float) -> void:
 	if not returning and radius >= PLACEHOLDER_MAX_RADIUS:
 		returning = true
 		hit = false
+		_followers_hit.clear()
 	elif returning and radius <= PLACEHOLDER_START_RADIUS:
 		finished.emit()
 		queue_free()

@@ -47,13 +47,14 @@ Status: v0.1. Only author-stated facts below. Anything inferred lives in PAPER_S
 - A passive is switched on by B with a card, but used by the fighter.
 
 ## Followers
-- Only **one follower at a time**. Obtained by activating a card.
+- **Up to 2 followers at the same time** (author 2026-11-29; was one). Obtained by activating a card.
 - A follower does nothing by default. It gets abilities from other cards ("powers").
 - Powers for followers last **forever** (for as long as the follower exists).
-- Followers have HP and can take damage and die. Enemies still target the fighter, not the follower.
+- Followers have HP (half the fighter's, author 2026-11-29) and die at 0. Enemies never target them: they only take
+  damage from mob bullets and attacks when they stand in the area.
 - A dead follower's powers are lost.
 - Powers can only be played on a valid follower (no follower, no power).
-- Mudino is a follower (counts toward the one-follower limit).
+- Mudino is a follower (counts toward the 2-follower limit).
 - Followers talk in speech bubbles, like mobs. Every random 15 to 60 s (PLACEHOLDER range) they say one line picked at random from their available dialogue list. Specific triggers will be added later.
 - Mudino's lines: "mu", "muu", "mu mu", "muuuu", "muu mu".
 - **Literate followers**: only these can use dialogue unlocked by Incoraggiamento. For now only the Stagista.

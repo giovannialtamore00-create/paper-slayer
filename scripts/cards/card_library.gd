@@ -95,7 +95,7 @@ const HAMMER_CARDS := {
 	"terremoto": {"name": "Terremoto", "cost": PLACEHOLDER_COST_TERREMOTO, "text": "Hammer hits shake the area and knock enemies back", "text_color": INK, "target": "none"},
 	"palline_carta": {"name": "Palline di carta", "cost": PLACEHOLDER_COST_PALLINE, "text": "Weapon (10 shots): shoot paper balls. Hold for power", "text_color": INK, "target": "none"},
 }
-## Followers (DESIGN "Followers"): one at a time; Mudino counts too.
+## Followers (DESIGN "Followers"): up to Follower.MAX_FOLLOWERS at a time; Mudino counts too.
 ## Powers are played on the follower and last as long as it lives.
 const PLACEHOLDER_COST_STAGISTA := 4
 const PLACEHOLDER_COST_RUGGITO := 3
@@ -285,19 +285,27 @@ static func _free_floor(f: Fighter, view: FloorView, p: Vector2) -> bool:
 	q.collision_mask = Fighter.LAYER_WALLS | Fighter.LAYER_LOW
 	return f.get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
 
+## The follower a power card goes to: the oldest one without it that can use it, or null.
+static func _power_taker(id: String, f: Fighter) -> Follower:
+	for fo in Follower.all_of(f):
+		if id in fo.powers or (id in LITERATE_POWER_IDS and not fo.literate):
+			continue
+		return fo
+	return null
+
 ## Weapon, ability and passive cards need a free slot (and some need the hammer).
 static func _slot_refusal(id: String, f: Fighter) -> String:
 	var hammer: Hammer = f.get_node_or_null("Hammer")
-	if id in FOLLOWER_CARD_IDS and Follower.of(f) != null:
-		return "Already has a follower"
+	if id in FOLLOWER_CARD_IDS and Follower.all_of(f).size() >= Follower.MAX_FOLLOWERS:
+		return "Already has %d followers" % Follower.MAX_FOLLOWERS
 	if id in POWER_CARD_IDS:
-		var follower := Follower.of(f)
-		if follower == null:
+		var followers := Follower.all_of(f)
+		if followers.is_empty():
 			return "Needs a follower"
-		if id in follower.powers:
+		if _power_taker(id, f) == null:
+			if id in LITERATE_POWER_IDS and followers.all(func(fo): return not fo.literate):
+				return "Not literate"
 			return "Already has it"
-		if id in LITERATE_POWER_IDS and not follower.literate:
-			return "Not literate"
 	if WEAPON_OF.has(id):
 		if WEAPON_OF[id] in f.weapons:
 			return "Already equipped"
@@ -408,10 +416,10 @@ static func apply(id: String, ctx: Dictionary) -> void:
 		"anatrasportele":
 			f.teleport_to(ctx.target)
 		"ruggito", "incoraggiamento":
-			Follower.of(f).add_power(id)
+			_power_taker(id, f).add_power(id)
 		"mudino", "stagista", "orsetto", "dino_pezza", "amico_immaginario":
 			var pet := _new_follower(id)
-			pet.fighter = f
+			pet.set_fighter(f)
 			pet.position = f.global_position - f.facing * Follower.PLACEHOLDER_FOLLOW_GAP
 			f.get_parent().add_child(pet)
 		"devastazione", "rilassamento":

@@ -47,6 +47,11 @@ func _physics_process(delta: float) -> void:
 			target.knockback(velocity.normalized() * push)
 		queue_free()
 		return
+	for fo in Follower.all(get_tree()):     # a follower in the way takes the shot
+		if global_position.distance_to(fo.global_position) <= HIT_RADIUS:
+			fo.take_damage(damage)
+			queue_free()
+			return
 	var view := get_parent() as FloorView
 	if travelled >= PLACEHOLDER_RANGE or (view and not view.floor_tiles.has(FloorView.tile_at(position))):
 		queue_free()

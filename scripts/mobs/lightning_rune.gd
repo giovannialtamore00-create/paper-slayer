@@ -21,6 +21,7 @@ func _physics_process(delta: float) -> void:
 	t += delta
 	if not struck and t >= PLACEHOLDER_WARN_TIME:
 		struck = true
+		Follower.hurt_near(get_tree(), global_position, PLACEHOLDER_RADIUS, PLACEHOLDER_DAMAGE)
 		z_index = 5
 		if is_instance_valid(target) and not target.dead and target.global_position.distance_to(global_position) <= PLACEHOLDER_RADIUS:
 			hit = true

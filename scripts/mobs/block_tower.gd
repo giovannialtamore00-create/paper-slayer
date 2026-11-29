@@ -56,6 +56,9 @@ func _on_event(e: String) -> void:
 	elif e == "topple":
 		topples += 1
 		var tip := global_position + _dir * line_length()
+		for fo in Follower.all(get_tree()):
+			if Geometry2D.get_closest_point_to_segment(fo.global_position, global_position, tip).distance_to(fo.global_position) <= PLACEHOLDER_LINE_WIDTH:
+				fo.take_damage(act2_damage(PLACEHOLDER_TOPPLE_DAMAGE))
 		var near := Geometry2D.get_closest_point_to_segment(target.global_position, global_position, tip)
 		if near.distance_to(target.global_position) <= PLACEHOLDER_LINE_WIDTH:
 			target.take_damage(act2_damage(PLACEHOLDER_TOPPLE_DAMAGE))

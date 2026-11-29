@@ -17,6 +17,7 @@ var _life := PLACEHOLDER_LIFETIME
 var _t := 0.0
 var frozen_left := 0.0
 var strike_left := 0.0
+var _followers_hit := {}                 # followers it already ran into
 var scare_left := 0.0                      # s (Ruggito): runs away, does not hurt
 var sprite: Sprite2D
 
@@ -77,6 +78,8 @@ func _physics_process(delta: float) -> void:
 		velocity = -to.normalized() * PLACEHOLDER_SPEED
 		move_and_slide()
 		return
+	if strike_left <= 0.0:
+		Follower.hurt_near(get_tree(), global_position, TOUCH_RADIUS, PLACEHOLDER_DAMAGE, _followers_hit)
 	if to.length() <= TOUCH_RADIUS and strike_left <= 0.0:
 		target.take_damage(PLACEHOLDER_DAMAGE)
 		target.knockback(to.normalized() * PLACEHOLDER_PUSH)

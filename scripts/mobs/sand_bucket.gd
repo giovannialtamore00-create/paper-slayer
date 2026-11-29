@@ -59,6 +59,7 @@ func _on_event(e: String) -> void:
 	elif e == "slam" and _spot != Vector2.INF:
 		slams += 1
 		_landed = global_position
+		Follower.hurt_near(get_tree(), global_position, PLACEHOLDER_SLAM_RADIUS, act2_damage(PLACEHOLDER_SLAM_DAMAGE))
 		_spot = Vector2.INF
 		_off = Vector2.RIGHT
 		if target and not target.dead:

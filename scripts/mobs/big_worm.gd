@@ -33,6 +33,7 @@ var cuts := 0
 var _dir := Vector2.RIGHT
 var _lunge_left := 0.0
 var _lunge_hit := false
+var _followers_hit := {}                 # followers this lunge already hurt
 var _touch_wait := 0.0
 
 func _init() -> void:
@@ -100,6 +101,7 @@ func _on_event(e: String) -> void:
 	elif e == "lunge":
 		_lunge_left = LUNGE_TIME
 		_lunge_hit = false
+		_followers_hit.clear()
 		lunges += 1
 
 func _velocity() -> Vector2:
@@ -121,6 +123,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_lunging():
 		_lunge_left = maxf(_lunge_left - delta, 0.0)
+		for fo in Follower.all(get_tree()):
+			if not _followers_hit.has(fo) and _near_body(fo.global_position, PLACEHOLDER_LUNGE_WIDTH):
+				_followers_hit[fo] = true
+				fo.take_damage(act2_damage(PLACEHOLDER_LUNGE_DAMAGE))
 		if not _lunge_hit and _near_body(target.global_position, PLACEHOLDER_LUNGE_WIDTH):
 			_lunge_hit = true
 			target.take_damage(act2_damage(PLACEHOLDER_LUNGE_DAMAGE))

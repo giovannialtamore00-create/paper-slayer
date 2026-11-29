@@ -30,6 +30,7 @@ var bounces := 0
 var puck_hits := 0                         # mobs hurt by this snail as a puck
 var _dir := Vector2.ZERO                   # the shell's direction while it spins
 var _hit := false
+var _followers_hit := {}                 # followers this slide already hurt
 var _puck_dir := Vector2.ZERO
 var _puck_left := 0.0
 var _puck_hit := {}
@@ -62,6 +63,7 @@ func _on_event(e: String) -> void:
 		var to := target.global_position - global_position
 		_dir = to.normalized() if to != Vector2.ZERO else Vector2.RIGHT
 		_hit = false
+		_followers_hit.clear()
 		bounces = 0
 		spins += 1
 	elif e == "stop":
@@ -117,6 +119,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			_dir = Vector2.ZERO
 			return
+	if not is_on_strike() and not is_scared():
+		Follower.hurt_near(get_tree(), global_position, PLACEHOLDER_SHELL_RADIUS, act2_damage(PLACEHOLDER_SHELL_DAMAGE), _followers_hit)
 	if not _hit and not is_on_strike() and not is_scared() and target and not target.dead \
 			and global_position.distance_to(target.global_position) <= PLACEHOLDER_SHELL_RADIUS:
 		_hit = true

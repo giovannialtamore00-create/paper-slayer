@@ -53,6 +53,7 @@ class SkeletonHand extends Node2D:
 	var damage := 1
 	var radius := 24.0
 	var hit := false
+	var _followers_hit := {}                 # followers this hand already hurt
 	var t := 0.0
 	var sprite: Sprite2D
 
@@ -81,5 +82,7 @@ class SkeletonHand extends Node2D:
 		if is_up() and not hit and target and not target.dead and global_position.distance_to(target.global_position) <= radius:
 			hit = true
 			target.take_ground_hit(damage)
+		if is_up():
+			Follower.hurt_near(get_tree(), global_position, radius, damage, _followers_hit)
 		if t >= RISE + UP + SINK:
 			queue_free()

@@ -22,6 +22,7 @@ var spin_outs := 0
 var _dir := Vector2.ZERO
 var _to_road := false                      # shoved off the road: it drives back to the nearest road tile
 var _hit := false
+var _followers_hit := {}                 # followers this zoom already hurt
 var _daze_left := 0.0
 var _zoom_time := 0.0
 
@@ -50,6 +51,7 @@ func _on_event(e: String) -> void:
 	if _dir == Vector2.ZERO:
 		return
 	_hit = false
+	_followers_hit.clear()
 	_zoom_time = 0.0
 	zooms += 1
 	if absf(_dir.x) > 0.05:
@@ -100,6 +102,8 @@ func _physics_process(delta: float) -> void:
 		loop_hold = true
 	_zoom_time += delta
 	var view := _floor() as FloorView
+	if not is_on_strike():
+		Follower.hurt_near(get_tree(), global_position, PLACEHOLDER_HIT_RADIUS, act2_damage(PLACEHOLDER_ZOOM_DAMAGE), _followers_hit)
 	if not _hit and not is_on_strike() and target and not target.dead \
 			and global_position.distance_to(target.global_position) <= PLACEHOLDER_HIT_RADIUS:
 		_hit = true

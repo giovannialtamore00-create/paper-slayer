@@ -38,6 +38,7 @@ func _physics_process(delta: float) -> void:
 	if u >= 1.0:
 		if target and is_instance_valid(target) and not target.dead and target.global_position.distance_to(global_position) <= radius:
 			target.take_damage(damage)
+		Follower.hurt_near(get_tree(), global_position, radius, damage)
 		queue_free()
 
 func _draw() -> void:

@@ -21,6 +21,7 @@ const TIP := Vector2(58, -24)              # lance tip, baked sketch px from the
 var charges := 0
 var _charge_dir := Vector2.ZERO
 var _hit_this_charge := false
+var _followers_hit := {}                 # followers this charge already hurt
 var _line: GraphiteLine
 
 func _init() -> void:
@@ -43,6 +44,7 @@ func _on_event(e: String) -> void:
 	if e == "charge" and target and not target.dead:
 		_charge_dir = (target.global_position - global_position).normalized()
 		_hit_this_charge = false
+		_followers_hit.clear()
 		charges += 1
 		_line = GraphiteLine.new()
 		_floor().add_child(_line)
@@ -74,6 +76,8 @@ func _physics_process(delta: float) -> void:
 	if get_slide_collision_count() > 0:      # hit a wall or furniture
 		_end_charge()
 		return
+	if not is_on_strike():
+		Follower.hurt_near(get_tree(), global_position, PLACEHOLDER_HIT_RADIUS, PLACEHOLDER_CHARGE_DAMAGE, _followers_hit)
 	if not _hit_this_charge and not is_on_strike() and target and not target.dead \
 			and global_position.distance_to(target.global_position) <= PLACEHOLDER_HIT_RADIUS:
 		_hit_this_charge = true

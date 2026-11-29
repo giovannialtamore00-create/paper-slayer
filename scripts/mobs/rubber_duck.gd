@@ -23,6 +23,7 @@ var squirts := 0
 var _dir := Vector2.ZERO
 var _jet_on := false
 var _hit := false
+var _followers_hit := {}                 # followers this jet already hurt
 
 func _init() -> void:
 	super()
@@ -53,6 +54,7 @@ func _on_event(e: String) -> void:
 	_dir = (target.global_position - art_point(BEAK)).normalized()
 	_jet_on = true
 	_hit = false
+	_followers_hit.clear()
 	squirts += 1
 	if _on_puddle(global_position - _dir * PLACEHOLDER_RECOIL):
 		move_and_collide(-_dir * PLACEHOLDER_RECOIL)
@@ -81,6 +83,12 @@ func _physics_process(delta: float) -> void:
 	if _jet_on and (loop_t >= JET_END or loop_t < SQUIRT_AT):
 		_jet_on = false
 	var length := jet_length()
+	if length > 0.0 and not is_on_strike():
+		var start := art_point(BEAK)
+		for fo in Follower.all(get_tree()):
+			if not _followers_hit.has(fo) and Geometry2D.get_closest_point_to_segment(fo.global_position, start, start + _dir * length).distance_to(fo.global_position) <= PLACEHOLDER_JET_WIDTH:
+				_followers_hit[fo] = true
+				fo.take_damage(act2_damage(PLACEHOLDER_JET_DAMAGE))
 	if length > 0.0 and not _hit and not is_on_strike() and target and not target.dead:
 		var from := art_point(BEAK)
 		var near := Geometry2D.get_closest_point_to_segment(target.global_position, from, from + _dir * length)

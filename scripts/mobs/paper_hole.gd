@@ -19,6 +19,7 @@ const SUCK_UNTIL := 2.32
 const HIDDEN_FROM := 2.88
 
 var _core_tick := 0.0
+var _follower_tick := 0.0                # the middle hurts followers in it on the same tick
 
 func _init() -> void:
 	super()
@@ -47,6 +48,9 @@ func _velocity() -> Vector2:
 func _physics_process(delta: float) -> void:
 	super(delta)
 	_core_tick = maxf(_core_tick - delta, 0.0)
+	_follower_tick = maxf(_follower_tick - delta, 0.0)
+	if is_sucking() and _follower_tick <= 0.0 			and Follower.hurt_near(get_tree(), global_position, PLACEHOLDER_CORE_RADIUS, PLACEHOLDER_CORE_DAMAGE) > 0:
+		_follower_tick = PLACEHOLDER_CORE_TICK
 	if not is_sucking() or target == null or target.dead:
 		return
 	var to := global_position - target.global_position

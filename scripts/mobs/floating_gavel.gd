@@ -29,6 +29,7 @@ func _on_event(e: String) -> void:
 	if e != "slam":
 		return
 	slams += 1
+	Follower.hurt_near(get_tree(), global_position, PLACEHOLDER_SLAM_RADIUS, PLACEHOLDER_SLAM_DAMAGE)
 	if target and not target.dead:
 		var to := target.global_position - global_position
 		if to.length() <= PLACEHOLDER_SLAM_RADIUS:

@@ -38,7 +38,7 @@ var _found_id := ""          # Act II card just found, shown in the middle of th
 var _found_popup := 0.0      # s left showing it
 var _font: Font = ThemeDB.fallback_font
 
-const REWARD_SCALE := 0.7
+const REWARD_SCALE := 0.98  # 0.7 x 1.4 (author: rewards 40% bigger)
 const PLACEHOLDER_LOOT_POPUP_TIME := 1.6
 const PLACEHOLDER_FOUND_POPUP_TIME := 2.5
 static var _art_cache := {}  # card id -> texture

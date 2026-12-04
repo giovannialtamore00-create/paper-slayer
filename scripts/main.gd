@@ -84,7 +84,11 @@ func _ready() -> void:
 			deck.soak_random_card()
 		elif arg == "--showcase-chest":              # screenshot (level_2.tscn): the Sala Giochi fight, 2 weapons to steal
 			_show_chest.call_deferred()
-		elif arg == "--showcase-bidello":           # screenshot (with --floor=2): the Bidello saying his line
+		elif arg == "--showcase-durability":          # screenshot: hammer 7 uses left, paper balls 10 (ticks under her)
+			CardLibrary.apply("martellone", {"fighter": fighter})
+			CardLibrary.apply("palline_carta", {"fighter": fighter})
+			fighter.weapon_uses["martellone"] = 7
+		elif arg == "--showcase-bidello":            # screenshot (with --floor=2): the Bidello saying his line
 			_show_bidello.call_deferred()
 		elif arg == "--showcase-mom":                # screenshot (with --floor=3): the Proud Mom by the gate
 			_show_proud_mom.call_deferred()

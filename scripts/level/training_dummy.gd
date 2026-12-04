@@ -3,6 +3,8 @@ class_name TrainingDummy
 ## Paper training dummy on a post (ground floor hall), to try the fighter's snips before the mobs exist.
 ## In group "enemies"; never dies, wobbles when hit and shows the total damage taken. Not solid.
 
+signal hit   # sounds hook here
+
 const INK := Color(0.13, 0.23, 0.55)
 const WOBBLE_TIME := 0.25
 const PLACEHOLDER_HEIGHT := 60.0   # px on the map
@@ -19,6 +21,7 @@ func take_damage(amount: int) -> void:
 	hits += 1
 	damage_taken += amount
 	_wobble = WOBBLE_TIME
+	hit.emit()
 	queue_redraw()
 
 func _process(delta: float) -> void:

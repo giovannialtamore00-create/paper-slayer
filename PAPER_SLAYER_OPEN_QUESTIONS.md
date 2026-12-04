@@ -14,3 +14,5 @@ Ranked: structural first. ⚠ = not decided by author, nothing built on it yet.
    - Start lobby: built as O6 (host presses Start; see CLAUDE.md Status).
 10. ⚠ **Game name / working title.**
 11. ⚠ **Drawn weapons.** B draws A's weapons. How does a drawing link to cards and the scissors (does drawing cost cards or paper pieces)? Does the drawn shape change how the weapon works?
+12. **Lobby / role choice.** ✅ Author (2026-11-20): online, the two players choose who is A and who is B; any input device for either role; chosen only at the start. Already on main (O1-O5): the host picks "Host as Fighter" or "Host as Card player", the guest gets the other role.
+13. **Shred hand (2026-11-29, built with defaults).** Shredded cards are gone for good (not back in the deck), shredding is free (no mana), and frozen / burning cards get shredded too. Author to confirm or change.

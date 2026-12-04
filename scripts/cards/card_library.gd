@@ -286,6 +286,7 @@ static func _free_floor(f: Fighter, view: FloorView, p: Vector2) -> bool:
 	return f.get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 ## Weapon, ability and passive cards need a free slot (and some need the hammer).
+## A card whose weapon / ability / passive is already on is never refused: it levels up (see LEVELED).
 static func _slot_refusal(id: String, f: Fighter) -> String:
 	var hammer: Hammer = f.get_node_or_null("Hammer")
 	if id in FOLLOWER_CARD_IDS and Follower.of(f) != null:
@@ -298,30 +299,22 @@ static func _slot_refusal(id: String, f: Fighter) -> String:
 			return "Already has it"
 		if id in LITERATE_POWER_IDS and not follower.literate:
 			return "Not literate"
-	if WEAPON_OF.has(id):
-		if WEAPON_OF[id] in f.weapons:
-			return "Already equipped"
-		if "" not in f.weapons:
-			return "All 3 attack slots are full"
+	if WEAPON_OF.has(id) and WEAPON_OF[id] not in f.weapons and "" not in f.weapons:
+		return "All 3 attack slots are full"
 	if ABILITY_OF.has(id) and ABILITY_OF[id] not in f.abilities and "" not in f.ability_buttons:
 		return "All 4 ability buttons are full"
 	match id:
-		"lancio_martello":
+		"lancio_martello", "terremoto":
 			if hammer == null:
 				return "Needs Martellone"
-			if "lancio_martello" in f.abilities:
-				return "Already has it"
-		"terremoto":
-			if hammer == null:
-				return "Needs Martellone"
-			if hammer.quake:
-				return "Already on"
 		"richiamo":
-			if "richiamo" in f.passives:
-				return "Already on"
-			if f.passives.size() >= f.passive_slots:
+			if "richiamo" not in f.passives and f.passives.size() >= f.passive_slots:
 				return "Passive slot full"
 	return ""
+
+## Cards that gain a level each time they are played while already on (+20% damage per level; timed ones
+## also get one more full duration, in TimedEffect.start).
+const LEVELED := ["martellone", "palline_carta", "lancio_martello", "richiamo", "terremoto", "palla_ombra", "rotolata"]
 
 ## Nearest enemy to `pos` that the card can work on, or null.
 static func enemy_at(f: Fighter, pos: Vector2, id: String) -> Node2D:
@@ -349,6 +342,8 @@ static func _all_enemies(f: Fighter, method: String, arg: float) -> void:
 ## Applies a card's effect. ctx: {fighter, deck, target: Vector2 (map/enemy cards), enemy (enemy cards), pick (Appello)}
 static func apply(id: String, ctx: Dictionary) -> void:
 	var f: Fighter = ctx.fighter
+	if id in LEVELED:
+		f.level_up(id)
 	match id:
 		"heal", "panino":
 			f.heal_full()
@@ -452,12 +447,16 @@ static func apply(id: String, ctx: Dictionary) -> void:
 		"sciopero":
 			_all_enemies(f, "strike", PLACEHOLDER_SCIOPERO_TIME)
 		"martellone":
-			if f.equip_weapon("martellone") and not f.has_node("Hammer"):
+			if not f.equip_weapon("martellone"):
+				f.add_weapon_uses("martellone")       # duplicate: +1 full durability
+			elif not f.has_node("Hammer"):
 				var h := Hammer.new()
 				h.name = "Hammer"
 				f.add_child(h)
 		"palline_carta":
-			if f.equip_weapon("palline") and not f.has_node("PaperBallGun"):
+			if not f.equip_weapon("palline"):
+				f.add_weapon_uses("palline")
+			elif not f.has_node("PaperBallGun"):
 				var g := PaperBallGun.new()
 				g.name = "PaperBallGun"
 				f.add_child(g)

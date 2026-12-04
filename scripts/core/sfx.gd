@@ -11,7 +11,8 @@ const PLACEHOLDER_PITCH_JITTER := 0.08   # each play is up to +-8% pitch, so rep
 const PEAK := 0.8
 const MAX_LOG := 200
 const DIAL_BRIGHT_TIME := 2.0
-const INK := Color(0.13, 0.23, 0.55)
+const STEP_DISTANCE := 46.0          # px walked per footstep
+const INK :=Color(0.13, 0.23, 0.55)
 
 var sounds: Dictionary = {}          # name -> AudioStreamWAV
 var played: Array[String] = []       # recent plays, for tests
@@ -29,6 +30,8 @@ var _board_index := -1
 var _dial: Control
 var _dial_timer := 0.0
 var _rng := RandomNumberGenerator.new()
+var _fighter: Node = null            # for footsteps
+var _step_dist := 0.0
 
 func _ready() -> void:
 	_rng.seed = 7
@@ -99,12 +102,14 @@ func _hook(node: Node) -> void:
 			node.stairs_entered.connect(func(_s): play("flip", 0.7))
 		"Fighter":
 			node.snipped.connect(_on_snipped.bind(node))
+			_fighter = node
 			node.dashed.connect(func(_d): play("whoosh"))
 			node.rolled.connect(func(_d): play("whoosh", 0.7))
 			node.damaged.connect(func(_a): play("hit"))
 			node.hit_blocked.connect(func(): play("ding", 0.7))
 			node.element_hit.connect(_on_element_hit)
 			node.died.connect(func(): play("tear", 0.6))
+			node.weapon_broken.connect(func(_w): play("crumple"))
 		"Hammer":
 			node.slammed.connect(func(_h): play("thud"))
 			node.thrown.connect(func(): play("swish", 0.6))
@@ -113,6 +118,10 @@ func _hook(node: Node) -> void:
 			node.landed.connect(func(): play("thud", 1.2))
 		"PaperBallGun":
 			node.shot.connect(func(_b): play("pop"))
+		"TrainingDummy":
+			node.hit.connect(func(): play("hit", 1.3))
+		"TimedEffect":   # a card effect ran out
+			node.ended.connect(func(): play("ding", 0.5))
 		"QuakeRing":
 			play("thud", 0.5)
 		"ShadowBall":
@@ -265,6 +274,15 @@ func _poke_dial() -> void:
 	if _dial:
 		_dial.queue_redraw()
 
+func _physics_process(delta: float) -> void:
+	if is_instance_valid(_fighter) and not _fighter.dead and not _fighter.is_dashing() and not _fighter.is_rolling():
+		_step_dist += _fighter.velocity.length() * delta
+		if _step_dist >= STEP_DISTANCE:
+			_step_dist = 0.0
+			play("step")
+	else:
+		_step_dist = 0.0
+
 func _process(delta: float) -> void:
 	if loop_name != "":
 		_loop_gain = move_toward(_loop_gain, _loop_target, delta / _loop_fade)
@@ -317,6 +335,8 @@ func _build_sounds() -> void:
 	sounds["ding"] = _wav(_ding())
 	sounds["chime"] = _wav(_chime())
 	sounds["buzz"] = _wav(_buzz())
+	sounds["step"] = _wav(_thud(0.07, 240.0))              # soft paper footstep
+	sounds["tick"] = _wav(_sweep(0.03, 1800.0, 1700.0))    # card cursor
 	var playground := _wav(_playground())
 	playground.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	playground.loop_begin = 0

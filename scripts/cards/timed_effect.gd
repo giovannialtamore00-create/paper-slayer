@@ -1,8 +1,10 @@
 extends Node2D
 class_name TimedEffect
 ## A card effect that lasts a while, living on the fighter (one node per effect; playing the card
-## again restarts the timer). Devastazione: hits reach farther (pierce). Rilassamento: standing
+## again adds one more full duration and a level). Devastazione: hits reach farther (pierce). Rilassamento: standing
 ## still gives mana. Risarcimento: health lost comes back as mana. A small ring above the fighter shows the time left.
+
+signal ended   # the time ran out (sounds hook here)
 
 const PLACEHOLDER_DEVASTAZIONE_TIME := 15.0
 const PLACEHOLDER_DEVASTAZIONE_REACH := 2.0     # attack reach multiplier
@@ -48,11 +50,18 @@ static func start(f: Fighter, effect: String) -> TimedEffect:
 			f.damaged.connect(e._on_stomp)
 		elif effect == "pisolino":
 			f.damaged.connect(e._on_woken)
-	e.duration = {"devastazione": PLACEHOLDER_DEVASTAZIONE_TIME, "rilassamento": PLACEHOLDER_RILASSAMENTO_TIME,
+	var base: float = {"devastazione": PLACEHOLDER_DEVASTAZIONE_TIME, "rilassamento": PLACEHOLDER_RILASSAMENTO_TIME,
 		"risarcimento": PLACEHOLDER_RISARCIMENTO_TIME, "fast_boost": PLACEHOLDER_FAST_BOOST_TIME,
 		"nascondino": PLACEHOLDER_NASCONDINO_TIME, "capriccio": PLACEHOLDER_CAPRICCIO_TIME,
 		"pisolino": PLACEHOLDER_PISOLINO_TIME}[effect]
-	e.time_left = e.duration
+	if effect in ["devastazione", "rilassamento", "risarcimento"]:
+		# Played again while on: one more full duration on top of the time left, and a level up (+damage).
+		e.time_left = maxf(e.time_left, 0.0) + base
+		e.duration = e.time_left
+		f.level_up(effect)
+	else:
+		e.duration = base
+		e.time_left = base
 	if effect == "devastazione":
 		f.reach_multiplier = PLACEHOLDER_DEVASTAZIONE_REACH
 		f.free_combos = true
@@ -133,6 +142,9 @@ func _physics_process(delta: float) -> void:
 			var v := f.get_node_or_null("EquipmentVisual")
 			if v:
 				v.queue_redraw()
+		if f:
+			f.card_levels.erase(kind)    # used up: the level starts again from 1
+		ended.emit()
 		queue_free()
 	queue_redraw()
 

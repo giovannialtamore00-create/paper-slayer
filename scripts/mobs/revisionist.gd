@@ -5,7 +5,7 @@ class_name Revisionist
 ## walkable), checks nobody saw and tiptoes away from the fighter. Never erases room walls.
 ## Must still be beaten to unlock the room. "THAT NEVER HAPPENED!"
 
-const PLACEHOLDER_HEALTH := 6
+const PLACEHOLDER_HEALTH := 4
 const PLACEHOLDER_SPEED := 85.0
 const PLACEHOLDER_ERASE_REACH := 40.0      # px from the obstacle's edge
 ## Loop times (sketch "walk"): tiptoes 0-1.12 s, scrubs 1.16-2.32 s, sneaks off 2.64-3.76 s.

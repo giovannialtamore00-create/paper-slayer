@@ -4,7 +4,7 @@ class_name FootMonster
 ## shadow slides under the fighter, then it stomps down: ring damage + push, the floor cracks
 ## (decoration). Dashing out of the shadow dodges it. "SEE BELOW!"
 
-const PLACEHOLDER_HEALTH := 12
+const PLACEHOLDER_HEALTH := 8
 const PLACEHOLDER_SPEED := 90.0            # while hopping
 const PLACEHOLDER_SHADOW_SPEED := 340.0    # shadow following the fighter while airborne
 const PLACEHOLDER_STOMP_RADIUS := 70.0

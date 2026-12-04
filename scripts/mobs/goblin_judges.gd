@@ -3,7 +3,7 @@ class_name GoblinJudges
 ## Law: 3 goblins under one judge's coat. Shuffles closer, the middle goblin pops out of the coat
 ## and fires the shouted word: a projectile that pushes the fighter back. "OBJECTION!"
 
-const PLACEHOLDER_HEALTH := 12
+const PLACEHOLDER_HEALTH := 8
 const PLACEHOLDER_SPEED := 70.0
 const PLACEHOLDER_KEEP_DISTANCE := 200.0
 const PLACEHOLDER_SHOT_SPEED := 300.0

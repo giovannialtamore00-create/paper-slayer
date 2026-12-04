@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper Slayer · Card UI sketches</title>
+<style>
+  :root { --ink: #25418a; --paper: #f8f6ee; --red: #d4564a; }
+  body { margin: 0; padding: 24px 28px 60px; background: #e9e4d6; font-family: 'Segoe Print', 'Comic Sans MS', cursive; color: var(--ink); }
+  h1 { margin: 0 0 4px; }
+  h2 { margin: 40px 0 4px; font-size: 26px; }
+  p { margin: 0 0 12px; }
+  .legend { display: flex; gap: 28px; flex-wrap: wrap; margin: 8px 0 0; font-size: 14px; }
+  .row { display: grid; grid-template-columns: repeat(3, 240px); gap: 26px; margin: 14px 0 22px; }
+  .cell { text-align: center; font-size: 13px; }
+  .cell svg { width: 240px; height: 340px; display: block; filter: drop-shadow(3px 5px 5px rgba(40, 30, 10, .28)); }
+  .cell b { display: block; margin-top: 8px; }
+  /* ink classes used by the icon drawings */
+  svg .k { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  svg .t { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  svg .w { fill: #fff; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  svg .h { fill: url(#hat); stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  svg .a { fill: var(--acc); fill-opacity: .6; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  svg .dk { fill: var(--ink); fill-opacity: .9; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+  svg .d { fill: var(--ink); stroke: none; }
+  svg .tw { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; }
+  svg text { font-family: 'Segoe Print', 'Comic Sans MS', cursive; fill: var(--ink); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="wob" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3"/>
+    </filter>
+    <pattern id="hat" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="5" height="5" fill="#fff"/><line x1="0" y1="0" x2="0" y2="5" stroke="#25418a" stroke-width="1.1"/>
+    </pattern>
+    <pattern id="hat2" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <rect width="4" height="4" fill="#f8f6ee"/><line x1="0" y1="0" x2="0" y2="4" stroke="#25418a" stroke-width="1.4"/>
+    </pattern>
+  </defs>
+</svg>
+
+<h1>Paper Slayer · Cards</h1>
+<p>All cards in the game's card format (frame A, from the card-ui-new-cards branch template). Cost "?" = not decided yet. Costs and texts are placeholders.</p>
+<div id="root"></div>
+
+<script>
+const CARDS = [
+  { id: 'heal', name: 'Heal', cost: 4, text: 'Refill health', acc: '#3aa655' },
+  { id: 'rage', name: 'Rage', cost: 3, text: '+1 damage', acc: '#e0473a' },
+  { id: 'shield', name: 'Shield', cost: 3, text: '-1 damage from attacks', acc: '#4aa3c8' },
+  { id: 'greed', name: 'Greed', cost: 2, text: 'Draw 2', acc: '#e6b422' },
+  { id: 'gummy', name: 'Spada di Gomma', cost: 3, text: 'Weapon: wide slow arc, big knockback', acc: '#ef6fa0' },
+  { id: 'boost', name: 'Fast Boost', cost: 2, text: 'Equip boots: +1 speed', acc: '#f28a1e' },
+  { id: 'palla', name: 'Palla ombra', cost: 5, text: 'Fighter can shoot it with Triangle, every 10s', acc: '#7a4cc2' },
+  { id: 'teleport', name: 'Anatrasportele', cost: 2, text: 'Drag onto the map: the fighter teleports there', acc: '#2cb5a0' },
+];
+
+// Icons: 100x100 doodles, three per effect.
+const ICONS = {
+  heal: [
+    `<path class="a" d="M50 84 C20 62 12 44 20 30 C28 17 44 20 50 34 C56 20 72 17 80 30 C88 44 80 62 50 84Z"/>
+     <path class="k" d="M50 40 V68 M36 54 H64" style="stroke-width:6"/>
+     <path class="t" d="M68 32 l8 10 M64 44 l12 14 M60 58 l12 12 M30 30 q4 -4 8 -2"/>
+     <path class="k" d="M86 8 v12 M80 14 h12 M12 12 v8 M8 16 h8"/>`,
+    `<path class="a" d="M22 62 C34 56 46 68 58 62 C66 58 72 60 78 62 C78 70 76 78 74 82 C70 88 30 88 26 82 C24 76 22 70 22 62Z" style="stroke:none"/>
+     <path class="w" d="M42 12 H58 V30 C76 40 82 62 76 78 C72 88 28 88 24 78 C18 62 24 40 42 30Z" style="fill:none"/>
+     <path class="a" d="M38 12 H62 V4 H38Z"/>
+     <path class="w" d="M50 78 C40 72 38 66 42 63 C46 60 50 63 50 66 C50 63 54 60 58 63 C62 66 60 72 50 78Z"/>
+     <circle class="k" cx="38" cy="50" r="3"/><circle class="k" cx="62" cy="46" r="2"/><circle class="k" cx="46" cy="44" r="1.5"/>
+     <path class="t" d="M31 52 q-4 8 -2 18"/>`,
+    `<path class="w" d="M50 88 C16 64 8 44 18 30 C28 16 44 20 50 34 C56 20 72 16 82 30 C92 44 84 64 50 88Z"/>
+     <g transform="rotate(-35 50 50)">
+       <rect class="a" x="16" y="38" width="68" height="24" rx="12"/>
+       <rect class="w" x="38" y="38" width="24" height="24"/>
+       <path class="t" d="M44 44 h12 M44 50 h12 M44 56 h12"/>
+       <circle class="d" cx="26" cy="46" r="1.6"/><circle class="d" cx="26" cy="54" r="1.6"/><circle class="d" cx="74" cy="46" r="1.6"/><circle class="d" cx="74" cy="54" r="1.6"/>
+     </g>
+     <path class="k" d="M84 10 v10 M79 15 h10"/>`,
+  ],
+  rage: [
+    `<path class="w" d="M30 40 H68 C74 40 78 44 78 50 V70 C78 80 70 86 60 86 H44 C34 86 28 80 28 70Z"/>
+     <path class="a" d="M30 42 C30 30 42 30 42 42 C42 28 54 28 54 42 C54 28 66 28 66 42 C66 30 78 32 78 44 Z"/>
+     <path class="k" d="M42 42 V58 M54 42 V58 M66 42 V58"/>
+     <path class="k" d="M30 58 C20 58 18 72 30 74"/>
+     <path class="t" d="M44 66 l8 8 M54 66 l8 8 M36 76 l6 6"/>
+     <path class="k" d="M50 22 V8 M30 26 L22 14 M70 26 L78 14 M14 48 H4 M86 48 H96"/>`,
+    `<path class="a" d="M50 8 C56 26 78 34 78 58 C78 78 66 90 50 90 C34 90 22 78 22 58 C22 46 28 40 32 32 C34 40 38 42 40 42 C38 28 44 18 50 8Z"/>
+     <path class="k" d="M28 50 L45 58 M72 50 L55 58" style="stroke-width:4.5"/>
+     <circle class="d" cx="38" cy="64" r="3.5"/><circle class="d" cx="62" cy="64" r="3.5"/>
+     <path class="k" d="M40 78 L45 73 L50 78 L55 73 L60 78"/>
+     <path class="t" d="M30 74 l6 6 M70 74 l-6 6 M50 20 c4 8 10 12 14 18"/>`,
+    `<path class="a" d="M50 24 C74 24 86 40 84 58 C82 76 66 86 50 86 C34 86 18 76 16 58 C14 40 26 24 50 24Z"/>
+     <path class="k" d="M22 42 L44 54 M78 42 L56 54" style="stroke-width:5"/>
+     <circle class="d" cx="38" cy="62" r="4"/><circle class="d" cx="62" cy="62" r="4"/>
+     <path class="w" d="M32 74 Q50 64 68 74 Q50 84 32 74Z"/><path class="t" d="M41 70 V78 M50 68 V81 M59 70 V78"/>
+     <path class="k" d="M28 20 C18 14 24 4 32 8 C36 2 46 6 42 14 M72 20 C82 14 76 4 68 8 C64 2 54 6 58 14"/>
+     <path class="k" d="M70 34 q5 -5 9 0 M74 30 q-5 5 0 9" style="stroke-width:2"/>`,
+    // 4: chunky stickman mid-punch
+    `<path class="a" d="M64 12 L70 28 L86 20 L82 38 L98 44 L82 52 L88 70 L70 64 L64 84 L56 64 L38 70 L44 52 L28 44 L44 38 L40 20 L56 28Z"/>
+     <path class="k" d="M4 34 H16 M2 48 H12 M6 62 H14" style="stroke-width:2.4"/>
+     <path class="k" d="M34 44 L40 68 M36 50 L20 58 L14 46 M40 68 L58 80 L56 94 M40 68 L24 80 L12 92" style="stroke-width:9"/>
+     <path class="k" d="M36 50 L64 47" style="stroke-width:9"/>
+     <circle class="dk" cx="33" cy="30" r="12"/>
+     <path class="tw" d="M32 27 l8 3 M26 29 l4 -1 M30 36 q4 2 8 0"/>
+     <circle class="dk" cx="70" cy="46" r="10"/><path class="tw" d="M66 41 v10 M71 40 v11 M75 42 v8"/>
+     <path class="k" d="M88 24 L97 16 M92 46 H99 M88 70 L96 77 M82 12 l2 6" style="stroke-width:2.8"/>
+     <path class="k" d="M8 98 H94" style="stroke-width:2"/><path class="k" d="M62 98 l6 -6 M72 98 l4 -4" style="stroke-width:2"/>`,
+    // 5: chunky stickman roaring, arms up, cracking the ground
+    `<path class="a" d="M50 4 C54 20 68 22 64 38 C74 30 76 22 74 12 C88 26 94 46 84 64 H16 C6 46 12 26 26 12 C24 22 26 30 36 38 C32 22 46 20 50 4Z"/>
+     <path class="k" d="M50 52 V74 M50 58 L32 46 L25 30 M50 58 L68 46 L75 30 M50 74 L34 90 M50 74 L66 90" style="stroke-width:9"/>
+     <circle class="dk" cx="50" cy="38" r="14"/>
+     <ellipse class="w" cx="50" cy="45" rx="7" ry="5.5" style="stroke-width:1.5"/>
+     <path class="tw" d="M41 32 l8 4 M59 32 l-8 4 M60 24 q4 -3 7 0"/>
+     <circle class="dk" cx="24" cy="25" r="8"/><circle class="dk" cx="76" cy="25" r="8"/>
+     <path class="tw" d="M20 22 v7 M25 21 v8 M28 23 v6 M72 22 v7 M77 21 v8 M80 23 v6" style="stroke-width:1.8"/>
+     <path class="k" d="M8 97 H92" style="stroke-width:2.4"/>
+     <path class="k" d="M44 97 L40 90 L46 84 M58 97 L64 90 L70 92" style="stroke-width:2.4"/>
+     <path class="w" d="M16 92 l6 -6 l6 5 l-2 6z M78 92 l5 -7 l7 4 l-3 7z" style="stroke-width:2"/>`,
+  ],
+  shield: [
+    `<path class="a" d="M50 8 L16 20 V50 C16 72 32 84 50 92Z"/>
+     <path class="h" d="M50 8 L84 20 V50 C84 72 68 84 50 92Z"/>
+     <path class="w" d="M50 8 L84 20 V50 C84 72 68 84 50 92 C32 84 16 72 16 50 V20Z" style="fill:none"/>
+     <path class="k" d="M50 26 V76 M32 44 H68" style="stroke-width:5"/>
+     <circle class="w" cx="26" cy="26" r="3"/><circle class="w" cx="74" cy="26" r="3"/>`,
+    `<path class="a" d="M24 16 H76 C80 16 82 20 82 24 V70 C82 82 66 90 50 94 C34 90 18 82 18 70 V24 C18 20 20 16 24 16Z"/>
+     <path class="k" d="M26 8 v14 M38 8 v14 M50 8 v14 M62 8 v14 M74 8 v14" style="stroke-width:4"/>
+     <path class="w" d="M32 34 H68 V54 H32Z"/><path class="t" d="M36 41 H64 M36 47 H58"/>
+     <path class="k" d="M50 62 l3 7 l7 1 l-5 5 l1 7 l-6 -4 l-6 4 l1 -7 l-5 -5 l7 -1z" style="stroke-width:2"/>
+     <path class="t" d="M72 62 l6 8 M68 74 l8 10"/>`,
+    `<path class="a" d="M8 50 C8 24 28 10 50 10 C72 10 92 24 92 50 C84 44 76 44 70 50 C64 44 56 44 50 50 C44 44 36 44 30 50 C24 44 16 44 8 50Z"/>
+     <path class="t" d="M50 10 V50 M28 15 L30 46 M72 15 L70 46"/>
+     <path class="k" d="M50 50 V82 C50 92 36 92 36 82" style="stroke-width:4"/>
+     <path class="k" d="M14 66 l-4 10 M26 74 l-4 10 M66 66 l-4 10 M80 70 l-4 10 M90 60 l-4 10"/>
+     <path class="k" d="M70 90 L84 80 M84 80 L80 90 M84 80 L74 78" style="stroke-width:2.4"/>`,
+  ],
+  greed: [
+    `<g transform="rotate(-16 36 50)"><rect class="w" x="16" y="16" width="36" height="52" rx="4"/>
+       <path class="k" d="M34 30 l7 10 l-7 10 l-7 -10z" style="stroke-width:2.2"/></g>
+     <g transform="rotate(14 64 50)"><rect class="a" x="46" y="22" width="36" height="52" rx="4"/>
+       <path class="k" d="M64 36 l3 7 l7 1 l-5 5 l1 7 l-6 -4 l-6 4 l1 -7 l-5 -5 l7 -1z" style="stroke-width:2.2"/></g>
+     <rect class="w" x="14" y="76" width="72" height="9" rx="2"/><path class="k" d="M18 90 H82"/>
+     <path class="t" d="M50 6 V14 M44 10 H56"/>`,
+    `<path class="a" d="M38 26 C30 40 14 52 16 72 C18 90 82 90 84 72 C86 52 70 40 62 26Z"/>
+     <path class="k" d="M36 20 L42 12 L50 20 L58 12 L64 20 M38 28 H62"/>
+     <path class="k" d="M50 42 V84 M59 52 C59 44 41 44 41 54 C41 63 59 62 59 72 C59 82 41 82 41 74" style="stroke-width:3.5"/>
+     <ellipse class="w" cx="88" cy="90" rx="10" ry="5"/><circle class="w" cx="10" cy="86" r="7"/><path class="t" d="M8 83 V89"/>
+     <path class="k" d="M84 12 v8 M80 16 h8"/>`,
+    `<path class="a" d="M18 40 C18 20 82 20 82 40 C86 60 70 84 50 84 C30 84 14 60 18 40Z"/>
+     <path class="k" d="M18 40 L4 30 L16 54 M82 40 L96 30 L84 54"/>
+     <ellipse class="w" cx="36" cy="44" rx="12" ry="10"/><ellipse class="w" cx="64" cy="44" rx="12" ry="10"/>
+     <circle class="dk" cx="36" cy="44" r="5"/><circle class="dk" cx="64" cy="44" r="5"/>
+     <path class="tw" d="M33 42 h4 M61 42 h4"/>
+     <path class="k" d="M24 30 L44 36 M76 30 L56 36"/>
+     <path class="w" d="M28 62 Q50 84 72 62 Q50 66 28 62Z"/><path class="t" d="M38 65 V72 M50 66 V75 M62 65 V72"/>
+     <path class="k" d="M44 80 v10"/>`,
+  ],
+  gummy: [
+    `<path class="a" d="M50 6 L60 20 C56 28 62 36 58 46 C60 54 58 60 56 66 H44 C42 60 40 54 42 46 C38 36 44 28 40 20Z"/>
+     <path class="tw" d="M47 22 Q45 34 47 48"/>
+     <path class="w" d="M24 68 C24 64 76 64 76 68 C76 74 24 74 24 68Z"/>
+     <path class="w" d="M46 74 H54 V88 H46Z"/><path class="t" d="M46 79 H54 M46 84 H54"/>
+     <circle class="w" cx="50" cy="93" r="5"/>
+     <path class="k" d="M72 16 v8 M68 20 h8 M26 36 v6 M23 39 h6"/>`,
+    `<path class="a" d="M44 56 V16 L50 4 L56 16 V56Z"/><path class="tw" d="M48 18 V50"/>
+     <circle class="a" cx="36" cy="60" r="8"/><circle class="a" cx="64" cy="60" r="8"/>
+     <circle class="a" cx="50" cy="76" r="20"/>
+     <ellipse class="w" cx="50" cy="84" rx="8" ry="6"/><circle class="d" cx="50" cy="82" r="2.5"/>
+     <circle class="d" cx="42" cy="70" r="2.8"/><circle class="d" cx="58" cy="70" r="2.8"/>
+     <path class="k" d="M46 90 Q50 93 54 90" style="stroke-width:2"/>
+     <path class="t" d="M62 62 l6 6 M64 56 l4 4"/>`,
+    `<path class="w" d="M46 4 H54 V12"/><path class="w" d="M28 12 H72 V20 H28Z"/>
+     <path class="a" d="M42 20 H58 V60 C58 72 54 76 54 68 C54 64 50 64 50 74 C50 86 46 88 46 76 C46 68 42 70 42 60Z"/>
+     <path class="tw" d="M46 24 V52"/>
+     <path class="a" d="M30 92 C38 86 62 86 70 92 C62 98 38 98 30 92Z"/>
+     <path class="k" d="M20 30 v8 M16 34 h8 M80 44 v8 M76 48 h8 M78 24 v6 M75 27 h6"/>`,
+  ],
+  boost: [
+    `<path class="w" d="M30 14 H54 V50 C54 58 62 60 72 64 C84 68 88 74 88 82 V88 H30Z"/>
+     <path class="a" d="M30 14 H54 V28 H30Z"/>
+     <path class="h" d="M28 88 H90 V94 H28Z"/>
+     <path class="t" d="M36 64 l10 10 M36 74 l10 10 M62 70 l8 8"/>
+     <path class="a" d="M32 54 C18 58 8 50 4 38 C10 40 14 40 18 36 C14 32 12 28 12 22 C18 28 24 30 28 30 C26 26 26 22 28 16 C32 24 38 28 42 30Z"/>
+     <path class="t" d="M12 30 l12 10 M18 36 l10 8"/>`,
+    `<g transform="translate(18 0) scale(.88 .9)">
+       <path class="w" d="M30 14 H54 V50 C54 58 62 60 72 64 C84 68 88 74 88 82 V88 H30Z"/>
+       <path class="a" d="M30 14 H54 V28 H30Z"/><path class="h" d="M28 88 H90 V94 H28Z"/>
+       <path class="t" d="M36 64 l10 10 M36 74 l10 10 M62 70 l8 8"/>
+     </g>
+     <path class="k" d="M2 30 H20 M0 44 H16 M4 58 H22"/>
+     <path class="w" d="M10 88 C2 88 2 78 12 78 C14 70 26 70 28 78 C36 78 36 88 28 90Z"/>
+     <path class="t" d="M80 22 l-10 16 h10 l-8 16"/>`,
+    `<path class="w" d="M20 36 C20 26 30 24 40 28 L50 40 C58 44 74 44 84 54 C90 60 90 72 84 74 H20Z"/>
+     <path class="k" d="M40 34 l8 8 M34 40 l8 8 M46 46 l6 4"/>
+     <path class="a" d="M20 56 H88 V70 H20Z" style="fill-opacity:.35"/>
+     <path class="h" d="M16 74 H90 V82 H16Z"/>
+     <path class="a" d="M74 4 L56 28 H68 L60 44 L84 20 H72Z"/>
+     <path class="k" d="M24 88 l4 6 l-8 4 M80 88 l4 6 l-8 4" style="stroke-width:2.4"/>`,
+  ],
+  palla: [
+    // 1: Shadow Ball swirl orb with spiky aura
+    `<circle class="a" cx="50" cy="52" r="45" style="fill-opacity:.28;stroke-width:2;stroke-dasharray:3 5"/>
+     <path class="k" d="M50 2 L55 14 M82 12 L73 22 M98 44 L86 48 M94 78 L83 71 M18 12 L27 22 M2 44 L14 48 M6 78 L17 71 M50 98 L46 88 M72 96 L66 86" style="stroke-width:2.6"/>
+     <circle class="dk" cx="50" cy="52" r="31"/>
+     <path class="a" d="M25 54 C24 38 38 24 56 27 C42 31 36 42 38 56Z" style="stroke:none;fill-opacity:.85"/>
+     <path class="tw" d="M50 52 C54 48 60 52 58 58 C55 66 42 65 40 55 C38 43 50 36 60 40 C72 45 74 60 66 68 C58 76 42 76 34 66" style="stroke-width:2.6"/>
+     <path class="tw" d="M50 52 C46 56 40 52 42 46 C45 38 58 38 62 46" style="stroke-width:1.8"/>
+     <path class="tw" d="M30 40 q4 -9 14 -11" style="stroke-width:3"/><circle class="w" cx="35" cy="34" r="2.6" style="fill:#fff;stroke:none"/>
+     <path class="k" d="M90 24 v9 M85.5 28.5 h9 M10 82 v7 M6.5 85.5 h7" style="stroke-width:2.4"/>`,
+    // 2: ghost-face shadow orb with smoke
+    `<path class="k" d="M32 24 C22 16 36 10 28 2 M50 22 C42 12 58 8 50 -2 M68 24 C78 16 64 10 72 2" style="stroke-width:3.2"/>
+     <circle class="dk" cx="50" cy="60" r="35"/>
+     <path class="a" d="M20 62 C18 44 34 28 54 28 C38 34 32 48 36 64Z" style="stroke:none;fill-opacity:.85"/>
+     <path class="tw" d="M18 74 C26 90 52 98 74 86" style="stroke-width:2"/><path class="tw" d="M82 44 C86 34 78 26 70 24" style="stroke-width:2"/>
+     <path d="M29 48 L46 56 L31 64Z M71 48 L54 56 L69 64Z" style="fill:#fff;stroke:#fff;stroke-width:2;stroke-linejoin:round"/>
+     <circle class="d" cx="38" cy="57" r="2.6" style="fill:#25418a"/><circle class="d" cx="62" cy="57" r="2.6" style="fill:#25418a"/>
+     <path d="M26 72 Q50 96 74 72 Q50 80 26 72Z" style="fill:#fff;stroke:#fff;stroke-width:2;stroke-linejoin:round"/>
+     <path class="k" d="M36 77 v6 M44 79 v8 M52 80 v8 M60 78 v7 M68 75 v6" style="stroke-width:1.6"/>`,
+    // 3: shadow ball launched, spiral tail, shock rings, Triangle button + 10s
+    `<circle class="k" cx="72" cy="48" r="28" style="stroke-dasharray:3 5;stroke-width:2.2"/>
+     <circle class="k" cx="72" cy="48" r="37" style="stroke-dasharray:2 7;stroke-width:1.8"/>
+     <path class="h" d="M56 34 C40 20 22 28 4 12 C14 32 30 38 8 50 C26 50 20 64 6 80 C28 72 44 72 58 62Z"/>
+     <path class="a" d="M14 62 L26 58 L21 68 L34 63 M30 18 L40 24 L33 27 L43 33" style="stroke-width:2.6;fill:none;stroke:#7a4cc2"/>
+     <circle class="dk" cx="72" cy="48" r="24"/>
+     <path class="tw" d="M72 48 C75 45 79 48 77 52 C75 57 67 56 66 50 C65 42 74 38 80 42 C87 47 87 56 80 62" style="stroke-width:2.4"/>
+     <path class="tw" d="M57 38 q6 -9 17 -10" style="stroke-width:3"/>
+     <path class="k" d="M8 98 L18 80 L28 98Z" style="stroke-width:2.6"/>
+     <text x="36" y="96" font-size="13" font-weight="700">10s</text>`,
+  ],
+  teleport: [
+    `<ellipse class="a" cx="50" cy="80" rx="38" ry="12"/>
+     <ellipse class="k" cx="50" cy="80" rx="26" ry="8"/><ellipse class="k" cx="50" cy="80" rx="13" ry="4"/>
+     <circle class="w" cx="50" cy="22" r="8"/>
+     <path class="k" d="M50 30 V52 M50 38 L38 46 M50 38 L62 46 M50 52 L42 66 M50 52 L58 66"/>
+     <path class="k" d="M44 72 V78 M56 72 V78" style="stroke-dasharray:3 4"/>
+     <path class="k" d="M18 28 v8 M14 32 h8 M84 40 v8 M80 44 h8"/>`,
+    `<ellipse class="dk" cx="22" cy="78" rx="16" ry="8"/>
+     <ellipse class="k" cx="22" cy="78" rx="20" ry="11" style="stroke-dasharray:4 4;stroke-width:2"/>
+     <ellipse class="dk" cx="78" cy="78" rx="16" ry="8"/>
+     <ellipse class="k" cx="78" cy="78" rx="20" ry="11" style="stroke-dasharray:4 4;stroke-width:2"/>
+     <path class="k" d="M22 66 C30 10 70 10 78 66" style="stroke-dasharray:2 6;stroke-width:3.5"/>
+     <path class="k" d="M70 56 L78 66 L86 54"/>
+     <path class="a" d="M50 12 l3 7 l7 1 l-5 5 l1 7 l-6 -4 l-6 4 l1 -7 l-5 -5 l7 -1z" style="stroke-width:2"/>`,
+    `<path class="a" d="M70 8 C58 8 50 16 50 26 C50 40 70 60 70 60 C70 60 90 40 90 26 C90 16 82 8 70 8Z"/>
+     <circle class="w" cx="70" cy="26" r="7"/>
+     <ellipse class="k" cx="70" cy="66" rx="16" ry="5" style="stroke-width:2.4"/>
+     <path class="k" d="M8 92 C20 70 34 88 46 72 C52 66 56 68 60 66" style="stroke-dasharray:2 6;stroke-width:3.5"/>
+     <ellipse class="w" cx="14" cy="88" rx="3.5" ry="5" transform="rotate(-30 14 88)"/>
+     <ellipse class="w" cx="30" cy="82" rx="3.5" ry="5" transform="rotate(30 30 82)"/>
+     <ellipse class="w" cx="44" cy="80" rx="3.5" ry="5" transform="rotate(-30 44 80)"/>
+     <path class="k" d="M16 30 v8 M12 34 h8"/>`,
+  ],
+};
+
+// ---------- Author's cards (PAPER_SLAYER_CARDS.md). Rules: no eyes anywhere; concepts use the chunky stickman. ----------
+CARDS.push(
+  { id: 'mudino', name: 'Mudino', cost: 4, text: 'Summons a pet that follows the fighter', acc: '#c98a5a' },
+  { id: 'devastazione', name: 'Devastazione', cost: 5, text: '15 s: hits pierce the area and cost no mana', acc: '#e8731f' },
+  { id: 'rilassamento', name: 'Rilassamento', cost: 3, text: 'Fighter standing still: +1 mana per second', acc: '#4a90d9' },
+  { id: 'pioggia', name: 'Pioggia graffette', cost: 6, text: 'Paper clips impale all enemies: 50 damage each', acc: '#6c7a99' },
+  { id: 'rotolata', name: 'Rotolata', cost: 2, text: 'Fighter can roll: dash under obstacles, hurts enemies', acc: '#7cb342' },
+);
+Object.assign(ICONS, {
+  mudino: [
+    // cow pet (no face), "muu" bubble, dotted trail = it follows
+    `<path class="k" d="M20 48 q-9 4 -9 18" style="stroke-width:4"/>
+     <rect class="w" x="20" y="42" width="50" height="28" rx="8"/>
+     <path class="dk" d="M28 50 c6 -5 13 0 10 7 c-4 4 -13 2 -10 -7Z"/><circle class="dk" cx="54" cy="60" r="5"/>
+     <path class="k" d="M28 70 V84 M42 70 V84 M56 70 V84 M66 70 V84" style="stroke-width:6"/>
+     <path class="k" d="M68 36 l-3 -9 M84 36 l3 -9" style="stroke-width:4"/>
+     <rect class="w" x="60" y="34" width="28" height="26" rx="9"/>
+     <ellipse class="a" cx="82" cy="54" rx="9" ry="6"/><circle class="d" cx="79" cy="54" r="1.6"/><circle class="d" cx="85" cy="54" r="1.6"/>
+     <path class="w" d="M4 4 H54 V26 H30 L22 35 L22 26 H4Z"/>
+     <path class="k" d="M9 21 V12 q3.5 -5 7 0 V21 M16 12 q3.5 -5 7 0 V21 M28 12 V18 q0 4 5 4 q4 0 4 -4 V12 M40 12 V18 q0 4 5 4 q4 0 4 -4 V12" style="stroke-width:2.2"/>
+     <path class="k" d="M6 92 H94" style="stroke-dasharray:2 6;stroke-width:3.5"/>`,
+  ],
+  devastazione: [
+    // chunky stickman hacking through a burst, piercing lines go out the other side
+    `<path class="a" d="M64 12 L70 28 L86 20 L82 38 L98 44 L82 52 L88 70 L70 64 L64 84 L56 64 L38 70 L44 52 L28 44 L44 38 L40 20 L56 28Z"/>
+     <path class="k" d="M30 42 L36 68 M32 48 L58 44 M36 68 L52 82 L50 94 M36 68 L22 82 L12 92" style="stroke-width:9"/>
+     <circle class="dk" cx="29" cy="28" r="12"/>
+     <circle class="dk" cx="68" cy="44" r="10"/>
+     <path class="k" d="M64 28 L98 10 M72 44 H100 M64 60 L96 80" style="stroke-width:3"/>
+     <path class="k" d="M4 34 H14 M2 48 H10" style="stroke-width:2.4"/>`,
+  ],
+  rilassamento: [
+    // chunky stickman standing still, zzz, +1 mana drop
+    `<path class="k" d="M50 46 V72 M50 52 L36 68 M50 52 L64 68 M50 72 L40 92 M50 72 L60 92" style="stroke-width:9"/>
+     <circle class="dk" cx="50" cy="32" r="13"/>
+     <path class="k" d="M30 94 H70" style="stroke-width:2.4"/>
+     <path class="k" d="M68 20 h8 l-8 9 h8 M78 8 h11 l-11 13 h11 M90 -4 h0" style="stroke-width:2.6"/>
+     <circle class="a" cx="18" cy="68" r="13"/><path class="k" d="M11 68 h14 M18 61 v14" style="stroke-width:3.5"/>`,
+  ],
+  pioggia: [
+    // clips falling from a cloud, one already stuck in the ground
+    `<path class="w" d="M14 22 C2 22 2 8 16 8 C20 -2 38 -2 42 8 C58 2 72 14 62 22Z"/>
+     <path class="k" d="M20 30 V38 M44 28 V36 M70 22 V30" style="stroke-width:2"/>
+     <g transform="translate(22 52) rotate(14) scale(1.5)"><path class="k" d="M-2 8 V-6 H3 V12 H-7 V-10 H8 V0" style="stroke-width:2.2"/></g>
+     <g transform="translate(48 48) rotate(-10) scale(1.5)"><path class="k" d="M-2 8 V-6 H3 V12 H-7 V-10 H8 V0" style="stroke-width:2.2"/></g>
+     <g transform="translate(76 42) rotate(20) scale(1.5)"><path class="k" d="M-2 8 V-6 H3 V12 H-7 V-10 H8 V0" style="stroke-width:2.2"/></g>
+     <path class="k" d="M6 94 H94" style="stroke-width:2.4"/>
+     <g transform="translate(50 82) rotate(8) scale(1.3)"><path class="k" d="M-2 8 V-6 H3 V12 H-7 V-10 H8 V0" style="stroke-width:2.4"/></g>
+     <path class="k" d="M30 94 l-4 -6 M72 94 l5 -7" style="stroke-width:2.4"/>`,
+  ],
+  rotolata: [
+    // chunky stickman curled into a rolling ball, speed lines, direction arrow
+    `<path class="k" d="M2 44 H20 M0 58 H14 M4 72 H20" style="stroke-width:2.6"/>
+     <circle class="dk" cx="56" cy="60" r="26"/>
+     <circle class="dk" cx="36" cy="38" r="12" style="stroke:#f3f1e6;stroke-width:3"/>
+     <path class="tw" d="M56 60 m0 -7 a7 7 0 1 1 -7 7 a14 14 0 1 1 14 14 a20 20 0 0 1 -22 -4" style="stroke-width:2.2"/>
+     <path class="k" d="M22 26 C44 6 82 14 88 40" style="stroke-width:3.5"/>
+     <path class="k" d="M88 40 l-8 -6 M88 40 l4 -9" style="stroke-width:3.5"/>
+     <path class="k" d="M8 92 H94" style="stroke-width:2.4"/>
+     <path class="w" d="M18 90 l5 -6 l6 4 l-2 6z" style="stroke-width:2"/>`,
+  ],
+});
+
+// ---------- More author's cards (PAPER_SLAYER_CARDS.md), cost not decided yet. Same rules: no eyes, chunky stickman. ----------
+const HAMMER = `<rect class="w" x="-4" y="0" width="8" height="30" rx="3" style="fill:#d9a35f"/><rect class="a" x="-16" y="-14" width="32" height="16" rx="4"/>`;
+CARDS.push(
+  { id: 'martellone', name: 'Martellone', cost: '4', text: 'Weapon: slow wind-up, more damage', acc: '#8a94a6' },
+  { id: 'lancio', name: 'Lancio del martello', cost: '3', text: 'Ability 1: the fighter throws the hammer', acc: '#8a94a6' },
+  { id: 'richiamo', name: 'Richiamo', cost: '3', text: 'Passive: thrown weapons come back', acc: '#d4564a' },
+  { id: 'terremoto', name: 'Terremoto', cost: '4', text: 'Hammer hits shake the area and knock enemies back', acc: '#b07a3c' },
+  { id: 'palline', name: 'Palline di carta', cost: '3', text: 'Weapon: shoot paper balls. Hold for power', acc: '#9aa9c4' },
+  { id: 'risarcimento', name: 'Risarcimento', cost: 3, text: '10 s: gain mana equal to damage taken', acc: '#4a90d9' },
+  { id: 'cavillo', name: 'Cavillo', cost: 1, text: 'Next card costs 0 mana', acc: '#e6b422' },
+  { id: 'obiezione', name: 'Obiezione', cost: 2, text: 'Cancel the next hit on the fighter', acc: '#e0473a' },
+  { id: 'appello', name: 'Appello', cost: 1, text: 'A played card returns to the hand (+ its cost)', acc: '#7a4cc2' },
+  { id: 'ordine', name: 'Ordine', cost: 3, text: 'Drag onto an enemy: it freezes 3 s', acc: '#4aa3c8' },
+  { id: 'sentenza', name: 'Sentenza', cost: 4, text: 'Drag onto an enemy under 30% health: it dies', acc: '#8d5a2b' },
+  { id: 'prova', name: 'Prova schiacciante', cost: 2, text: 'Next hit on an enemy deals x2', acc: '#e8731f' },
+  { id: 'condono', name: 'Condono', cost: 1, text: 'Remove bad effects, +2 mana', acc: '#ef6fa0' },
+  { id: 'panino', name: 'Panino al Prosciutto', cost: 4, text: 'Refill health', acc: '#3aa655' },
+  { id: 'ruggito', name: 'Ruggito', cost: 3, text: 'Follower power: roars every 10 s, scares enemies', acc: '#f2a922' },
+  { id: 'stagista', name: 'Stagista', cost: 4, text: 'Follower: an intern who follows the fighter', acc: '#d4564a' },
+  { id: 'gomma', name: 'Gomma da masticare', cost: '?', text: '-5 stress', acc: '#ef6fa0' },
+  { id: 'incoraggiamento', name: 'Incoraggiamento', cost: 2, text: 'Literate follower cheers kills: +1 confidence', acc: '#2e8b57' },
+  { id: 'campanella', name: 'Campanella', cost: 4, text: 'All enemies stop for 3 s', acc: '#e6b422' },
+  { id: 'sciopero', name: 'Sciopero', cost: 3, text: 'Small enemies stop attacking 5 s', acc: '#d4564a' },
+  { id: 'pausa', name: 'Pausa Pranzo', cost: '?', text: 'Heal the fighter and remove stress', acc: '#3aa655' },
+);
+Object.assign(ICONS, {
+  martellone: [`<g transform="translate(46 54) rotate(-30) scale(1.7)">${HAMMER}</g>
+     <path class="k" d="M84 86 C98 60 92 30 72 12" style="stroke-dasharray:5 6"/><path class="k" d="M72 12 l1 10 M72 12 l10 2"/>`],
+  lancio: [`<path class="k" d="M20 50 V74 M20 56 L36 44 M20 56 L10 68 M20 74 L12 92 M20 74 L28 92" style="stroke-width:8"/>
+     <circle class="dk" cx="20" cy="36" r="10"/>
+     <path class="k" d="M38 40 C52 22 62 18 70 22" style="stroke-dasharray:4 6"/>
+     <g transform="translate(80 28) rotate(40)">${HAMMER}</g>`],
+  richiamo: [`<path class="k" d="M20 80 C8 40 50 4 80 22 C96 32 92 58 72 62" style="stroke-dasharray:5 6"/>
+     <path class="k" d="M20 80 l-4 -11 M20 80 l10 -6"/>
+     <g transform="translate(66 62) rotate(-20)">${HAMMER}</g>
+     <circle class="dk" cx="16" cy="90" r="7"/>`],
+  terremoto: [`<g transform="rotate(-8 50 30)"><rect class="w" x="46" y="0" width="8" height="34" rx="3" style="fill:#d9a35f"/><rect class="a" x="28" y="30" width="44" height="20" rx="4"/></g>
+     <path class="k" d="M4 64 L28 58 L50 66 L72 56 L96 64"/>
+     <path class="k" d="M50 66 l-8 12 l8 8 l-6 12 M50 66 l10 10 l-4 10 M28 58 l-8 16 M72 56 l8 18"/>
+     <path class="w" d="M4 64 v-10 l14 2z M96 64 v-10 l-14 2z"/>
+     <path class="t" d="M14 40 l-8 -6 M86 40 l8 -6 M22 30 l-6 -10 M78 30 l6 -10"/>`],
+  palline: [`<path class="k" d="M6 88 L80 24" style="stroke-dasharray:3 6"/>
+     <path class="w" d="M10 74 l6 -8 l8 1 l5 -6 l8 5 l4 8 l-3 8 l-9 3 l-9 -2z"/>
+     <path class="w" d="M38 50 l5 -6 l6 1 l4 -5 l6 4 l3 6 l-2 6 l-7 2 l-7 -2z"/>
+     <circle class="w" cx="84" cy="20" r="14"/><circle class="a" cx="84" cy="20" r="6"/>
+     <path class="t" d="M16 70 l6 4 M44 48 l4 4"/>`],
+  risarcimento: [`<path class="w" d="M30 60 C10 46 6 34 12 26 C18 18 28 20 30 28 C32 20 42 18 48 26 C54 34 50 46 30 60Z" style="fill:#f4a0a0"/>
+     <path class="k" d="M30 28 l-5 10 l8 6 l-5 10" style="stroke-width:2.4"/>
+     <path class="k" d="M50 50 C60 54 64 58 66 64" style="stroke-dasharray:3 5"/><path class="k" d="M66 64 l-8 -2 M66 64 l1 -8"/>
+     <path class="a" d="M78 94 C66 82 66 74 78 58 C90 74 90 82 78 94Z"/><path class="k" d="M72 78 h12 M78 72 v12"/>`],
+  cavillo: [`<rect class="w" x="10" y="6" width="62" height="86" rx="3"/>
+     <path class="t" d="M16 16 H66 M16 24 H66 M16 32 H56 M16 78 H66 M16 86 H50"/>
+     <circle class="w" cx="52" cy="56" r="22" style="stroke-width:4"/>
+     <path class="k" d="M68 72 L92 96" style="stroke-width:9"/>
+     <path class="k" d="M52 45 c-9 0 -9 22 0 22 c9 0 9 -22 0 -22z" style="stroke:#d4564a;stroke-width:3.5"/>`],
+  obiezione: [`<path class="a" d="M62 4 L68 18 L84 12 L80 28 L96 34 L80 42 L86 58 L70 52 L62 66 L54 52 L38 58 L44 42 L28 34 L44 28 L40 12 L56 18Z"/>
+     <path class="k" d="M62 22 V40" style="stroke-width:6"/><circle class="d" cx="62" cy="50" r="3.5"/>
+     <path class="k" d="M2 94 L24 84" style="stroke-width:10"/>
+     <rect class="w" x="22" y="74" width="20" height="18" rx="5"/><path class="k" d="M40 78 H58" style="stroke-width:5"/>`],
+  appello: [`<g transform="rotate(14 72 26)"><rect class="w" x="60" y="6" width="26" height="36" rx="4"/><path class="t" d="M65 16 H81 M65 24 H77"/></g>
+     <path class="k" d="M58 32 C20 30 14 56 30 66" style="stroke-dasharray:4 5"/><path class="k" d="M30 66 l-2 -10 M30 66 l-10 -2"/>
+     <g transform="translate(50 76)"><rect class="w" x="-36" y="-10" width="22" height="30" rx="3" transform="rotate(-18 -25 5)"/><rect class="w" x="-11" y="-14" width="22" height="30" rx="3"/><rect class="w" x="14" y="-10" width="22" height="30" rx="3" transform="rotate(18 25 5)"/></g>`],
+  ordine: [`<path class="w" d="M18 94 L14 30 L30 18 L58 24 L76 18 L84 34 L82 94Z" style="fill:#d6ecf7"/>
+     <path class="dk" d="M32 88 C28 62 36 46 50 46 C64 46 70 62 66 88Z" style="fill-opacity:.45"/>
+     <path class="t" d="M22 40 l10 10 M74 32 l-8 12 M24 72 l8 -4"/>
+     <path class="k" d="M86 4 v20 M76 14 h20 M79 7 l14 14 M93 7 l-14 14" style="stroke-width:2.4"/>`],
+  sentenza: [`<path class="dk" d="M10 94 C6 68 16 52 34 52 C52 52 62 68 58 94Z" style="fill-opacity:.3"/>
+     <g transform="rotate(-35 66 30)"><rect class="w" x="62" y="26" width="8" height="40" rx="3" style="fill:#d9a35f"/><rect class="dk" x="46" y="8" width="40" height="20" rx="5" style="fill:#8d5a2b"/></g>
+     <g transform="rotate(-12 34 74)"><circle class="k" cx="34" cy="74" r="16" style="stroke:#d4564a;stroke-width:4"/><path class="k" d="M26 66 l16 16 M42 66 l-16 16" style="stroke:#d4564a;stroke-width:4"/></g>`],
+  prova: [`<path class="w" d="M10 40 H38 L44 32 H90 V92 H10Z" style="fill:#e8c36a"/>
+     <path class="w" d="M10 46 H90 V92 H10Z" style="fill:#f2d88a"/>
+     <path class="k" d="M30 58 l14 20 M44 58 l-14 20 M52 62 q8 -8 14 0 q2 6 -14 16 h16" style="stroke:#d4564a;stroke-width:4"/>
+     <path class="k" d="M50 2 V24 M42 16 l8 8 l8 -8" style="stroke:#d4564a;stroke-width:4"/>`],
+  condono: [`<path class="k" d="M4 62 c8 -12 12 12 20 0 s12 12 20 0 s10 10 14 0" style="stroke:#d4564a;stroke-width:4"/>
+     <path class="k" d="M4 80 c8 -12 12 12 20 0" style="stroke:#d4564a;stroke-width:4;stroke-dasharray:2 7"/>
+     <g transform="rotate(-25 72 64)"><rect class="w" x="52" y="50" width="44" height="26" rx="5" style="fill:#f4a6b8"/><rect class="w" x="76" y="50" width="20" height="26" rx="5" style="fill:#6fa8dc"/></g>
+     <path class="w" d="M20 34 C12 24 12 18 20 6 C28 18 28 24 20 34Z" style="fill:#6fa8dc"/><path class="w" d="M40 34 C32 24 32 18 40 6 C48 18 48 24 40 34Z" style="fill:#6fa8dc"/>`],
+  panino: [`<path class="w" d="M8 50 C8 26 28 16 50 16 C72 16 92 26 92 50Z" style="fill:#e0a85c"/>
+     <path class="w" d="M6 56 C16 62 20 50 30 56 S44 50 54 56 S70 50 80 56 S92 52 94 56 V62 H6Z" style="fill:#9ccc8a"/>
+     <path class="w" d="M6 64 H94 V72 C80 78 70 66 56 74 S30 66 6 74Z" style="fill:#f4a6b8"/>
+     <path class="w" d="M10 76 H90 V82 C90 90 82 94 74 94 H26 C18 94 10 90 10 82Z" style="fill:#e0a85c"/>
+     <circle class="d" cx="34" cy="32" r="1.6"/><circle class="d" cx="52" cy="26" r="1.6"/><circle class="d" cx="68" cy="34" r="1.6"/>`],
+  ruggito: [`<circle class="a" cx="30" cy="44" r="28"/><circle class="w" cx="30" cy="44" r="18"/>
+     <path class="dk" d="M22 44 Q30 64 42 44Z" style="fill:#8d2b2b"/>
+     <path class="k" d="M60 30 q8 14 0 28 M70 22 q14 22 0 44 M80 14 q18 30 0 60"/>
+     <circle class="dk" cx="84" cy="80" r="5"/><path class="k" d="M84 86 V92 M84 88 l-7 -6 M84 88 l7 -6 M84 92 l-5 6 M84 92 l5 6" style="stroke-width:2.6"/>`],
+  stagista: [`<path class="k" d="M40 44 V72 M40 52 L26 66 M40 52 L56 62 M40 72 L30 94 M40 72 L50 94" style="stroke-width:9"/>
+     <circle class="dk" cx="40" cy="30" r="13"/>
+     <path class="a" d="M40 46 l-4 4 l4 14 l4 -14z" style="stroke-width:2"/>
+     <rect class="w" x="56" y="52" width="18" height="22" rx="2" style="fill:#8d5a2b"/><path class="k" d="M74 56 h4 a4 4 0 0 1 0 10 h-4" style="stroke-width:2.4"/>
+     <path class="t" d="M60 46 q3 -6 0 -10 M68 46 q3 -6 0 -10"/>
+     <path class="w" d="M60 4 H96 V24 H76 L68 32 V24 H60Z"/><path class="k" d="M73 10 q5 -6 10 0 q2 4 -5 7 v2 M78 22 v.5" style="stroke-width:2.6"/>`],
+  gomma: [`<circle class="w" cx="56" cy="42" r="32" style="fill:#f7b2c8"/><path class="tw" d="M38 30 q8 -12 22 -10" style="stroke-width:4"/>
+     <rect class="w" x="6" y="70" width="44" height="22" rx="3"/><rect class="w" x="18" y="74" width="20" height="14" style="fill:#f7b2c8;stroke-width:2"/>
+     <path class="k" d="M58 84 h10 M80 76 h-7 v7 h5 q5 0 5 5 q0 5 -5 5 h-6"/>`],
+  incoraggiamento: [`<path class="w" d="M30 54 H40 L52 26 C54 20 64 22 62 30 L58 46 H80 C88 46 90 56 84 60 C88 64 86 70 82 72 C84 78 80 82 76 82 C78 88 72 92 66 92 H40 L30 88Z" style="fill:#f5d0b0"/>
+     <rect class="a" x="12" y="52" width="18" height="40" rx="3"/>
+     <path class="k" d="M72 20 l6 -10 M84 30 l10 -4 M62 12 V2" style="stroke:#e6b422;stroke-width:4"/>
+     <path class="k" d="M8 20 h14 M15 13 v14 M30 10 v18" style="stroke:#2e8b57;stroke-width:4"/>`],
+  campanella: [`<path class="a" d="M50 12 C30 12 26 32 26 50 C26 62 18 66 14 70 H86 C82 66 74 62 74 50 C74 32 70 12 50 12Z"/>
+     <path class="k" d="M50 4 v8"/><circle class="dk" cx="50" cy="78" r="7"/>
+     <path class="k" d="M8 30 q-6 12 0 24 M92 30 q6 12 0 24 M16 36 q-3 6 0 12 M84 36 q3 6 0 12"/>`],
+  sciopero: [`<path class="k" d="M50 52 V96" style="stroke-width:6;stroke:#8d5a2b"/>
+     <rect class="w" x="12" y="8" width="76" height="46" rx="3"/>
+     <path class="k" d="M30 42 L66 18 M60 14 l10 9 M32 34 l6 10" style="stroke-width:4"/>
+     <path class="k" d="M22 16 L78 46 M78 16 L22 46" style="stroke:#d4564a;stroke-width:5"/>`],
+  pausa: [`<ellipse class="w" cx="44" cy="68" rx="40" ry="20"/><ellipse class="a" cx="44" cy="64" rx="26" ry="11"/>
+     <path class="k" d="M90 30 V94 M84 30 v14 q0 6 6 6 q6 0 6 -6 V30"/>
+     <path class="w" d="M34 36 C22 28 20 20 24 16 C28 12 32 14 34 18 C36 14 40 12 44 16 C48 20 46 28 34 36Z" style="fill:#f4a0a0"/>`],
+});
+// Act II cards (PAPER_SLAYER_ACT2.md section 7). Spada di Gomma is the 'gummy' card above, renamed.
+CARDS.push(
+  { id: 'merenda', name: 'Merenda', cost: 3, text: 'Heal 3 health, +1 mana', acc: '#3aa655' },
+  { id: 'bacino', name: 'Bacino sulla Bua', cost: 3, text: 'Heal 1. Clears burned, frozen, soggy cards and glue', acc: '#ef6fa0' },
+  { id: 'paletta', name: 'Paletta', cost: 3, text: 'Weapon: sand blinds enemies for 2 s', acc: '#e6b422' },
+  { id: 'pistola', name: 'Pistola ad Acqua', cost: 4, text: 'Weapon: hold to spray, hurts and pushes', acc: '#4a90d9' },
+  { id: 'palloncino', name: 'Palloncino', cost: 3, text: "Ability: float 3 s over the floor, can't attack", acc: '#e0473a' },
+  { id: 'tuttigiu', name: 'Tutti Giù per Terra', cost: 5, text: 'Every enemy near the fighter falls down for 2 s', acc: '#7a4cc2' },
+  { id: 'nascondino', name: 'Nascondino', cost: 4, text: "6 s: enemies can't see her. Her next hit deals x2", acc: '#6c7a99' },
+  { id: 'orsetto', name: 'Orsetto', cost: 4, text: 'Follower: a teddy that hugs an enemy still every 8 s', acc: '#c98a5a' },
+  { id: 'dino', name: 'Dino di Pezza', cost: 4, text: 'Follower: a rag dino that chomps an enemy every 6 s', acc: '#7cb342' },
+  { id: 'amico', name: 'Amico Immaginario', cost: 3, text: 'Follower: an imaginary friend. It can read', acc: '#4aa3c8' },
+  { id: 'pisolino', name: 'Pisolino', cost: 5, text: 'She naps 3 s, then full health and +3 mana. Hits wake her', acc: '#5b6bd6' },
+  { id: 'capriccio', name: 'Capriccio', cost: 4, text: '8 s: every hit she takes makes her stomp', acc: '#e0473a' },
+);
+Object.assign(ICONS, {
+  merenda: [`<path class="w" d="M14 34 H50 V90 H14Z"/><path class="a" d="M14 34 L22 24 H58 L50 34Z"/><path class="w" d="M50 34 L58 24 V80 L50 90Z"/>
+     <path class="k" d="M38 28 L46 6 L56 4" style="stroke-width:4"/>
+     <circle class="a" cx="32" cy="62" r="11"/><path class="t" d="M32 51 q2 -5 6 -6"/>
+     <path class="a" d="M76 56 C64 50 56 60 58 72 C60 86 70 92 76 88 C82 92 92 86 94 72 C96 60 88 50 76 56Z"/>
+     <path class="k" d="M76 56 q0 -8 6 -12"/><path class="a" d="M82 46 q8 -6 12 0 q-6 6 -12 0Z" style="stroke-width:2"/>`],
+  bacino: [`<g transform="rotate(-28 50 56)"><rect class="w" x="8" y="42" width="84" height="28" rx="14" style="fill:#f5d0b0"/>
+     <rect class="w" x="36" y="42" width="28" height="28"/>
+     <circle class="d" cx="20" cy="50" r="1.6"/><circle class="d" cx="20" cy="62" r="1.6"/><circle class="d" cx="80" cy="50" r="1.6"/><circle class="d" cx="80" cy="62" r="1.6"/>
+     <path class="a" d="M50 66 C42 60 40 54 43 51 C46 48 50 51 50 54 C50 51 54 48 57 51 C60 54 58 60 50 66Z" style="stroke-width:2"/></g>
+     <path class="a" d="M66 14 q6 -8 10 -2 q4 -6 10 2 q-4 10 -10 8 q-6 2 -10 -8Z" style="fill-opacity:.9"/><path class="k" d="M68 15 q8 4 16 0" style="stroke-width:2"/>
+     <path class="k" d="M14 16 v10 M9 21 h10 M88 78 v8 M84 82 h8"/>`],
+  paletta: [`<g transform="rotate(35 46 54)"><rect class="w" x="42" y="6" width="10" height="44" rx="4" style="fill:#e0473a"/>
+     <path class="k" d="M38 8 H56" style="stroke-width:6"/>
+     <path class="a" d="M30 50 H64 V78 C64 92 30 92 30 78Z"/><path class="tw" d="M38 58 V78"/></g>
+     <circle class="d" cx="12" cy="52" r="3"/><circle class="d" cx="20" cy="38" r="2.4"/><circle class="d" cx="8" cy="70" r="2.4"/><circle class="d" cx="24" cy="60" r="2"/>
+     <circle class="d" cx="14" cy="84" r="3"/><circle class="d" cx="30" cy="48" r="1.8"/><circle class="d" cx="6" cy="40" r="1.8"/>
+     <path class="t" d="M30 70 q-10 2 -16 -4 M32 80 q-8 6 -14 14"/>`],
+  pistola: [`<path class="a" d="M10 30 H66 L76 38 V48 H52 L48 58 H34 L30 84 H12 L18 48 H10Z"/>
+     <path class="w" d="M30 14 H54 V30 H30Z" style="fill:#d6ecf7"/><path class="t" d="M30 22 H54"/>
+     <path class="k" d="M38 58 q0 10 10 8"/>
+     <path class="w" d="M84 36 C80 30 80 26 84 20 C88 26 88 30 84 36Z" style="fill:#6fa8dc"/>
+     <path class="w" d="M94 56 C90 50 90 46 94 40 C98 46 98 50 94 56Z" style="fill:#6fa8dc;stroke-width:2"/>
+     <path class="w" d="M84 72 C80 66 80 62 84 56 C88 62 88 66 84 72Z" style="fill:#6fa8dc;stroke-width:2"/>
+     <path class="k" d="M78 43 H90" style="stroke:#6fa8dc;stroke-width:4"/>`],
+  palloncino: [`<path class="a" d="M50 4 C70 4 76 22 72 34 C68 46 58 52 50 52 C42 52 32 46 28 34 C24 22 30 4 50 4Z" style="fill-opacity:.85"/>
+     <path class="a" d="M46 52 H54 L56 58 H44Z" style="stroke-width:2"/><path class="tw" d="M38 16 q6 -8 14 -6"/>
+     <path class="t" d="M50 58 q-6 6 0 10"/>
+     <circle class="dk" cx="50" cy="74" r="6"/>
+     <path class="k" d="M50 80 V90 M50 82 L42 68 M50 82 L58 68 M50 90 L44 98 M50 90 L56 98" style="stroke-width:5"/>
+     <path class="t" d="M14 92 h14 M72 92 h14 M22 84 l-4 -6 M78 84 l4 -6"/>`],
+  tuttigiu: [`<path class="k" d="M4 88 H96" style="stroke-width:2;stroke-dasharray:3 5"/>
+     <circle class="dk" cx="14" cy="78" r="7"/><path class="k" d="M22 78 H44 M28 78 L24 66 M28 78 L34 68 M44 78 L54 72 M44 78 L54 84" style="stroke-width:6"/>
+     <circle class="dk" cx="86" cy="56" r="6"/><path class="k" d="M80 56 H62 M74 56 L78 46 M74 56 L70 46 M62 56 L54 50 M62 56 L54 62" style="stroke-width:5"/>
+     <path class="k" d="M50 6 V34 M40 26 l10 10 l10 -10" style="stroke:var(--acc);stroke-width:5"/>
+     <path class="k" d="M22 10 V26 M16 20 l6 6 l6 -6 M78 10 V26 M72 20 l6 6 l6 -6" style="stroke:var(--acc);stroke-width:3.4"/>
+     <path class="t" d="M8 62 l6 4 M20 58 l2 6 M92 40 l-4 6"/>`],
+  nascondino: [`<circle class="dk" cx="62" cy="30" r="9" style="fill-opacity:.35;stroke-dasharray:3 4"/>
+     <path class="k" d="M62 40 V58 M62 46 L76 52" style="stroke-width:7;stroke-dasharray:4 6;stroke-opacity:.5"/>
+     <path class="a" d="M6 92 V52 C6 40 20 38 26 46 C28 34 46 32 50 44 C56 36 70 40 70 52 C80 50 88 58 86 68 C94 72 94 86 88 92Z"/>
+     <path class="t" d="M20 62 q6 -6 12 0 M42 58 q6 -6 12 0 M60 70 q6 -6 12 0 M26 78 q6 -6 12 0"/>
+     <path class="k" d="M84 10 q8 0 8 8 q0 6 -8 8 v4 M84 38 v.5" style="stroke-width:4"/>`],
+  orsetto: [`<circle class="a" cx="30" cy="20" r="9"/><circle class="a" cx="70" cy="20" r="9"/>
+     <circle class="a" cx="24" cy="62" r="9"/><circle class="a" cx="76" cy="62" r="9"/>
+     <circle class="a" cx="36" cy="90" r="9"/><circle class="a" cx="64" cy="90" r="9"/>
+     <ellipse class="a" cx="50" cy="68" rx="22" ry="24"/>
+     <circle class="a" cx="50" cy="32" r="21" style="fill-opacity:.8"/>
+     <ellipse class="w" cx="50" cy="38" rx="10" ry="8"/><path class="d" d="M46 34 H54 L50 39Z"/><path class="k" d="M50 39 V43" style="stroke-width:2"/>
+     <path class="t" d="M50 52 V88 M46 58 h8 M46 66 h8 M46 74 h8 M46 82 h8"/>
+     <path class="k" d="M84 8 v8 M80 12 h8"/>`],
+  dino: [`<path class="a" d="M22 62 C22 44 36 38 50 40 C54 26 62 16 76 16 C90 16 94 28 90 36 H70 C72 46 74 56 72 66 L74 88 H62 L60 74 H44 L42 88 H30 L30 72 C20 74 10 70 4 60 C12 62 18 62 22 62Z"/>
+     <path class="k" d="M72 28 H90" style="stroke-width:2.4"/><path class="t" d="M76 28 v4 M82 28 v4"/>
+     <path class="w" d="M30 46 l4 -10 l6 8Z" style="fill:#f2a922;stroke-width:2"/><path class="w" d="M42 40 l6 -10 l5 9Z" style="fill:#f2a922;stroke-width:2"/><path class="w" d="M54 30 l8 -8 l2 8Z" style="fill:#f2a922;stroke-width:2"/>
+     <path class="t" d="M38 54 l8 8 M46 54 l-8 8 M56 58 h8 M56 64 h8"/>
+     <path class="k" d="M14 14 q4 -6 8 0 q4 6 8 0" style="stroke-width:2.4"/>`],
+  amico: [`<circle class="k" cx="50" cy="24" r="14" style="stroke-dasharray:4 6;stroke-width:4"/>
+     <path class="k" d="M50 40 V68 M50 48 L30 60 M50 48 L70 60 M50 68 L38 94 M50 68 L62 94" style="stroke-dasharray:5 8;stroke-width:7"/>
+     <path class="a" d="M80 10 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3Z" style="stroke-width:2"/>
+     <path class="a" d="M16 30 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2Z" style="stroke-width:2"/>
+     <path class="t" d="M84 70 q6 4 0 10 M14 72 q-6 4 0 10"/>`],
+  pisolino: [`<path class="w" d="M8 62 C8 52 20 50 30 54 H74 C86 50 94 56 92 66 C96 76 88 86 76 82 H26 C14 86 4 76 8 62Z"/>
+     <path class="t" d="M22 62 q28 8 58 0 M30 76 q20 4 40 0"/>
+     <path class="a" d="M30 12 C22 16 20 28 28 34 C36 40 46 36 48 30 C40 32 32 26 30 12Z"/>
+     <path class="k" d="M56 40 h10 l-10 10 h10" style="stroke-width:3"/><path class="k" d="M70 20 h13 l-13 13 h13" style="stroke-width:3.6"/>
+     <path class="k" d="M84 2 h10 l-10 10 h10" style="stroke-width:2.6"/>`],
+  capriccio: [`<circle class="dk" cx="50" cy="26" r="10"/>
+     <path class="k" d="M50 38 V62 M50 44 L30 30 M50 44 L70 30 M50 62 L38 70 L38 84 M50 62 L62 86" style="stroke-width:8"/>
+     <path class="k" d="M26 90 H52" style="stroke:var(--acc);stroke-width:5"/>
+     <path class="k" d="M18 80 l-10 -6 M14 90 H2 M60 80 l10 -6 M62 92 h12" style="stroke:var(--acc);stroke-width:3.4"/>
+     <path class="k" d="M20 8 q6 6 0 12 q-6 6 0 12 M80 8 q-6 6 0 12 q6 6 0 12" style="stroke-width:2.6"/>
+     <path class="k" d="M40 6 l4 6 M60 6 l-4 6 M50 2 v8" style="stroke:var(--acc);stroke-width:3"/>`],
+});
+for (const c of CARDS) if (!ICONS[c.id]) throw new Error('missing icon ' + c.id);
+
+// Split a sentence into lines of at most n characters.
+function wrap(text, n) {
+  const out = []; let cur = '';
+  for (const w of text.split(' ')) {
+    if ((cur + ' ' + w).trim().length > n) { out.push(cur); cur = w; } else { cur = (cur + ' ' + w).trim(); }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function nameSize(name, base, perChar) { return Math.min(base, perChar / name.length * 2.1); }
+function iconAt(svg, x, y, s) { return `<g transform="translate(${x} ${y}) scale(${s})">${svg}</g>`; }
+
+// ---------- Frame A: riveted plate ----------
+function frameA(c, icon) {
+  const chamfer = (i, w, h, k) => `M${i + k} ${i} H${w - i - k} L${w - i} ${i + k} V${h - i - k} L${w - i - k} ${h - i} H${i + k} L${i} ${h - i - k} V${i + k} Z`;
+  const lines = wrap(c.text, 15);
+  const rivet = (x, y) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#25418a" stroke-width="2"/><path d="M${x - 2.5} ${y - 2.5} l5 5 M${x + 2.5} ${y - 2.5} l-5 5" stroke="#25418a" stroke-width="1.2"/>`;
+  const ns = nameSize(c.name, 21, 124);
+  return `<svg viewBox="0 0 240 340" style="--acc:${c.acc}">
+    <g filter="url(#wob)">
+      <path d="${chamfer(6, 240, 338, 20)}" fill="url(#hat)" stroke="#25418a" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="${chamfer(20, 240, 338, 14)}" fill="#f8f6ee" stroke="#25418a" stroke-width="2.4" stroke-linejoin="round"/>
+      <g transform="rotate(-1.5 120 80)">
+        <rect x="48" y="30" width="144" height="100" fill="#fff" stroke="#25418a" stroke-width="2.8"/>
+        <rect x="54" y="36" width="132" height="88" fill="#f3f1e6" stroke="#25418a" stroke-width="1.2"/>
+        <path d="M54 54 H186 M54 72 H186 M54 90 H186 M54 108 H186" stroke="#8aa4d8" stroke-width=".9"/>
+        <circle cx="120" cy="80" r="34" fill="${c.acc}" fill-opacity=".22"/>
+        ${iconAt(icon, 77, 37, 0.86)}
+        <path d="M168 24 l22 8 l-6 14 l-22 -8z" fill="${c.acc}" fill-opacity=".55" stroke="#25418a" stroke-width="1.4"/>
+        <path d="M44 112 l20 -10 l8 12 l-20 10z" fill="${c.acc}" fill-opacity=".55" stroke="#25418a" stroke-width="1.4"/>
+        <path d="M164 124 l20 -8 l8 12 l-20 8z" fill="${c.acc}" fill-opacity=".55" stroke="#25418a" stroke-width="1.4"/>
+      </g>
+      <path d="M26 138 L38 150 V178 L26 174 L34 164Z M214 138 L202 150 V178 L214 174 L206 164Z" fill="#e3d1a2" stroke="#25418a" stroke-width="2"/>
+      <path d="M38 143 H202 V177 H38Z" fill="#fff" stroke="#25418a" stroke-width="3"/>
+      <path d="M44 149 H196 M44 171 H196" stroke="${c.acc}" stroke-width="2"/>
+      <path d="M34 184 H206 V312 H34Z" fill="#fff" stroke="#25418a" stroke-width="3"/>
+      <path d="M40 212 H200 M40 238 H200 M40 264 H200 M40 290 H200" stroke="#8aa4d8" stroke-width=".9"/>
+      <path d="M34 22 l12 -12 M196 10 l12 12" stroke="#25418a" stroke-width="1.5"/>
+      <circle cx="40" cy="44" r="23" fill="${c.acc}" fill-opacity=".85" stroke="#25418a" stroke-width="3.2"/>
+      <circle cx="40" cy="44" r="17" fill="none" stroke="#25418a" stroke-width="1.4" stroke-dasharray="3 3"/>
+      ${rivet(24, 26)}${rivet(216, 26)}${rivet(24, 314)}${rivet(216, 314)}
+    </g>
+    <text x="40" y="53" text-anchor="middle" font-size="26" font-weight="700" style="fill:#fff;stroke:#25418a;stroke-width:1.1;paint-order:stroke">${c.cost}</text>
+    <text x="120" y="${167 - (21 - ns) / 6}" text-anchor="middle" font-size="${ns}" font-weight="700">${c.name}</text>
+    ${lines.map((l, i) => `<text x="42" y="${208 + i * 26}" font-size="21" font-weight="700" style="stroke:#25418a;stroke-width:.5">${l}</text>`).join('')}
+  </svg>`;
+}
+
+// ---------- Frame B: notebook page ----------
+function frameB(c, icon) {
+  let tear = '';
+  for (let i = 0, x = 230; x >= 12; x -= 11, i++) tear += ` L${x} ${326 + (i % 2 ? 8 : 0) + (i % 3) * 2}`;
+  const rule = []; for (let y = 76; y < 324; y += 20) rule.push(`M12 ${y} H230`);
+  const holes = []; for (let i = 0; i < 8; i++) { const x = 28 + i * 26; holes.push(`<ellipse cx="${x}" cy="22" rx="6" ry="4.5" fill="#d9d3c0" stroke="#25418a" stroke-width="1.6"/><path d="M${x - 3} 6 C${x - 6} 12 ${x - 4} 24 ${x + 3} 26" fill="none" stroke="#25418a" stroke-width="3" stroke-linecap="round"/>`); }
+  const lines = wrap(c.text, 22);
+  const ns = nameSize(c.name, 22, 138);
+  return `<svg viewBox="0 0 240 340" style="--acc:${c.acc}">
+    <g filter="url(#wob)">
+      <path d="M10 14 H230 V326 ${tear} L10 330 Z" fill="#fbf9f1" stroke="#25418a" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="${rule.join(' ')}" stroke="#8aa4d8" stroke-width="1"/>
+      <path d="M40 14 V330" stroke="#d4564a" stroke-width="1.6"/><path d="M43 14 V330" stroke="#d4564a" stroke-width=".8"/>
+      ${holes.join('')}
+      <path d="M46 62 C80 58 150 66 176 60 L178 70 C140 74 80 70 48 74Z" fill="${c.acc}" fill-opacity=".5"/>
+      <g transform="rotate(-1.5 120 150)">
+        <rect x="48" y="84" width="150" height="138" fill="#fff" stroke="#25418a" stroke-width="2.6"/>
+        <rect x="55" y="91" width="136" height="116" fill="#f3f1e6" stroke="#25418a" stroke-width="1.1"/>
+        <circle cx="123" cy="150" r="42" fill="${c.acc}" fill-opacity=".22"/>
+        ${iconAt(icon, 58, 92, 1.3)}
+        <path d="M52 92 l18 -10 l8 10 l-18 10z" fill="${c.acc}" fill-opacity=".55" stroke="#25418a" stroke-width="1.4" transform="translate(-4 -4)"/>
+        <path d="M180 214 l16 -8 l8 10 l-16 8z" fill="${c.acc}" fill-opacity=".55" stroke="#25418a" stroke-width="1.4"/>
+      </g>
+      <circle cx="206" cy="44" r="19" fill="#fff" stroke="#25418a" stroke-width="2.6"/>
+      <path d="M190 40 C194 26 216 24 222 38 C226 50 214 62 200 58" fill="none" stroke="#25418a" stroke-width="1.6"/>
+      <path d="M170 292 q30 6 54 -2 M174 300 q26 5 48 -1" stroke="${c.acc}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".0"/>
+    </g>
+    <text x="206" y="52" text-anchor="middle" font-size="24" font-weight="700">${c.cost}</text>
+    <text x="48" y="${56 + (22 - ns) / 5}" font-size="${ns}" font-weight="700">${c.name}</text>
+    ${lines.map((l, i) => `<text x="50" y="${244 + i * 20}" font-size="14">${l}</text>`).join('')}
+  </svg>`;
+}
+
+// ---------- Frame C: postage stamp ----------
+function frameC(c, icon) {
+  let d = 'M8 8';
+  for (let i = 0; i < 16; i++) d += ' a7 7 0 0 1 14 0';
+  for (let i = 0; i < 23; i++) d += ' a7 7 0 0 1 0 14';
+  for (let i = 0; i < 16; i++) d += ' a7 7 0 0 1 -14 0';
+  for (let i = 0; i < 23; i++) d += ' a7 7 0 0 1 0 -14';
+  d += ' Z';
+  const star = []; for (let i = 0; i < 24; i++) { const r = i % 2 ? 19 : 27, a = i * Math.PI / 12; star.push(`${(46 + Math.cos(a) * r).toFixed(1)},${(46 + Math.sin(a) * r).toFixed(1)}`); }
+  const lines = wrap(c.text, 24);
+  const ns = nameSize(c.name, 21, 140);
+  return `<svg viewBox="0 0 240 340" style="--acc:${c.acc}">
+    <g filter="url(#wob)">
+      <path d="${d}" fill="#f1e4c4" stroke="#25418a" stroke-width="2.4"/>
+      <rect x="22" y="22" width="196" height="296" rx="6" fill="none" stroke="#25418a" stroke-width="2"/>
+      <rect x="27" y="27" width="186" height="286" rx="4" fill="none" stroke="#25418a" stroke-width="1" stroke-dasharray="4 3"/>
+      <circle cx="120" cy="124" r="82" fill="url(#hat2)" stroke="#25418a" stroke-width="3"/>
+      <circle cx="120" cy="124" r="70" fill="#fbf4de" stroke="#25418a" stroke-width="2.4"/>
+      <circle cx="120" cy="124" r="52" fill="${c.acc}" fill-opacity=".25"/>
+      ${iconAt(icon, 120 - 52, 124 - 52, 1.04)}
+      <path d="M26 206 L38 218 V248 L26 244 L34 234Z M214 206 L202 218 V248 L214 244 L206 234Z" fill="#e3d1a2" stroke="#25418a" stroke-width="2"/>
+      <path d="M38 212 H202 V246 H38Z" fill="#fff" stroke="#25418a" stroke-width="3"/>
+      <path d="M44 218 H196 M44 240 H196" stroke="${c.acc}" stroke-width="2"/>
+      <path d="M34 262 H206" stroke="#25418a" stroke-width="1.4" stroke-dasharray="2 4"/>
+      <polygon points="${star.join(' ')}" fill="${c.acc}" stroke="#25418a" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="46" cy="46" r="15" fill="none" stroke="#25418a" stroke-width="1.2" stroke-dasharray="2.5 3"/>
+    </g>
+    <text x="46" y="55" text-anchor="middle" font-size="25" font-weight="700" style="fill:#fff;stroke:#25418a;stroke-width:1.1;paint-order:stroke">${c.cost}</text>
+    <text x="120" y="${235 - (21 - ns) / 6}" text-anchor="middle" font-size="${ns}" font-weight="700">${c.name}</text>
+    ${lines.map((l, i) => `<text x="120" y="${284 + i * 18}" text-anchor="middle" font-size="13.5">${l}</text>`).join('')}
+  </svg>`;
+}
+
+// Game export: card art without text (the game draws cost number, name and description itself).
+const GAME_IDS = { heal: 'heal', rage: 'rage', shield: 'shield', greed: 'greed', gummy: 'spada_gomma', boost: 'fast_boost', palla: 'palla_ombra', teleport: 'anatrasportele', mudino: 'mudino', devastazione: 'devastazione', rilassamento: 'rilassamento', pioggia: 'pioggia_graffette', rotolata: 'rotolata',
+  risarcimento: 'risarcimento', cavillo: 'cavillo', obiezione: 'obiezione', appello: 'appello', ordine: 'ordine', sentenza: 'sentenza',
+  prova: 'prova_schiacciante', condono: 'condono', panino: 'panino', campanella: 'campanella', sciopero: 'sciopero',
+  martellone: 'martellone', lancio: 'lancio_martello', richiamo: 'richiamo', terremoto: 'terremoto', palline: 'palline_carta',
+  stagista: 'stagista', ruggito: 'ruggito', incoraggiamento: 'incoraggiamento',
+  merenda: 'merenda', bacino: 'bacino', paletta: 'paletta', pistola: 'pistola_acqua', palloncino: 'palloncino', tuttigiu: 'tutti_giu',
+  nascondino: 'nascondino', orsetto: 'orsetto', dino: 'dino_pezza', amico: 'amico_immaginario', pisolino: 'pisolino', capriccio: 'capriccio' };
+function cardArtSvg(c, icon) {
+  const defs = document.querySelector('svg defs').outerHTML;
+  const css = 'svg{--ink:#25418a;--paper:#f8f6ee} ' + [...document.styleSheets[0].cssRules].map(r => r.cssText).filter(t => t.startsWith('svg ')).join(' ');
+  const body = frameA(c, icon).replace(/<text[\s\S]*?<\/text>/g, '').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="680" ');
+  return body.replace('>', '>' + defs + '<style>' + css + '</style>');   // first '>' closes the opening <svg ...> tag
+}
+async function exportCards(saveUrl, only) {   // only: optional list of game ids to export
+  for (const c of CARDS) {
+    if (!GAME_IDS[c.id]) continue;   // not in the game yet
+    if (only && !only.includes(GAME_IDS[c.id])) continue;
+    const svg = cardArtSvg(c, ICONS[c.id][(DEFAULTS[c.id] || 1) - 1]);
+    const img = new Image();
+    await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const cv = document.createElement('canvas'); cv.width = 480; cv.height = 680;
+    cv.getContext('2d').drawImage(img, 0, 0, 480, 680);
+    await fetch(saveUrl + '?name=' + GAME_IDS[c.id], { method: 'POST', body: cv.toDataURL('image/png') });
+  }
+  return 'exported';
+}
+// Default icon per card (1-based index into ICONS[id]).
+const DEFAULTS = { heal: 3, rage: 5, shield: 3, greed: 3, gummy: 1, boost: 3, palla: 1, teleport: 1, mudino: 1, devastazione: 1, rilassamento: 1, pioggia: 1, rotolata: 1 };
+// Three groups. Anything not listed as Law or Act II is Generic.
+const LAW = ['risarcimento', 'cavillo', 'obiezione', 'appello', 'ordine', 'sentenza', 'prova', 'condono', 'panino', 'campanella', 'sciopero'];
+const ACT2 = ['merenda', 'bacino', 'paletta', 'pistola', 'palloncino', 'tuttigiu', 'nascondino', 'orsetto', 'dino', 'amico', 'pisolino', 'capriccio', 'gummy'];
+const GROUPS = [
+  ['Generic', CARDS.filter(c => !LAW.includes(c.id) && !ACT2.includes(c.id))],
+  ['Law', CARDS.filter(c => LAW.includes(c.id))],
+  ['Act 2', CARDS.filter(c => ACT2.includes(c.id))],
+];
+document.getElementById('root').innerHTML = GROUPS.map(([title, list]) =>
+  `<h2>${title} (${list.length})</h2><div class="row" style="grid-template-columns:repeat(auto-fill,240px)">` +
+  list.map(c => `<div class="cell">${frameA(c, ICONS[c.id][(DEFAULTS[c.id] || 1) - 1])}<b>${c.name}</b></div>`).join('') + '</div>').join('');
+</script>
+</body>
+</html>

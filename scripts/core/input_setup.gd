@@ -53,6 +53,8 @@ func _ready() -> void:
 	_key("cards_cancel", KEY_BACKSPACE)
 	_button("cards_draw", CARDS_PAD, JOY_BUTTON_Y)          # Triangle / Y: buy a card (mana)
 	_key("cards_draw", KEY_UP)
+	_button("cards_shred", CARDS_PAD, JOY_BUTTON_X)         # Square / X: shred the whole hand (heals the fighter)
+	_key("cards_shred", KEY_DOWN)
 	_axis("cards_cursor_left", CARDS_PAD, JOY_AXIS_LEFT_X, -1.0)
 	_axis("cards_cursor_right", CARDS_PAD, JOY_AXIS_LEFT_X, 1.0)
 	_axis("cards_cursor_up", CARDS_PAD, JOY_AXIS_LEFT_Y, -1.0)

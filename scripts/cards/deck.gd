@@ -9,6 +9,7 @@ class_name Deck
 
 signal changed
 signal card_burned(id: String)
+signal card_thawed(id: String)
 
 enum PlayResult { PLAYED, NOT_ENOUGH_MANA, INVALID, FROZEN }
 enum DrawResult { DRAWN, HAND_FULL, DECK_EMPTY, NOT_ENOUGH_MANA }
@@ -19,11 +20,14 @@ const MAX_HAND := 5                       # no draw or return goes past this
 const PLACEHOLDER_DRAW_COST_FRACTION := 0.1   # B's paid draw costs this share of Game.MAX_MANA
 const PLACEHOLDER_BURN_TIME := 5.0        # s a burning card can still be played
 const PLACEHOLDER_FREEZE_TIME := 8.0      # s a frozen card stays frozen
+const SHRED_MIN := 3                      # B can shred the hand only with at least this many cards
+const PLACEHOLDER_SHRED_HEAL_FRACTION := 0.2   # fighter heals this share of max health per shredded card
 
 var draw_pile: Array[String] = []
 var hand: Array[String] = []
 var hand_state: Array = []                # per hand card: {"burn": s left (0 = not burning), "frozen": s left}
 var burned: Array[String] = []            # cards lost to fire, gone for good
+var shredded: Array[String] = []          # cards B shredded for health, gone for good
 var played: Array[String] = []           # played cards, oldest first
 var free_cards := 0                       # Cavillo: the next card(s) cost 0 mana
 var rng := RandomNumberGenerator.new()
@@ -112,6 +116,20 @@ func buy_draw() -> DrawResult:
 	draw(1)
 	return DrawResult.DRAWN
 
+## B shreds the whole hand (at least SHRED_MIN cards, frozen and burning ones too): the cards are gone for good
+## and the fighter heals PLACEHOLDER_SHRED_HEAL_FRACTION of max health per card. Returns the cards shredded (0 = refused).
+func shred_hand(fighter) -> int:
+	var n := hand.size()
+	if n < SHRED_MIN:
+		return 0
+	shredded.append_array(hand)
+	hand.clear()
+	hand_state.clear()
+	if fighter:
+		fighter.heal(ceili(fighter.max_health * PLACEHOLDER_SHRED_HEAL_FRACTION * n))
+	changed.emit()
+	return n
+
 # ---------- fire and ice ----------
 
 ## Fire hit: every card in hand starts burning. Cards already burning keep their timer.
@@ -145,6 +163,8 @@ func tick(delta: float) -> void:
 		if s.frozen > 0.0:
 			s.frozen = maxf(s.frozen - delta, 0.0)
 			any = true
+			if s.frozen <= 0.0:
+				card_thawed.emit(hand[i])
 		if s.burn > 0.0:
 			s.burn -= delta
 			any = true

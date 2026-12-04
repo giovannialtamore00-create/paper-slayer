@@ -3,7 +3,7 @@ class_name EmperorBust
 ## History: a smug marble bust on chicken legs. Struts slowly, puffs its chest and summons 2
 ## mini-busts in a puff of smoke that run at the fighter. Very tanky. "KNEEL, PEASANT!"
 
-const PLACEHOLDER_HEALTH := 28
+const PLACEHOLDER_HEALTH := 18
 const PLACEHOLDER_SPEED := 40.0
 const PLACEHOLDER_KEEP_DISTANCE := 160.0
 const PLACEHOLDER_MAX_MINIS := 4           # alive at once

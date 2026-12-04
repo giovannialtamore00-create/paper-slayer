@@ -34,6 +34,10 @@ func _ready() -> void:
 			deck.tick(3.0)                            # 2 s left: shows the char creeping up
 			spawn_debug_mob.call_deferred("ember_imp")
 			spawn_debug_mob.call_deferred("frost_imp")
+		elif arg == "--showcase-durability":          # screenshot: hammer 7 uses left, paper balls 10 (ticks under her)
+			CardLibrary.apply("martellone", {"fighter": fighter})
+			CardLibrary.apply("palline_carta", {"fighter": fighter})
+			fighter.weapon_uses["martellone"] = 7
 		elif arg == "--showcase-bidello":            # screenshot (with --floor=2): the Bidello saying his line
 			_show_bidello.call_deferred()
 		elif arg == "--showcase-mom":                # screenshot (with --floor=2): the Proud Mom by her window

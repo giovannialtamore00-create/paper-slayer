@@ -10,12 +10,15 @@ const LIFE := 0.5
 const INK := Color(0.17, 0.29, 0.54)
 
 var hits := 0
+var damage := PLACEHOLDER_DAMAGE     # with Terremoto's level bonus (set at spawn)
 var _t := 0.0
 var _cracks: Array[PackedVector2Array] = []
 
-static func spawn(parent: Node, pos: Vector2) -> QuakeRing:
+static func spawn(parent: Node, pos: Vector2, f: Fighter = null) -> QuakeRing:
 	var r := QuakeRing.new()
 	r.position = pos
+	if f:
+		r.damage = f.level_damage("terremoto", PLACEHOLDER_DAMAGE)
 	parent.add_child(r)
 	return r
 
@@ -26,7 +29,7 @@ func _ready() -> void:
 		var to: Vector2 = e.global_position - global_position
 		if to.length() > PLACEHOLDER_RADIUS:
 			continue
-		e.take_damage(PLACEHOLDER_DAMAGE)
+		e.take_damage(damage)
 		hits += 1
 		if e is CharacterBody2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 			e.move_and_collide((to.normalized() if to != Vector2.ZERO else Vector2.DOWN) * PLACEHOLDER_PUSH)

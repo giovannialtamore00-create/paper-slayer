@@ -20,7 +20,7 @@ signal element_hit(element: String)       # a fire / ice hit landed (Player B's 
 const PLACEHOLDER_MAX_HEALTH := 10
 const PLACEHOLDER_MOVE_SPEED := 338.0
 const PLACEHOLDER_ATTACK_DAMAGE := 1
-const PLACEHOLDER_SCISSOR_DAMAGE := 2        # x attack_damage, scissors only (snip and spin)
+const PLACEHOLDER_SCISSOR_DAMAGE := 1        # x attack_damage, scissors only (snip and spin)
 const PLACEHOLDER_SNIP_RANGE := 54.0          # px from the fighter's centre
 const PLACEHOLDER_SNIP_ARC_DEG := 110.0       # cone in front of the fighter
 const SNIP_TARGET_RADIUS := 14.0              # a mob's body (mob.gd): touching the cone counts as a hit
@@ -32,6 +32,9 @@ const PLACEHOLDER_COMBO_WINDOW := 0.4         # s after a swing to press again a
 const PLACEHOLDER_COMBO_COOLDOWN := 0.6 / PLACEHOLDER_COMBO_SPEED   # s after a combo ends (spin cut done or window missed): Square ignored
 const PLACEHOLDER_COMBO_MANA := 1             # a full combo (the spin cut) costs this much mana
 const PLACEHOLDER_ATTACK_MOVE_FACTOR := 0.35  # speed while swinging
+const PLACEHOLDER_SNIP_LUNGE := 14.0          # px forward on each snip (lunge, eases out)
+const PLACEHOLDER_SPIN_LUNGE := 24.0          # px forward on the spin cut
+const PLACEHOLDER_LUNGE_TIME := 0.08          # s the lunge lasts
 const PLACEHOLDER_DASH_DISTANCE := 160.0      # px
 const PLACEHOLDER_DASH_TIME := 0.14           # s
 const PLACEHOLDER_DASH_COOLDOWN := 0.5        # s, counted from the dash start
@@ -69,11 +72,24 @@ var reach_multiplier := 1.0  # attack reach (Devastazione: hits pierce farther)
 var block_hits := 0          # Obiezione: the next hits taken are cancelled
 var next_hit_multiplier := 1 # Prova schiacciante: the next attack that lands deals this many times the damage
 var free_combos := false     # Devastazione: the spin cut costs no mana
+## Card levels: playing a card again while its weapon / ability / passive / timed effect is on raises its level.
+## Each level above 1 adds PLACEHOLDER_LEVEL_DAMAGE to that card's damage (rounded up). card id -> level.
+var card_levels: Dictionary = {}
+const PLACEHOLDER_LEVEL_DAMAGE := 0.2
+## Weapon durability (PAPER_SLAYER_BALANCE.md): each attack with a card weapon uses 1; at 0 it breaks, its slot empties
+## and its level is lost (the card must be played again). Scissors never break. weapon id -> uses left.
+const PLACEHOLDER_WEAPON_DURABILITY := 10
+const UNBREAKABLE := ["scissors"]
+const WEAPON_CARD := {"martellone": "martellone", "palline": "palline_carta"}   # weapon id -> its card (levels)
+var weapon_uses: Dictionary = {}
+signal weapon_broke(weapon_id: String)
 
 var _swing_left := 0.0
 var _combo_left := 0.0
 var _combo_cooldown := 0.0
 var _attack_buffered := false
+var _lunge_left := 0.0           # s left of the attack lunge (cancelled by dash, roll, death)
+var _lunge_dist := 0.0
 var _dash_left := 0.0
 var _dash_cooldown := 0.0
 var _dash_dir := Vector2.RIGHT
@@ -163,6 +179,12 @@ func _physics_process(delta: float) -> void:
 		_dash_left -= delta
 	else:
 		velocity = dir * move_speed * move_factor * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
+		if _lunge_left > 0.0:
+			# Speed falls linearly to 0 over the lunge, so it covers _lunge_dist (fast start, eases out).
+			var t := minf(_lunge_left, delta)
+			var mid := _lunge_left - t * 0.5
+			velocity += facing * (2.0 * _lunge_dist / PLACEHOLDER_LUNGE_TIME) * (mid / PLACEHOLDER_LUNGE_TIME) * (t / delta)
+			_lunge_left -= delta
 	velocity += _knockback
 	_knockback *= exp(-PLACEHOLDER_KNOCKBACK_DECAY * delta)
 	if _knockback.length() < 5.0:
@@ -218,6 +240,7 @@ func is_rolling() -> bool:
 func roll(direction := Vector2.ZERO) -> bool:
 	if dead or is_dashing() or is_rolling():
 		return false
+	_lunge_left = 0.0
 	_swing_left = 0.0
 	_combo_left = 0.0
 	combo_step = 0
@@ -237,7 +260,7 @@ func _roll_step(delta: float) -> void:
 		if e is Node2D and e.has_method("take_damage") and not _roll_hit.has(e) \
 				and e.global_position.distance_to(global_position) <= RADIUS + 22.0:
 			_roll_hit[e] = true
-			e.take_damage(PLACEHOLDER_ROLL_DAMAGE)
+			e.take_damage(level_damage("rotolata", PLACEHOLDER_ROLL_DAMAGE))
 	if _roll_left <= 0.0:
 		if _over_low_furniture():
 			_roll_left = 0.02           # still on a table: roll on a little
@@ -274,10 +297,11 @@ func attack() -> void:
 	var hits := 0
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e is Node2D and e.has_method("take_damage") and _in_reach(e.global_position - global_position, spin):
-			e.take_damage(attack_damage * PLACEHOLDER_SCISSOR_DAMAGE * next_hit_multiplier)
+			e.take_damage(level_damage("devastazione", attack_damage * PLACEHOLDER_SCISSOR_DAMAGE * next_hit_multiplier))
 			hits += 1
 	if hits > 0 and next_hit_multiplier != 1:
 		next_hit_multiplier = 1
+	_start_lunge(PLACEHOLDER_SPIN_LUNGE if spin else PLACEHOLDER_SNIP_LUNGE)
 	_spawn_trail(CutTrail.Kind.SPIN if spin else CutTrail.Kind.SNIP, global_position, global_position + facing, combo_step)
 	snipped.emit(combo_step, hits)
 
@@ -293,10 +317,24 @@ func _in_reach(to: Vector2, spin: bool) -> bool:
 	var half := deg_to_rad(PLACEHOLDER_SNIP_ARC_DEG) * 0.5 + asin(SNIP_TARGET_RADIUS / d)
 	return absf(facing.angle_to(to)) <= half
 
+## Small step forward with a swing (like Cult of the Lamb / Hades). Stops short of the nearest enemy
+## in front, so she never walks into it; walls stop it through move_and_slide.
+func _start_lunge(dist: float) -> void:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e is Node2D:
+			continue
+		var to: Vector2 = e.global_position - global_position
+		var ahead := to.dot(facing)
+		if ahead > 0.0 and absf(facing.cross(to)) < RADIUS + SNIP_TARGET_RADIUS:
+			dist = minf(dist, maxf(ahead - RADIUS - SNIP_TARGET_RADIUS, 0.0))
+	_lunge_dist = dist
+	_lunge_left = PLACEHOLDER_LUNGE_TIME if dist > 0.0 else 0.0
+
 ## Quick burst in `direction` (facing if zero). Cancels any attack. Stops at walls. False if on cooldown.
 func dash(direction := Vector2.ZERO) -> bool:
 	if dead or is_dashing() or is_rolling() or _dash_cooldown > 0.0:
 		return false
+	_lunge_left = 0.0
 	_swing_left = 0.0
 	_combo_left = 0.0
 	combo_step = 0
@@ -328,6 +366,18 @@ func _draw() -> void:
 	if next_hit_multiplier > 1:
 		# Prova schiacciante: an orange spark in front of her.
 		draw_circle(mid + facing * (RADIUS + 12), 5, Color(0.91, 0.45, 0.12))
+	# Weapon durability: one row of pen ticks under her feet per breakable weapon (slot order), one tick per use left.
+	var row := 0
+	for w in weapons:
+		if not weapon_uses.has(w):
+			continue
+		var y := RADIUS + 8.0 + row * 6.0
+		var n: int = weapon_uses[w]
+		var shown := mini(n, 20)
+		var x0 := -shown * 2.0
+		for k in shown:
+			draw_line(Vector2(x0 + k * 4.0, y), Vector2(x0 + k * 4.0, y + 4.0), INK, 1.5)
+		row += 1
 
 func take_damage(amount: int) -> void:
 	if dead:
@@ -369,12 +419,20 @@ func push(offset: Vector2) -> void:
 func revive() -> void:
 	dead = false
 	_knockback = Vector2.ZERO
+	_lunge_left = 0.0
 	_swing_left = 0.0
 	_combo_left = 0.0
 	_combo_cooldown = 0.0
 	combo_step = 0
 	_attack_buffered = false
 	heal_full()
+
+## Gains `amount` health, up to max_health (nothing when dead).
+func heal(amount: int) -> void:
+	if dead or amount <= 0:
+		return
+	health = mini(health + amount, max_health)
+	health_changed.emit(health, max_health)
 
 func heal_full() -> void:
 	health = max_health
@@ -399,7 +457,32 @@ func equip_weapon(weapon_id: String) -> bool:
 	if weapon_id in weapons or free < 0:
 		return false
 	weapons[free] = weapon_id
+	if weapon_id not in UNBREAKABLE:
+		weapon_uses[weapon_id] = PLACEHOLDER_WEAPON_DURABILITY
 	equipped.emit("attack_%d" % (free + 1), weapon_id)
+	queue_redraw()
+	return true
+
+## A duplicate weapon card: one more full durability on top of the uses left.
+func add_weapon_uses(weapon_id: String, uses: int = PLACEHOLDER_WEAPON_DURABILITY) -> void:
+	if weapon_uses.has(weapon_id):
+		weapon_uses[weapon_id] += uses
+		queue_redraw()
+
+## Spends 1 use of a weapon (one attack). True if that was its last: it broke, its slot is empty again.
+func use_weapon(weapon_id: String) -> bool:
+	if not weapon_uses.has(weapon_id):
+		return false
+	weapon_uses[weapon_id] -= 1
+	queue_redraw()
+	if weapon_uses[weapon_id] > 0:
+		return false
+	weapon_uses.erase(weapon_id)
+	var i := weapons.find(weapon_id)
+	if i >= 0:
+		weapons[i] = ""
+	card_levels.erase(WEAPON_CARD.get(weapon_id, weapon_id))
+	weapon_broke.emit(weapon_id)
 	return true
 
 ## Input action of the attack slot holding this weapon, or "" if not equipped.
@@ -418,6 +501,21 @@ func add_passive(passive_id: String) -> bool:
 		return false
 	passives.append(passive_id)
 	return true
+
+## Raises a card's level by 1 (first play = level 1). Returns the new level.
+func level_up(card_id: String) -> int:
+	card_levels[card_id] = card_levels.get(card_id, 0) + 1
+	return card_levels[card_id]
+
+func card_level(card_id: String) -> int:
+	return card_levels.get(card_id, 0)
+
+## `base` damage with the card's level bonus: +20% per level above 1, rounded up (damage is whole numbers).
+func level_damage(card_id: String, base: int) -> int:
+	var extra := maxi(card_level(card_id) - 1, 0)
+	if extra == 0:
+		return base
+	return ceili(base * (1.0 + PLACEHOLDER_LEVEL_DAMAGE * extra) - 0.0001)
 
 func teleport_to(world_pos: Vector2) -> void:
 	global_position = world_pos

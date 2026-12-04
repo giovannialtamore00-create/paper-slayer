@@ -3,7 +3,7 @@ class_name AppealGhost
 ## Law: a bored see-through lawyer. Floats at a distance, swings the briefcase open and throws 3 legal
 ## papers. The first time it is beaten it comes back once at half health. "I appeal..."
 
-const PLACEHOLDER_HEALTH := 8
+const PLACEHOLDER_HEALTH := 5
 const PLACEHOLDER_SPEED := 60.0
 const PLACEHOLDER_KEEP_DISTANCE := 230.0
 const PLACEHOLDER_PAPER_SPEED := 250.0

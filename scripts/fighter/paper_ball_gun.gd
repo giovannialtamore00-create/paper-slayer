@@ -48,13 +48,17 @@ func release() -> PaperBall:
 	var ball := PaperBall.new()
 	ball.direction = f.facing
 	ball.distance = lerpf(PLACEHOLDER_MIN_DISTANCE, PLACEHOLDER_MAX_DISTANCE, charge)
-	ball.damage = f.attack_damage * int(round(lerpf(PLACEHOLDER_MIN_DAMAGE, PLACEHOLDER_MAX_DAMAGE, charge))) * f.next_hit_multiplier
+	ball.damage = f.level_damage("palline_carta",
+		f.attack_damage * int(round(lerpf(PLACEHOLDER_MIN_DAMAGE, PLACEHOLDER_MAX_DAMAGE, charge))) * f.next_hit_multiplier)
 	ball.fighter = f
 	ball.position = f.global_position + f.facing * (Fighter.RADIUS + 8) + Vector2(0, -Fighter.HERO_PIVOT * 0.5)
 	f.get_parent().add_child(ball)
 	charge = 0.0
 	cooldown_left = PLACEHOLDER_COOLDOWN
 	shot.emit(ball)
+	if f.use_weapon("palline"):     # durability ran out: gone, Palline di carta must be played again
+		name = "BrokenPaperBallGun"
+		queue_free()
 	return ball
 
 func _draw() -> void:

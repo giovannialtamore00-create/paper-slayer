@@ -52,6 +52,8 @@ func _physics_process(delta: float) -> void:
 		State.AWAY:
 			if not is_instance_valid(flying):    # floor rebuilt under it: back in her hand
 				catch()
+	if is_queued_for_deletion():              # broke on this slam
+		return
 	if not f.dead:
 		var swing_action := f.weapon_action("martellone")
 		if swing_action != "" and Input.is_action_just_pressed(swing_action):
@@ -81,15 +83,26 @@ func _slam() -> void:
 	var hits := 0
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e is Node2D and e.has_method("take_damage") and _in_reach(e.global_position - f.global_position):
-			e.take_damage(f.attack_damage * PLACEHOLDER_DAMAGE * f.next_hit_multiplier)
+			e.take_damage(f.level_damage("martellone", f.attack_damage * PLACEHOLDER_DAMAGE * f.next_hit_multiplier))
 			hits += 1
 	if hits > 0 and f.next_hit_multiplier != 1:
 		f.next_hit_multiplier = 1
 	if quake:
-		QuakeRing.spawn(f.get_parent(), f.global_position + f.facing * PLACEHOLDER_RANGE * 0.6)
+		QuakeRing.spawn(f.get_parent(), f.global_position + f.facing * PLACEHOLDER_RANGE * 0.6, f)
 	_left = PLACEHOLDER_RECOVER
 	_set_state(State.RECOVER)
 	slammed.emit(hits)
+	if f.use_weapon("martellone"):
+		_break()
+
+## Durability ran out: the hammer is gone (Terremoto with it); Martellone must be played again.
+func _break() -> void:
+	var f := _fighter()
+	if f:
+		f.move_factor = 1.0
+		f.card_levels.erase("terremoto")
+	name = "BrokenHammer"     # free the name now, so a new Martellone can be played this same frame
+	queue_free()
 
 func _in_reach(to: Vector2) -> bool:
 	var f := _fighter()

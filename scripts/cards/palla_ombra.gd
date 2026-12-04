@@ -24,7 +24,7 @@ func shoot() -> bool:
 		return false
 	var ball := ShadowBall.new()
 	ball.velocity = f.facing * PLACEHOLDER_SPEED
-	ball.damage = PLACEHOLDER_DAMAGE
+	ball.damage = f.level_damage("palla_ombra", PLACEHOLDER_DAMAGE)
 	ball.life = PLACEHOLDER_RANGE_SECONDS
 	ball.position = f.global_position + f.facing * (Fighter.RADIUS + 10)
 	f.get_parent().add_child(ball)

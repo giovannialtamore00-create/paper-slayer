@@ -11,7 +11,12 @@ enum State { IDLE, SIGNALING, WAITING, CONNECTING, OPEN, FAILED, CLOSED }
 
 const SERVER := "wss://0.peerjs.com:443/peerjs?key=peerjs&id=%s&token=%s"
 const ID_PREFIX := "paperslayer-"
-const ICE := {"iceServers": [{"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"]}]}
+## STUN finds the direct route; TURN (free public relay) is the fallback when a router or mobile network blocks it.
+const ICE := {"iceServers": [
+	{"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"]},
+	{"urls": ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp"],
+		"username": "openrelayproject", "credential": "openrelayproject"},
+]}
 const CODE_CHARS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const HEARTBEAT := 5.0
 const JOIN_TIMEOUT := 15.0

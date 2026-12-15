@@ -45,6 +45,7 @@ func release() -> PaperBall:
 		return null
 	var f := _fighter()
 	charging = false
+	f.aim()
 	var ball := PaperBall.new()
 	ball.direction = f.facing
 	ball.distance = lerpf(PLACEHOLDER_MIN_DISTANCE, PLACEHOLDER_MAX_DISTANCE, charge)

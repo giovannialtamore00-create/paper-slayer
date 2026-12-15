@@ -18,6 +18,9 @@ func _run() -> void:
 	await _test_hero_art()
 	await _test_fighter_api()
 	await _test_snip_combo()
+	await _test_left_click_attack()
+	await _test_hit_feel()
+	await _test_combat_feel()
 	await _test_dash()
 	await _test_attack_lunge()
 	await _test_mana()
@@ -86,6 +89,7 @@ func _load_main() -> Fighter:
 
 func _test_setup() -> void:
 	print("setup")
+	root.get_node("Feel").enabled = false   # hit stop would shift exact frame counts; _test_hit_feel turns it on
 	_check(root.has_node("Game") and root.has_node("InputSetup"), "autoloads present")
 	for a in ["fighter_left", "fighter_attack_1", "fighter_dash", "fighter_ability_1", "cards_play", "cards_cursor_up", "restart"]:
 		_check(InputMap.has_action(a), "action " + a)
@@ -208,7 +212,7 @@ func _enemy_at(pos: Vector2) -> Node2D:
 	return e
 
 func _test_snip_combo() -> void:
-	print("snip combo (Square / J)")
+	print("snip combo (Square / left click)")
 	var f := await _load_main()
 	var c := Vector2(640, 360)
 	f.teleport_to(c)
@@ -1197,6 +1201,9 @@ func _test_room_locks() -> void:
 	d.room_cleared.connect(func(id): room_cleared.append(id))
 	for fi in [1, 2]:
 		d.go_to_floor(fi, LevelData.FLOORS[fi - 1].stairs.filter(func(s): return s.to == fi)[0].arrive)
+		for npc in d.view.npcs:   # the sweeping Bidello can stand nose to nose with the scripted walk
+			npc.process_mode = Node.PROCESS_MODE_DISABLED
+			npc.position = Vector2(-5000, -5000)
 		await _frames(2)
 		for r in LevelData.FLOORS[fi].rooms:
 			var mobs := d.view.living_mobs(r.id)
@@ -2000,3 +2007,141 @@ func _test_element_mobs() -> void:
 	# F7 debug spawn works in the dungeon level.
 	var spawned: Mob = _main.spawn_debug_mob("ember_imp")
 	_check(spawned.active and spawned.target == f, "debug spawn: active at once, targets the fighter")
+
+func _test_left_click_attack() -> void:
+	print("left click = attack 1, clicks on the card hand don't swing")
+	var f := await _load_main()
+	var ui = _main.get_node("Cards/CardHand")
+	_check(not InputMap.action_has_event("fighter_attack_1", _key_event(KEY_J)), "J no longer attacks")
+	f.teleport_to(Vector2(640, 300))
+	await _frames(70)
+	await _mouse("press", Vector2(640, 150), true)
+	_check(f.is_attacking() and f.combo_step == 1, "left click on the map snips")
+	await _mouse("release", Vector2(640, 150), false)
+	await _frames(70)
+	_check(not f.is_attacking(), "swing over before the card click")
+	var card_pos: Vector2 = ui.card_rect(0).get_center()
+	await _mouse("press", card_pos, true)
+	_check(not f.is_attacking(), "left click on a card does not swing")
+	await _mouse("release", card_pos, false)
+	await _mouse("press", ui.deck_rect().get_center(), true)
+	_check(not f.is_attacking(), "left click on the deck pile does not swing")
+	await _mouse("release", ui.deck_rect().get_center(), false)
+	_check(not Input.is_action_pressed("fighter_attack_1"), "attack released with the mouse")
+
+func _key_event(k: Key) -> InputEventKey:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = k
+	return ev
+
+func _test_hit_feel() -> void:
+	print("hit feel: hit stop, camera shake, mob flash / squash / knockback")
+	var feel = root.get_node("Feel")
+	await _load_level()
+	var f: Fighter = _main.get_node("Fighter")
+	var cam: Camera2D = f.get_node("Camera")
+	f.teleport_to(Vector2(640, 360))
+	f.facing = Vector2.RIGHT
+	var mob := await _mob_in_arena("goblin_judges", Vector2(680, 360), f)
+	var hole := await _mob_in_arena("paper_hole", Vector2(600, 360), f)
+	await _frames(70)
+	feel.enabled = true
+	var x0 := mob.global_position.x
+	var at_hit := {}
+	f.snipped.connect(func(_s, _h): at_hit.merge({"stop": feel.stop_left, "scale": Engine.time_scale, "shake": feel.shake}), CONNECT_ONE_SHOT)
+	await _press("fighter_attack_1")
+	_check(at_hit.stop > 0.0 and at_hit.scale < 0.2, "a landed snip starts hit stop")
+	_check(at_hit.shake > 0.0, "a landed snip shakes the camera")
+	_check(mob._squash > 0.0 and mob.sprite.scale.x > 1.0, "hit mob squashes")
+	_check(mob.sprite.modulate.g < 0.5, "hit mob flashes red")
+	await _frames(10)
+	_check(Engine.time_scale == 1.0, "hit stop ends after a few frames (%.2f)" % Engine.time_scale)
+	await _frames(20)
+	_check(mob.global_position.x > x0 + 5.0, "hit mob is shoved away (%.1f px)" % (mob.global_position.x - x0))
+	_check(cam.position == Vector2.ZERO, "shake dies out, camera back in place")
+	# full combo still flows with hit stop on
+	await _frames(60)
+	var spent := 0
+	for i in 3:
+		await _press("fighter_attack_1")
+		spent = max(spent, f.combo_step)
+		await _frames(14)
+	_check(spent == 3, "whole snip-snip-spin combo still comes out with hit stop on")
+	f.facing = Vector2.LEFT
+	var hx := hole.global_position
+	hole.take_damage(0)
+	await _frames(20)
+	_check(hole.global_position == hx, "the Paper Hole is never shoved")
+	feel.reset()
+	feel.enabled = false
+
+func _test_combat_feel() -> void:
+	print("combat feel: mouse aim, dash buffer, quick start / stop, hit scraps")
+	await _load_level()
+	var f: Fighter = _main.get_node("Fighter")
+	f.teleport_to(Vector2(640, 360))
+	await _frames(70)
+	# quick start / stop: not instant, but full speed within a few frames
+	Input.action_press("fighter_right")
+	await _frames(1)
+	var v1 := f.velocity.x
+	await _frames(8)
+	var v9 := f.velocity.x
+	Input.action_release("fighter_right")
+	await _frames(1)
+	var s1 := f.velocity.x
+	await _frames(6)
+	_check(v1 > 0.0 and v1 < f.move_speed, "walking eases in on the first frame (%.0f px/s)" % v1)
+	_check(is_equal_approx(v9, f.move_speed), "full walking speed within 9 frames (%.0f)" % v9)
+	_check(s1 > 0.0 and s1 < f.move_speed, "letting go slows her, not an instant stop (%.0f)" % s1)
+	_check(f.velocity == Vector2.ZERO, "stopped within 7 frames")
+	await _frames(60)
+	# mouse aim: with the mouse in use, a swing faces the cursor (cursor far left of her)
+	f.facing = Vector2.RIGHT
+	await _mouse("move", Vector2(20, 300))
+	_check(f.aim_with_mouse, "mouse movement turns mouse aim on")
+	await _press("fighter_attack_1")
+	_check(f.facing.x < -0.5, "the swing faces the cursor (facing %s)" % f.facing)
+	Input.action_press("fighter_right")
+	await _frames(3)
+	_check(f.facing.x < -0.5 or not f.is_attacking(), "walking does not turn her mid-swing with mouse aim")
+	Input.action_release("fighter_right")
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_A
+	pad.pressed = true
+	root.push_input(pad, true)
+	pad = pad.duplicate()
+	pad.pressed = false
+	root.push_input(pad, true)
+	await _frames(2)
+	_check(not f.aim_with_mouse, "pad input turns mouse aim off")
+	await _frames(90)
+	f.facing = Vector2.RIGHT
+	await _press("fighter_attack_1")
+	_check(f.facing.x > 0.5, "without mouse aim the swing keeps the walk facing")
+	await _frames(90)
+	# dash buffer: a dash pressed just before the cooldown ends comes out on its own
+	var dashes := [0]
+	f.dashed.connect(func(_d): dashes[0] += 1)
+	await _press("fighter_dash")
+	await _frames(int(Fighter.PLACEHOLDER_DASH_COOLDOWN * 60) - 6)
+	await _press("fighter_dash")
+	var right_after: int = dashes[0]
+	await _frames(10)
+	_check(right_after == 1 and dashes[0] == 2, "a dash pressed during the cooldown comes out when it ends (%d, %d)" % [right_after, dashes[0]])
+	await _frames(60)
+	await _press("fighter_dash")
+	await _frames(3)
+	await _press("fighter_dash")
+	await _frames(40)
+	_check(dashes[0] == 3, "a dash pressed far too early is dropped, not saved (%d)" % dashes[0])
+	# hit scraps: a hit mob leaves ink and paper scraps that fade
+	await _frames(60)
+	f.facing = Vector2.RIGHT
+	var mob := await _mob_in_arena("goblin_judges", f.global_position + Vector2(40, 0), f)
+	mob.take_damage(1)
+	var scraps := _main.get_children().filter(func(n): return n is HitScraps)
+	_check(scraps.size() == 1, "a hit mob spawns ink + paper scraps (%d)" % scraps.size())
+	await _frames(40)
+	_check(_main.get_children().filter(func(n): return n is HitScraps).is_empty(), "the scraps fade away")
+	mob.queue_free()

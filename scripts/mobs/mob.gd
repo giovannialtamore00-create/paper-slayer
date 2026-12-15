@@ -12,6 +12,10 @@ signal acted(event_name: String)         # an attack event of the loop fired (so
 const LOOP := 4.0                        # s, one sketch loop = one attack cycle
 const INK := Color(0.13, 0.23, 0.55)
 const PLACEHOLDER_HIT_FLASH := 0.15      # s
+const PLACEHOLDER_HIT_KNOCKBACK := 260.0 # px/s shove away from the fighter when hit (dies out fast)
+const PLACEHOLDER_KNOCK_DECAY := 2200.0  # px/s per s
+const PLACEHOLDER_HEAVY_KNOCK := 0.3     # knock_weight of tanky mobs (Tombstone, Emperor Bust)
+const PLACEHOLDER_HIT_SQUASH := 0.12     # s the art squashes after a hit
 
 var mob_id := ""
 var max_health := 4
@@ -40,6 +44,9 @@ var _frames: Array[Texture2D] = []
 var _fps := 12.0
 var _anchor := Vector2.ZERO
 var _flash := 0.0
+var knock_weight := 1.0                  # 0 = never shoved by hits
+var _knock := Vector2.ZERO               # px/s, hit shove dying out
+var _squash := 0.0                       # s left of the hit squash
 
 func _init() -> void:
 	collision_layer = 0                  # nothing bumps into mobs; they bump into walls (layer 1)
@@ -103,6 +110,8 @@ func execute() -> void:
 
 func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
+	_squash = maxf(_squash - delta, 0.0)
+	_knock = _knock.move_toward(Vector2.ZERO, PLACEHOLDER_KNOCK_DECAY * delta)
 	strike_left = maxf(strike_left - delta, 0.0)
 	body.modulate = Color(0.55, 0.78, 1.0) if frozen_left > 0.0 else (Color(0.72, 0.72, 0.72) if strike_left > 0.0 else Color.WHITE)
 	if frozen_left > 0.0:
@@ -126,7 +135,7 @@ func _physics_process(delta: float) -> void:
 			_on_event(e)
 	if not is_on_strike() and bubble_at >= 0.0 and before < bubble_at and loop_t >= bubble_at and bubble_text != "":
 		bubble.say(bubble_text)
-	velocity = _velocity() if target and not target.dead else Vector2.ZERO
+	velocity = (_velocity() if target and not target.dead else Vector2.ZERO) + _knock
 	move_and_slide()
 	if faces_target and target:
 		var dx := target.global_position.x - global_position.x
@@ -147,7 +156,9 @@ func _show_frame() -> void:
 	if _frames.is_empty():
 		return
 	sprite.texture = _frames[int(loop_t * _fps) % _frames.size()]
-	sprite.modulate = Color(1, 0.55, 0.55) if _flash > 0.0 else Color.WHITE
+	sprite.modulate = Color(1, 0.3, 0.3) if _flash > 0.0 else Color.WHITE
+	var k := _squash / PLACEHOLDER_HIT_SQUASH   # wide and flat right after a hit, springs back
+	sprite.scale = Vector2(1.0 + 0.25 * k, 1.0 - 0.2 * k)
 	queue_redraw()
 
 func _on_event(_name: String) -> void:
@@ -163,6 +174,13 @@ func take_damage(amount: int) -> void:
 	health = maxi(health - amount, 0)
 	hurt.emit(amount)
 	_flash = PLACEHOLDER_HIT_FLASH
+	_squash = PLACEHOLDER_HIT_SQUASH
+	if target and knock_weight > 0.0:
+		var away := global_position - target.global_position
+		_knock = (away.normalized() if away.length() > 0.1 else Vector2.RIGHT) * PLACEHOLDER_HIT_KNOCKBACK * knock_weight
+	if get_parent():
+		var from := global_position - target.global_position if target else Vector2.ZERO
+		HitScraps.spawn(get_parent(), global_position + Vector2(0, -_anchor.y * art_scale * 0.5), from.normalized())
 	_show_frame()
 	if health == 0:
 		_on_zero_health()

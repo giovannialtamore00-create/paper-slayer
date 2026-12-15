@@ -42,6 +42,8 @@ func _ready() -> void:
 			_show_bidello.call_deferred()
 		elif arg == "--showcase-mom":                # screenshot (with --floor=2): the Proud Mom by her window
 			_show_proud_mom.call_deferred()
+		elif arg == "--showcase-scraps":             # screenshot: hit scraps (ink + paper) next to the fighter
+			_show_scraps.call_deferred()
 
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("restart"):
@@ -99,6 +101,12 @@ func _show_proud_mom() -> void:
 		if npc is ProudMom:
 			fighter.teleport_to(npc.global_position + Vector2(-80, -10))
 			npc.talk()
+
+func _show_scraps() -> void:
+	for i in 6:
+		await get_tree().process_frame     # the dungeon places her first
+	for i in 3:
+		HitScraps.spawn(self, fighter.global_position + Vector2(80 + 70 * i, -30), Vector2.RIGHT)
 
 func spawn_debug_mob(mob_id: String) -> Mob:
 	var dungeon := get_node_or_null("Dungeon") as Dungeon

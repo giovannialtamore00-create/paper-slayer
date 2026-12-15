@@ -23,6 +23,7 @@ var _core_tick := 0.0
 func _init() -> void:
 	super()
 	mob_id = "paper_hole"
+	knock_weight = 0.0                       # a hole in the paper does not get shoved
 	max_health = PLACEHOLDER_HEALTH
 	speed = PLACEHOLDER_SPEED
 	walk_until = 1.4

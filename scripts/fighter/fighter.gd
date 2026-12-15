@@ -38,6 +38,9 @@ const PLACEHOLDER_LUNGE_TIME := 0.08          # s the lunge lasts
 const PLACEHOLDER_DASH_DISTANCE := 160.0      # px
 const PLACEHOLDER_DASH_TIME := 0.14           # s
 const PLACEHOLDER_DASH_COOLDOWN := 0.5        # s, counted from the dash start
+const PLACEHOLDER_DASH_BUFFER := 0.2          # s a dash pressed too early (cooldown, mid-dash/roll) waits to come out
+const PLACEHOLDER_ACCEL_TIME := 0.07          # s from standing to full walking speed
+const PLACEHOLDER_STOP_TIME := 0.05           # s from full speed to standing
 const PLACEHOLDER_KNOCKBACK_DECAY := 8.0      # how fast a knockback dies out (1/s)
 const PLACEHOLDER_ROLL_DISTANCE := 230.0      # px (Rotolata card)
 const PLACEHOLDER_ROLL_TIME := 0.32           # s
@@ -103,6 +106,38 @@ var sprite: Sprite2D
 var hero_anim := "idle"          # frame set shown: idle, walk, attack
 var _hero_frames := {}           # set id -> {frames, anchor, fps}
 var _anim_t := 0.0
+var _mouse_attack_held := false  # left click is holding attack slot 1
+var _dash_buffer := 0.0          # s left of a buffered dash press
+var _walk := Vector2.ZERO        # walking velocity (eases toward the stick: quick start / stop)
+var _snap_walk := false          # just out of a dash / roll: no easing on the first walking frame
+## Keyboard + mouse: swings, hammer slams / throws and paper ball shots face the cursor. On with any
+## mouse input, off with any pad input.
+var aim_with_mouse := false
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		aim_with_mouse = true
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4):
+		aim_with_mouse = false
+
+## Turns her toward the mouse cursor (only with keyboard + mouse). Called as an attack starts.
+func aim() -> void:
+	if not aim_with_mouse or not is_inside_tree():
+		return
+	var to := get_global_mouse_position() - global_position
+	if to.length() > 4.0:
+		facing = to.normalized()
+
+## Left click = attack slot 1. Read here (not in the input map) because the card hand
+## sits later in the scene tree, gets clicks first and marks the ones it uses as handled.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed and not _mouse_attack_held:
+			_mouse_attack_held = true
+			Input.action_press("fighter_attack_1")
+		elif not event.pressed and _mouse_attack_held:
+			_mouse_attack_held = false
+			Input.action_release("fighter_attack_1")
 
 func _ready() -> void:
 	collision_mask = LAYER_WALLS | LAYER_LOW
@@ -163,10 +198,13 @@ func _physics_process(delta: float) -> void:
 		return
 	_tick(delta)
 	var dir := Input.get_vector("fighter_left", "fighter_right", "fighter_up", "fighter_down")
-	if dir != Vector2.ZERO and not is_dashing():
+	# With mouse aim she keeps facing the cursor through a swing (walking does not turn her mid-swing).
+	if dir != Vector2.ZERO and not is_dashing() and not (aim_with_mouse and is_attacking()):
 		facing = dir.normalized()
-	if Input.is_action_just_pressed("fighter_dash"):
-		dash(dir)
+	if Input.is_action_just_pressed("fighter_dash") and not dash(dir):
+		_dash_buffer = PLACEHOLDER_DASH_BUFFER
+	elif _dash_buffer > 0.0 and dash(dir):
+		pass                                 # buffered dash came out
 	var scissors := weapon_action("scissors")
 	if scissors != "" and Input.is_action_just_pressed(scissors):
 		attack()
@@ -178,7 +216,11 @@ func _physics_process(delta: float) -> void:
 		velocity = _dash_dir * (PLACEHOLDER_DASH_DISTANCE / PLACEHOLDER_DASH_TIME) * (step / delta)
 		_dash_left -= delta
 	else:
-		velocity = dir * move_speed * move_factor * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
+		var target := dir * move_speed * move_factor * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
+		var rate := move_speed / (PLACEHOLDER_ACCEL_TIME if target != Vector2.ZERO else PLACEHOLDER_STOP_TIME)
+		_walk = target if _snap_walk else _walk.move_toward(target, rate * delta)
+		_snap_walk = false
+		velocity = _walk
 		if _lunge_left > 0.0:
 			# Speed falls linearly to 0 over the lunge, so it covers _lunge_dist (fast start, eases out).
 			var t := minf(_lunge_left, delta)
@@ -198,6 +240,7 @@ func _physics_process(delta: float) -> void:
 
 func _tick(delta: float) -> void:
 	_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
+	_dash_buffer = maxf(_dash_buffer - delta, 0.0)
 	_combo_cooldown = maxf(_combo_cooldown - delta, 0.0)
 	if _swing_left > 0.0:
 		_swing_left -= delta
@@ -247,6 +290,7 @@ func roll(direction := Vector2.ZERO) -> bool:
 	_attack_buffered = false
 	_roll_dir = direction.normalized() if direction != Vector2.ZERO else facing
 	facing = _roll_dir
+	_snap_walk = true
 	_roll_left = PLACEHOLDER_ROLL_TIME
 	_roll_hit = {}
 	collision_mask = LAYER_WALLS
@@ -292,6 +336,7 @@ func attack() -> void:
 		return
 	combo_step = step
 	_combo_left = 0.0
+	aim()
 	var spin := combo_step == COMBO_LENGTH
 	_swing_left = PLACEHOLDER_SPIN_TIME if spin else PLACEHOLDER_SNIP_TIME
 	var hits := 0
@@ -339,8 +384,10 @@ func dash(direction := Vector2.ZERO) -> bool:
 	_combo_left = 0.0
 	combo_step = 0
 	_attack_buffered = false
+	_dash_buffer = 0.0
 	_dash_dir = direction.normalized() if direction != Vector2.ZERO else facing
 	facing = _dash_dir
+	_snap_walk = true                    # out of the dash: straight at walking speed if the stick is held, else stopped
 	_dash_left = PLACEHOLDER_DASH_TIME
 	_dash_cooldown = PLACEHOLDER_DASH_COOLDOWN
 	_dash_start = global_position
@@ -419,6 +466,8 @@ func push(offset: Vector2) -> void:
 func revive() -> void:
 	dead = false
 	_knockback = Vector2.ZERO
+	_walk = Vector2.ZERO
+	_dash_buffer = 0.0
 	_lunge_left = 0.0
 	_swing_left = 0.0
 	_combo_left = 0.0

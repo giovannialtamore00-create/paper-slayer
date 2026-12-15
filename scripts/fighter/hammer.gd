@@ -80,6 +80,7 @@ func swing() -> bool:
 
 func _slam() -> void:
 	var f := _fighter()
+	f.aim()
 	var hits := 0
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e is Node2D and e.has_method("take_damage") and _in_reach(e.global_position - f.global_position):
@@ -114,6 +115,7 @@ func throw() -> bool:
 	var f := _fighter()
 	if state != State.READY or f.dead:
 		return false
+	f.aim()
 	flying = ThrownHammer.new()
 	flying.hammer = self
 	flying.fighter = f

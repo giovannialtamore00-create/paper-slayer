@@ -49,6 +49,7 @@ func setup(d: Deck, f: Fighter) -> void:
 	deck.changed.connect(queue_redraw)
 	deck.card_burned.connect(_on_card_burned)
 	deck.card_found.connect(_on_card_found)
+	deck.card_thawed.connect(func(_id): Sfx.play("chime", 1.8))
 	Game.mana_changed.connect(func(_m, _mx): queue_redraw())
 	Game.confidence_changed.connect(func(_c): queue_redraw())
 	fighter.health_changed.connect(func(_h, _mx): queue_redraw())
@@ -153,6 +154,19 @@ func run_draw() -> Deck.DrawResult:
 	queue_redraw()
 	return res
 
+## Shreds the whole hand to heal the fighter; shows why when refused.
+func shred_hand() -> int:
+	var n := deck.shred_hand(fighter)
+	if n == 0:
+		_messages.append({"text": "Need %d cards" % Deck.SHRED_MIN, "pos": shred_rect().position + Vector2(0, -10), "t": 1.4})
+		Sfx.play("buzz")
+	else:
+		_messages.append({"text": "+%d%% health" % roundi(n * Deck.PLACEHOLDER_SHRED_HEAL_FRACTION * 100), "pos": shred_rect().position + Vector2(0, -10), "t": 1.4})
+		Sfx.play("tear")
+		selected = 0
+	queue_redraw()
+	return n
+
 func confirm_aim(pos: Vector2) -> Deck.PlayResult:
 	aiming = false
 	return try_play(selected, {"target": to_world(clamp_to_arena(pos))})
@@ -239,19 +253,25 @@ func _process(delta: float) -> void:
 			confirm_aim(aim_pos)
 		elif Input.is_action_just_pressed("cards_cancel"):
 			aiming = false
+			Sfx.play("flip", 0.8)
 	elif picking:
 		var n := pick_options().size()
 		if Input.is_action_just_pressed("cards_left"):
 			pick_index = posmod(pick_index - 1, n)
+			Sfx.play("tick")
 		if Input.is_action_just_pressed("cards_right"):
 			pick_index = posmod(pick_index + 1, n)
+			Sfx.play("tick")
 		if Input.is_action_just_pressed("cards_play"):
 			confirm_pick(pick_index)
 		elif Input.is_action_just_pressed("cards_cancel"):
 			picking = false
+			Sfx.play("flip", 0.8)
 	else:
 		if Input.is_action_just_pressed("cards_draw"):
 			buy_draw()
+		if Input.is_action_just_pressed("cards_shred"):
+			shred_hand()
 		# Left / right walk one row: the reward offer (if any) on the left, then the hand.
 		var r := deck.offer.size()
 		if r == 0:
@@ -261,8 +281,10 @@ func _process(delta: float) -> void:
 			var f := reward_focus if reward_focus >= 0 else r + selected
 			if Input.is_action_just_pressed("cards_left"):
 				f = posmod(f - 1, n)
+				Sfx.play("tick")
 			if Input.is_action_just_pressed("cards_right"):
 				f = posmod(f + 1, n)
+				Sfx.play("tick")
 			reward_focus = f if f < r else -1
 			if f >= r:
 				selected = f - r
@@ -295,6 +317,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.pressed and not aiming and deck_rect().has_point(event.position):
 			buy_draw()
+			return
+		if event.pressed and not aiming and shred_rect().has_point(event.position):
+			shred_hand()
 			return
 		if event.pressed:
 			var idx := card_at(event.position)
@@ -362,6 +387,11 @@ func deck_rect() -> Rect2:
 	var sz := CARD_SIZE * 0.6
 	return Rect2(Vector2(health_bar_rect().position.x - sz.x - 34, screen_size().y - sz.y - BOTTOM_MARGIN - 30), sz)
 
+## The shredder button, bottom left (mirrors the deck pile): click it to shred the whole hand.
+func shred_rect() -> Rect2:
+	var sz := deck_rect().size
+	return Rect2(Vector2(mana_bar_rect().end.x + 34, screen_size().y - sz.y - BOTTOM_MARGIN - 30), sz)   # right of the mana bar
+
 ## Topmost card under a point, or -1.
 func card_at(p: Vector2) -> int:
 	for i in range(deck.hand.size() - 1, -1, -1):
@@ -378,6 +408,7 @@ func _draw() -> void:
 	_draw_health()
 	var sw := screen_size()
 	_draw_deck_pile()
+	_draw_shredder()
 	for i in deck.hand.size():
 		if i != selected:
 			_draw_card_at(i)
@@ -481,6 +512,21 @@ const BAR_W := 18.0
 const BAR_TOP := 64.0
 const MANA_COLOR := Color(0.25, 0.45, 0.95)
 const HEALTH_COLOR := Color(0.86, 0.24, 0.24)
+func _draw_shredder() -> void:
+	# A paper shredder: box with a slot on top and shredded strips below; greyed under SHRED_MIN cards.
+	var r := shred_rect()
+	var n := deck.hand.size()
+	var ink := INK if n >= Deck.SHRED_MIN else Color(INK, 0.35)
+	var body := Rect2(r.position + Vector2(0, r.size.y * 0.15), Vector2(r.size.x, r.size.y * 0.45))
+	draw_rect(body, Color(0.97, 0.95, 0.9))
+	draw_rect(body, ink, false, 2.0)
+	draw_line(body.position + Vector2(10, 10), body.position + Vector2(body.size.x - 10, 10), ink, 3.0)
+	for k in 6:
+		var x := body.position.x + 12 + k * (body.size.x - 24) / 5.0
+		draw_line(Vector2(x, body.end.y), Vector2(x + (3 if k % 2 == 0 else -3), body.end.y + r.size.y * 0.3), ink, 2.0)
+	draw_string(_font, body.position + Vector2(0, body.size.y * 0.75), "Shred", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18, ink)
+	draw_string(_font, r.position + Vector2(-30, r.size.y + 4), "+%d%% HP / card" % roundi(Deck.PLACEHOLDER_SHRED_HEAL_FRACTION * 100), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 60, 14, ink)
+	draw_string(_font, r.position + Vector2(0, r.size.y + 20), "X / Down", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, ink)
 
 func _draw_mana() -> void:
 	# Left edge, bottom to top, no number: fills with mana and creeps up while it regenerates.

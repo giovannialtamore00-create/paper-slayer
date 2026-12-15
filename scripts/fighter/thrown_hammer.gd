@@ -59,13 +59,15 @@ func _hit_enemies() -> void:
 		if e is Node2D and e.has_method("take_damage") and not _hit.has(e) \
 				and e.global_position.distance_to(global_position) <= HIT_RADIUS:
 			_hit[e] = true
-			e.take_damage(fighter.attack_damage * Hammer.PLACEHOLDER_THROW_DAMAGE * fighter.next_hit_multiplier)
+			# Way out: Lancio del martello's level; way back: Richiamo's level.
+			e.take_damage(fighter.level_damage("richiamo" if returning else "lancio_martello",
+				fighter.attack_damage * Hammer.PLACEHOLDER_THROW_DAMAGE * fighter.next_hit_multiplier))
 			fighter.next_hit_multiplier = 1
 
 func _land() -> void:
 	landed.emit()
 	if hammer.quake:
-		QuakeRing.spawn(get_parent(), global_position)
+		QuakeRing.spawn(get_parent(), global_position, fighter.level_damage("terremoto", QuakeRing.PLACEHOLDER_DAMAGE))
 	if "richiamo" in fighter.passives:
 		returning = true
 		_hit = {}

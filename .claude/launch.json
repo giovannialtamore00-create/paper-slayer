@@ -78,6 +78,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Papers Slayers-branches/Papers Slayers-followers/build/web", "-p", "5331", "-c-1"],
       "port": 5331
+    },
+    {
+      "name": "o6-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--no-install", "http-server", "C:/Users/giova/Papers Slayers-branches/Papers Slayers-o6/build/web", "-p", "5342", "-c-1"],
+      "port": 5342
     }
   ]
 }

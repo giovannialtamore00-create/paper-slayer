@@ -3,7 +3,7 @@ class_name PaperHole
 ## Law: a hole in the paper. Slides under the sheet toward the fighter (can't be cut while hidden),
 ## tears open wide and sucks the fighter in; the torn middle hurts. No speech bubble.
 
-const PLACEHOLDER_HEALTH := 10
+const PLACEHOLDER_HEALTH := 7
 const PLACEHOLDER_SPEED := 70.0            # while visible and sliding
 const PLACEHOLDER_HIDDEN_SPEED := 200.0    # under the sheet
 const PLACEHOLDER_PULL_RADIUS := 170.0     # px

@@ -438,6 +438,32 @@
   slam/throw, paper ball, rubber sword, shovel, water pistol) cost 0.5 (`Fighter.PLACEHOLDER_HIT_MANA`), spin cut 1
   (was 2); dash, roll, balloon still 1 (`PLACEHOLDER_ACTION_MANA`). Regen 1.2/s (`Game.PLACEHOLDER_MANA_REGEN_PER_SECOND`).
   1461 checks pass.
+  unchanged). 603 tests pass. Waiting for the author's playtest.
+- Scissor damage back to normal (2026-11-30: `Fighter.PLACEHOLDER_SCISSOR_DAMAGE` = 1, was 2). Instead Act 1 mobs
+  (Law + History) have 35% less health (`PLACEHOLDER_HEALTH` each, rounded: ghost 5, gavel 7, judges 8, hole 7,
+  knight 7, foot 8, globe 8, tombstone 13, revisionist 4, emperor bust 18; mini-busts still one hit; Ember/Frost imps
+  not in Act 1, unchanged). 641 tests pass. Not committed.
+- Attack lunge (2026-11-23, like Cult of the Lamb / Hades): each scissor swing steps her forward, fast then easing out
+  over `PLACEHOLDER_LUNGE_TIME` 0.08 s: snip `PLACEHOLDER_SNIP_LUNGE` 14 px, spin cut `PLACEHOLDER_SPIN_LUNGE` 24 px.
+  Stops short of an enemy in front and at walls; dash / roll / death cancel it. Hammer and paper balls: no lunge.
+  609 tests pass. Not committed.
+- Balance plan saved (2026-11-07, not built): `PAPER_SLAYER_BALANCE.md`, milestones B1-B4, open questions there.
+- Card levels (2026-11-29): playing a card whose weapon / ability / passive / timed effect is already on is no longer
+  refused: it gains a level (`Fighter.card_levels`, `level_up()`, `level_damage()`). Each level above 1 = +20% of that
+  card's damage (`Fighter.PLACEHOLDER_LEVEL_DAMAGE`, rounded up). Leveled: Martellone, Palline di carta, Lancio del
+  martello, Richiamo (hammer's way back), Terremoto, Palla ombra, Rotolata. Timed cards (Devastazione, Rilassamento,
+  Risarcimento): +1 full duration on top of the time left; Devastazione levels boost scissor hits; level resets when
+  the time runs out. Fighter API only gained things. 628 tests pass. Not committed.
+- Shred hand (2026-11-29): Shred button bottom left (click, pad X / Square, key Down). Needs 3+ cards in hand
+  (`Deck.SHRED_MIN`); the whole hand goes (frozen and burning too), gone for good (`deck.shredded`), free, no draw;
+  the fighter heals `Deck.PLACEHOLDER_SHRED_HEAL_FRACTION` (20%) of max health per card, capped at max. Fighter API
+  only gained `heal(amount)`. 629 tests pass. Not committed.
+- Weapon durability (2026-11-30, B3 part): card weapons have `Fighter.PLACEHOLDER_WEAPON_DURABILITY` 10 uses
+  (`Fighter.weapon_uses`): Martellone 1 per slam, Palline di carta 1 per shot (hammer throw is free). At 0 it breaks:
+  slot empties, node gone, card level lost (hammer also loses Terremoto), crumple sound; play the card again. A duplicate
+  card adds +10 uses. Scissors never break. Uses = pen ticks under her feet. Fighter API only gained `weapon_uses`,
+  `use_weapon()`, `add_weapon_uses()`, `weapon_broke`. `--showcase-durability` for a screenshot. 641 tests pass. Not committed.
+- sfx merged into main (2026-12-05, sfx side won conflicts): card levels, Shred hand, attack lunge, scissor damage 1, Act I mobs -35% health, card tick / footstep sounds. Weapon durability = main's version (`weapon_broken`); a broken weapon also loses its card level. Duplicate weapon cards now level up (a second Paletta is no longer refused). Quake ring `spawn(parent, pos, damage)`. Shred button sits right of the mana bar. 0 failures in the headless tests.
 - F5 two followers + follower health (branch `followers-hp`, 2026-11-29): max 2 followers (`Follower.MAX_FOLLOWERS`;
   the second walks behind the first; 3rd card refused). Each has half the fighter's max health (`set_fighter()`),
   a small red bar under it once hurt, dies at 0 (its powers with it). Power cards go to the oldest follower that
@@ -446,4 +472,4 @@
   are used up; slam/stomp/bump/ring/lightning/clod areas, tombstone hands, worm lunge, block topple, duck jet, page
   storm and charges (Pencil Knight, car, snail, mini-bust) hurt each follower once per attack. Not hitting followers:
   grabs/holds aimed at her (Torn Teddy, Toy Chest grab), Paper Hole pull, worm body touch. Not tested online.
-  1476 checks pass. Not merged into main.
+  Merged into main 2026-12-15 (weapon slot check = main's, duplicates level up). 1514 checks pass.

@@ -48,6 +48,7 @@ func release() -> PaperBall:
 	if not f.pay_mana(Fighter.PLACEHOLDER_HIT_MANA):
 		charge = 0.0
 		return null
+	f.aim()
 	var ball := PaperBall.new()
 	ball.direction = f.facing
 	ball.distance = lerpf(PLACEHOLDER_MIN_DISTANCE, PLACEHOLDER_MAX_DISTANCE, charge)

@@ -1,7 +1,7 @@
 extends Node
 ## Input map for both players, built in code so it is easy to read and change.
 ## Controller-first: pad 0 = Player A (fighter), pad 1 = Player B (cards).
-## Keyboard fallback for testing: A = WASD / J K L (attacks) / Space / U I O P (abilities) / E (talk), B = arrows / Enter / Backspace / mouse.
+## Keyboard fallback for testing: A = WASD / left click K L (attacks) / Space / U I O P (abilities) / E (talk), B = arrows / Enter / Backspace / mouse.
 
 const FIGHTER_PAD := 0
 const CARDS_PAD := 1
@@ -43,7 +43,7 @@ func build() -> void:
 	_key("fighter_down", KEY_S)
 	# Basic attacks = 3 weapon slots (scissors in slot 1, weapon cards fill 2 and 3).
 	_button("fighter_attack_1", FIGHTER_PAD, JOY_BUTTON_X)  # Square / X
-	_key("fighter_attack_1", KEY_J)
+	# Mouse: left click presses attack 1 (fighter.gd _unhandled_input), so clicks the card hand uses never swing.
 	_button("fighter_attack_2", FIGHTER_PAD, JOY_BUTTON_Y)  # Triangle / Y
 	_key("fighter_attack_2", KEY_K)
 	_button("fighter_attack_3", FIGHTER_PAD, JOY_BUTTON_B)  # Circle / B

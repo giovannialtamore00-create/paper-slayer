@@ -309,6 +309,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				aiming = false
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_mouse_pos = event.position
+		if event.pressed and (picking or aiming or deck_rect().has_point(event.position) or shred_rect().has_point(event.position) or card_at(event.position) >= 0):
+			get_viewport().set_input_as_handled()   # the fighter swings on left clicks the hand does not use
 		if event.pressed and picking:
 			confirm_pick(pick_at(event.position))   # a click outside the played cards cancels
 			return

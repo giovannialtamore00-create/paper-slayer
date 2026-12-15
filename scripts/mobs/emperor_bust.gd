@@ -14,6 +14,7 @@ var minis: Array[MiniBust] = []
 func _init() -> void:
 	super()
 	mob_id = "emperor_bust"
+	knock_weight = PLACEHOLDER_HEAVY_KNOCK
 	max_health = PLACEHOLDER_HEALTH
 	speed = PLACEHOLDER_SPEED
 	keep_distance = PLACEHOLDER_KEEP_DISTANCE

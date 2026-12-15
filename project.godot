@@ -15,6 +15,7 @@ InputSetup="*res://scripts/core/input_setup.gd"
 Game="*res://scripts/core/game.gd"
 Settings="*res://scripts/core/settings.gd"
 Sfx="*res://scripts/core/sfx.gd"
+Feel="*res://scripts/core/feel.gd"
 
 [display]
 

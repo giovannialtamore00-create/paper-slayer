@@ -19,3 +19,6 @@ Ranked: structural first. ⚠ = not decided by author, nothing built on it yet.
 14. ⚠ **Followers and mob attacks (2026-11-29, defaults picked, not decided).** With 2 followers, which one gets a
     power card (now: the oldest that can take it)? Does a mob shot stop on a follower (now: yes, used up)? Should
     grabs (Torn Teddy, Toy Chest), the Paper Hole pull and the worm's body touch hit followers (now: no)?
+
+## Hack-and-slash feel ideas (2026-12-15)
+All 7 built 2026-12-15 (hit stop, shake, mob hit reaction, mouse aim, dash buffer, quick start/stop, hit scraps); see CLAUDE.md Status.

@@ -107,6 +107,8 @@ func _ready() -> void:
 			pause_menu.open.call_deferred()
 		elif arg == "--showcase-loot":               # screenshot (with --floor=1): smashing a pile (x3) + a reward offer
 			_show_loot.call_deferred()
+		elif arg == "--showcase-scraps":             # screenshot: hit scraps (ink + paper) next to the fighter
+			_show_scraps.call_deferred()
 
 func _on_settings_changed() -> void:
 	if help_label:
@@ -354,6 +356,11 @@ func _show_loot() -> void:
 		pile.hit(fighter)
 	pile.hits = 34
 	deck.add_rewards(2, CardLibrary.ids())
+func _show_scraps() -> void:
+	for i in 6:
+		await get_tree().process_frame     # the dungeon places her first
+	for i in 3:
+		HitScraps.spawn(self, fighter.global_position + Vector2(80 + 70 * i, -30), Vector2.RIGHT)
 
 func spawn_debug_mob(mob_id: String) -> Mob:
 	var dungeon := get_node_or_null("Dungeon") as Dungeon

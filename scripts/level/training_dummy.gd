@@ -22,6 +22,8 @@ func take_damage(amount: int) -> void:
 	damage_taken += amount
 	_wobble = WOBBLE_TIME
 	hit.emit()
+	if get_parent():
+		HitScraps.spawn(get_parent(), global_position + Vector2(0, -24))
 	queue_redraw()
 
 func _process(delta: float) -> void:

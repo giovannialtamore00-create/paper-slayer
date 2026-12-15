@@ -18,6 +18,7 @@ var slams := 0
 func _init() -> void:
 	super()
 	mob_id = "tombstone"
+	knock_weight = PLACEHOLDER_HEAVY_KNOCK
 	max_health = PLACEHOLDER_HEALTH
 	speed = PLACEHOLDER_SPEED
 	keep_distance = PLACEHOLDER_KEEP_DISTANCE

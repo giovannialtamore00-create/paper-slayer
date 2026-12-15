@@ -46,6 +46,9 @@ func _ready() -> void:
 func take_damage(_amount: int) -> void:
 	if not is_queued_for_deletion():
 		smashed.emit()
+		if get_parent():
+			var from := global_position - target.global_position if is_instance_valid(target) else Vector2.ZERO
+			HitScraps.spawn(get_parent(), global_position + Vector2(0, -16), from.normalized())
 	queue_free()
 
 ## Ordine / Campanella: stands still. Sciopero: runs around but does not hurt.

@@ -61,6 +61,8 @@ func _ready() -> void:
 			_show_new_cards()
 		elif arg == "--showcase-law":
 			_show_law_cards()
+		elif arg == "--showcase-history":
+			_show_history_cards()
 		elif arg == "--showcase-hammer":
 			_show_hammer_cards()
 		elif arg == "--showcase-followers":         # follower cards in hand, a Stagista following the fighter, roaring
@@ -139,7 +141,7 @@ func _stats_text() -> String:
 func _item_name(id: String) -> String:
 	if ITEM_NAMES.has(id):
 		return ITEM_NAMES[id]
-	for group in [CardLibrary.CARDS, CardLibrary.NEW_CARDS, CardLibrary.LAW_CARDS, CardLibrary.HAMMER_CARDS, CardLibrary.KINDER_CARDS]:
+	for group in [CardLibrary.CARDS, CardLibrary.NEW_CARDS, CardLibrary.LAW_CARDS, CardLibrary.HISTORY_CARDS, CardLibrary.HAMMER_CARDS, CardLibrary.KINDER_CARDS]:
 		if group.has(id):
 			return group[id].name
 	return id.capitalize()
@@ -184,6 +186,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			cmd = {"debug": "boss"}
 		KEY_F10:
 			cmd = {"debug": "follower_cards"}
+		KEY_F11:
+			cmd = {"debug": "history_cards"}
 	if cmd.is_empty():
 		return
 	if Net.running:
@@ -214,6 +218,7 @@ func execute_command(cmd: Dictionary) -> void:
 		"hurt": fighter.take_damage(3)
 		"new_cards": _show_new_cards()
 		"law_cards": _show_law_cards()
+		"history_cards": _show_history_cards()
 		"hammer_cards": _show_hammer_cards()
 		"follower_cards": _show_follower_cards()
 		"spawn": spawn_debug_mob(cmd.id)
@@ -410,6 +415,12 @@ func _show_new_cards() -> void:
 ## Debug: the hand becomes the 11 Law cards.
 func _show_law_cards() -> void:
 	deck.hand.assign(CardLibrary.law_ids())
+	deck.hand_state.clear()
+	deck.changed.emit()
+
+## Debug: the hand becomes the 11 History cards.
+func _show_history_cards() -> void:
+	deck.hand.assign(CardLibrary.history_ids())
 	deck.hand_state.clear()
 	deck.changed.emit()
 

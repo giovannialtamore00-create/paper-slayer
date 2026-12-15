@@ -326,7 +326,7 @@
   act's scene (`Net.scene_for_act()`). Debug: `--act2`, `--act-break`, `--shot-frames=N`. Default font (no handwriting
   font yet). Not tested online with two real games. 898 tests pass.
   A3 done (2026-11-14): forget your cards (`scripts/story/forget_cards.gd`, after the act title, before level 2).
-  Author's rule: generic cards stay, Act I cards (`CardLibrary.act1_ids()` = Law cards outside the starter deck) are
+  Author's rule: generic cards stay, Act I cards (`CardLibrary.act1_ids()` = Law cards outside the starter deck + History cards) are
   forgotten except one B picks; no Act I card owned -> panel skipped. `Deck.forget()`, `Deck.owned()`,
   `CardLibrary.is_generic()`; weapons, abilities, passives and pets cleared (`go_to_act(2, true)`), stats kept. Cards
   on any canvas: `CardHandUI.paint_card()` (static; keeps textures in a static cache or they draw white). Online: pick
@@ -476,3 +476,10 @@
   storm and charges (Pencil Knight, car, snail, mini-bust) hurt each follower once per attack. Not hitting followers:
   grabs/holds aimed at her (Torn Teddy, Toy Chest grab), Paper Hole pull, worm body touch. Not tested online.
   Merged into main 2026-12-15 (weapon slot check = main's, duplicates level up). 1514 checks pass.
+- M13 done (2026-11-18, branch `history-cards`): 11 History cards (`CardLibrary.HISTORY_CARDS`, Claude's placeholder
+  designs, listed in `PAPER_SLAYER_CARDS.md`): Catapulta (new target "spot": any point, `catapult_boulder.gd`),
+  Damnatio Memoriae (`Mob.blind`), Annibale (`Mob.scare`), Peste Nera / Rinascimento / Testuggine / Panem et Circenses /
+  Polvere da Sparo (`TimedEffect`), Vesuvio (`ash_cloud.gd` + freeze + damage), Corsi e Ricorsi, Nota a piè di Pagina.
+  Act I cards (forgotten in Act II). Art in `sketches/cards.html`, exported to `assets/cards/`. F11 /
+  `--showcase-history` (run `res://scenes/level_1.tscn`). Heal card removed everywhere (Panino replaces it).
+  1465 tests pass. Waiting for the author's playtest.

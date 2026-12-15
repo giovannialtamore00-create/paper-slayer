@@ -55,7 +55,7 @@ func _ready() -> void:
 
 ## Extra sound for a card, on top of the "flip" every played card makes: id -> [sound, pitch].
 const CARD_SOUNDS := {
-	"heal": ["chime", 1.0], "panino": ["chime", 0.9], "rage": ["thud", 1.3], "shield": ["ding", 0.7],
+	"panino": ["chime", 0.9], "rage": ["thud", 1.3], "shield": ["ding", 0.7],
 	"greed": ["flip", 1.3], "fast_boost": ["whoosh", 1.4],
 	"palla_ombra": ["chime", 0.6], "anatrasportele": ["pop", 1.2], "mudino": ["blip", 1.0],
 	"devastazione": ["tear", 0.7], "rilassamento": ["chime", 0.7], "pioggia_graffette": ["snip", 1.6],
@@ -65,6 +65,10 @@ const CARD_SOUNDS := {
 	"campanella": ["ding", 1.25], "sciopero": ["buzz", 0.7], "martellone": ["thud", 0.9],
 	"lancio_martello": ["thud", 0.9], "richiamo": ["chime", 1.3], "terremoto": ["thud", 0.5],
 	"palline_carta": ["crumple", 1.3],
+	"catapulta": ["whoosh", 0.7], "damnatio_memoriae": ["scribble", 0.8], "annibale": ["thud", 0.6],
+	"peste_nera": ["buzz", 0.5], "rinascimento": ["chime", 1.4], "testuggine": ["ding", 0.6],
+	"panem_circenses": ["chime", 1.0], "vesuvio": ["thud", 0.4], "corsi_ricorsi": ["flip", 0.9],
+	"nota_pie_pagina": ["scribble", 1.5], "polvere_da_sparo": ["pop", 0.8],
 }
 
 ## Mob attack moments ("mob_id:event" from the sketch loop) -> [sound, pitch]. Unlisted events pop.

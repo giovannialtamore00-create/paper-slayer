@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://vy3xv5shxg31"
-path="res://.godot/imported/heal.png-7ac41580ee8b93597edee59770e98d76.ctex"
+uid="uid://6kwc63vwdw05"
+path="res://.godot/imported/damnatio_memoriae.png-91642ebff8a4895f6287a0a69c0627bd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/cards/heal.png"
-dest_files=["res://.godot/imported/heal.png-7ac41580ee8b93597edee59770e98d76.ctex"]
+source_file="res://assets/cards/damnatio_memoriae.png"
+dest_files=["res://.godot/imported/damnatio_memoriae.png-91642ebff8a4895f6287a0a69c0627bd.ctex"]
 
 [params]
 

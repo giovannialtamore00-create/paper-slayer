@@ -2,7 +2,6 @@ extends RefCounted
 class_name CardLibrary
 ## Every card: data (name, cost, text, colors) and what each one does when played.
 
-const PLACEHOLDER_COST_HEAL := 4
 const PLACEHOLDER_COST_RAGE := 3
 const PLACEHOLDER_COST_SHIELD := 3
 const PLACEHOLDER_COST_GREED := 3
@@ -21,10 +20,9 @@ const PLACEHOLDER_RICHIAMO_USES := 10
 const INK := Color(0.17, 0.29, 0.54)
 const GREEN := Color(0.13, 0.62, 0.25)
 
-## target: "none" = plays at once; "map" = needs a spot on the map (drag or aim); "enemy" = drag/aim onto
-## an enemy; "played" = Player B picks one of the played cards.
+## target: "none" = plays at once; "map" = needs a spot on the map (drag or aim); "spot" = any spot (no
+## teleport checks); "enemy" = drag/aim onto an enemy; "played" = Player B picks one of the played cards.
 const CARDS := {
-	"heal": {"name": "Heal", "cost": PLACEHOLDER_COST_HEAL, "text": "Refill health", "text_color": GREEN, "target": "none"},
 	"rage": {"name": "Rage", "cost": PLACEHOLDER_COST_RAGE, "text": "+1 damage until 5 s without fighting (max 20 s)", "text_color": INK, "target": "none"},
 	"shield": {"name": "Shield", "cost": PLACEHOLDER_COST_SHIELD, "text": "-1 damage from the next 10 hits", "text_color": INK, "target": "none"},
 	"greed": {"name": "Greed", "cost": PLACEHOLDER_COST_GREED, "text": "Draw 2", "text_color": INK, "target": "none"},
@@ -80,6 +78,47 @@ const LAW_CARDS := {
 	"campanella": {"name": "Campanella", "cost": PLACEHOLDER_COST_CAMPANELLA, "text": "All enemies stop for 3 s", "text_color": INK, "target": "none"},
 	"sciopero": {"name": "Sciopero", "cost": PLACEHOLDER_COST_SCIOPERO, "text": "Small enemies stop attacking 5 s", "text_color": INK, "target": "none"},
 }
+## History cards (Act I, History floor theme). Designed by Claude as placeholders (2026-11-18), author to review.
+## Rewards only (BALANCE §4: no themed cards in the starting deck); Act II forgets them like the Law cards.
+const PLACEHOLDER_COST_CATAPULTA := 5
+const PLACEHOLDER_COST_DAMNATIO := 4
+const PLACEHOLDER_COST_ANNIBALE := 4
+const PLACEHOLDER_COST_PESTE := 6
+const PLACEHOLDER_COST_RINASCIMENTO := 5
+const PLACEHOLDER_COST_TESTUGGINE := 4
+const PLACEHOLDER_COST_PANEM := 4
+const PLACEHOLDER_COST_VESUVIO := 7
+const PLACEHOLDER_COST_CORSI := 3
+const PLACEHOLDER_COST_NOTA := 3
+const PLACEHOLDER_COST_POLVERE := 3
+const PLACEHOLDER_CATAPULTA_DAMAGE := 4          # Hard hit, ring where the boulder lands
+const PLACEHOLDER_DAMNATIO_TIME := 6.0           # s the enemy can't see her (Mob.blind)
+const PLACEHOLDER_ANNIBALE_TIME := 4.0           # s enemies near her run away (Mob.scare)
+const PLACEHOLDER_ANNIBALE_RADIUS := 300.0       # px around the fighter
+const PLACEHOLDER_VESUVIO_TIME := 3.0            # s enemies near her stand still, covered in ash
+const PLACEHOLDER_VESUVIO_DAMAGE := 2
+const PLACEHOLDER_VESUVIO_RADIUS := 300.0
+const PLACEHOLDER_CORSI_CARDS := 2               # last played cards put back on top of the deck
+const PLACEHOLDER_NOTA_DRAW := 1
+const PLACEHOLDER_NOTA_MANA := 2
+
+const HISTORY_CARDS := {
+	"catapulta": {"name": "Catapulta", "cost": PLACEHOLDER_COST_CATAPULTA, "text": "Drag onto a spot: a paper boulder lands there", "text_color": INK, "target": "spot"},
+	"damnatio_memoriae": {"name": "Damnatio Memoriae", "cost": PLACEHOLDER_COST_DAMNATIO, "text": "Drag onto an enemy: it forgets her for 6 s", "text_color": INK, "target": "enemy"},
+	"annibale": {"name": "Annibale alle Porte", "cost": PLACEHOLDER_COST_ANNIBALE, "text": "Enemies near her panic and run for 4 s", "text_color": INK, "target": "none"},
+	"peste_nera": {"name": "Peste Nera", "cost": PLACEHOLDER_COST_PESTE, "text": "8 s: enemies near her lose 2 health every 2 s", "text_color": INK, "target": "none"},
+	"rinascimento": {"name": "Rinascimento", "cost": PLACEHOLDER_COST_RINASCIMENTO, "text": "12 s: she heals 1 every 2 s", "text_color": GREEN, "target": "none"},
+	"testuggine": {"name": "Testuggine", "cost": PLACEHOLDER_COST_TESTUGGINE, "text": "4 s: hits do nothing to her, but she can't attack", "text_color": INK, "target": "none"},
+	"panem_circenses": {"name": "Panem et Circenses", "cost": PLACEHOLDER_COST_PANEM, "text": "15 s: each kill gives +1 health and +2 mana", "text_color": INK, "target": "none"},
+	"vesuvio": {"name": "Vesuvio", "cost": PLACEHOLDER_COST_VESUVIO, "text": "Ash on enemies near her: 2 damage, still for 3 s", "text_color": INK, "target": "none"},
+	"corsi_ricorsi": {"name": "Corsi e Ricorsi", "cost": PLACEHOLDER_COST_CORSI, "text": "The last 2 played cards go back on top of the deck", "text_color": INK, "target": "none"},
+	"nota_pie_pagina": {"name": "Nota a piè di Pagina", "cost": PLACEHOLDER_COST_NOTA, "text": "Draw 1 card, +2 mana", "text_color": INK, "target": "none"},
+	"polvere_da_sparo": {"name": "Polvere da Sparo", "cost": PLACEHOLDER_COST_POLVERE, "text": "Her next scissor hit (20 s) explodes around her", "text_color": INK, "target": "none"},
+}
+
+static func history_ids() -> Array:
+	return HISTORY_CARDS.keys()
+
 ## Hammer + paper ball cards (PAPER_SLAYER_CARDS.md). Weapons fill the next free attack slot (Square / Triangle /
 ## Circle), abilities the next free ability button (L2 / R2 / L1 / R1), passives the passive slot.
 const PLACEHOLDER_COST_MARTELLONE := 4
@@ -168,10 +207,10 @@ const ABILITY_OF := {"palla_ombra": "palla_ombra", "rotolata": "rotolata", "lanc
 const PLACEHOLDER_STARTING_DECK := ["panino", "panino", "rage", "rage", "shield", "shield", "greed", "fast_boost",
 	"rotolata", "palla_ombra", "martellone", "palline_carta"]
 
-## Act I themed cards (Law; History cards join here when they exist). Act II forgets these (all but one the card
-## player picks); every other card is generic and stays. Starter cards are always generic (Panino is a Law card).
+## Act I themed cards (Law + History). Act II forgets these (all but one the card player picks); every other card
+## is generic and stays. Starter cards are always generic (Panino is a Law card).
 static func act1_ids() -> Array:
-	return LAW_CARDS.keys().filter(func(id): return id not in PLACEHOLDER_STARTING_DECK)
+	return (LAW_CARDS.keys() + HISTORY_CARDS.keys()).filter(func(id): return id not in PLACEHOLDER_STARTING_DECK)
 
 static func is_generic(id: String) -> bool:
 	return id not in act1_ids()
@@ -179,11 +218,10 @@ static func is_generic(id: String) -> bool:
 const MIN_COST := 3   # BALANCE §4: every card costs 3..10
 const MAX_COST := 10
 
-const REPLACED := ["heal"]                # Panino al Prosciutto replaces Heal (still defined, not in the deck)
-
-## The cards that go in the deck: the test cards + the author's cards (Heal is replaced by Panino).
+## The cards that go in the deck: the test cards + the author's cards (Panino al Prosciutto replaced Heal,
+## which is gone).
 static func ids() -> Array:
-	return (CARDS.keys() + NEW_CARDS.keys() + LAW_CARDS.keys() + HAMMER_CARDS.keys() + FOLLOWER_CARDS.keys()).filter(func(id): return id not in REPLACED)
+	return CARDS.keys() + NEW_CARDS.keys() + LAW_CARDS.keys() + HISTORY_CARDS.keys() + HAMMER_CARDS.keys() + FOLLOWER_CARDS.keys()
 
 static func follower_ids() -> Array:
 	return FOLLOWER_CARDS.keys()
@@ -198,7 +236,7 @@ static func hammer_ids() -> Array:
 	return HAMMER_CARDS.keys()
 
 static func card(id: String) -> Dictionary:
-	for group in [CARDS, NEW_CARDS, LAW_CARDS, FOLLOWER_CARDS, KINDER_CARDS]:
+	for group in [CARDS, NEW_CARDS, LAW_CARDS, HISTORY_CARDS, FOLLOWER_CARDS, KINDER_CARDS]:
 		if group.has(id):
 			return group[id]
 	return HAMMER_CARDS[id]
@@ -211,7 +249,7 @@ static func target_kind(id: String) -> String:
 
 ## Map and enemy cards need a spot on the map (drag or aim).
 static func needs_target(id: String) -> bool:
-	return target_kind(id) in ["map", "enemy"]
+	return target_kind(id) in ["map", "spot", "enemy"]
 
 ## Mana to pay for playing `id` with this ctx (Appello also pays for the card it brings back).
 static func play_cost(id: String, ctx: Dictionary) -> int:
@@ -226,7 +264,7 @@ static func refusal(id: String, ctx: Dictionary) -> String:
 		"enemy":
 			var e := enemy_at(ctx.fighter, ctx.target, id)
 			if e == null:
-				return "Drop it on an enemy" if id == "ordine" else "Drop it on a weak enemy (30%)"
+				return {"ordine": "Drop it on an enemy", "damnatio_memoriae": "Drop it on an enemy (not a boss)"}.get(id, "Drop it on a weak enemy (30%)")
 			ctx["enemy"] = e
 		"played":
 			if not ctx.has("pick") or ctx.pick not in ctx.deck.played:
@@ -333,6 +371,8 @@ static func enemy_at(f: Fighter, pos: Vector2, id: String) -> Node2D:
 			continue
 		if id == "ordine" and not e.has_method("freeze"):
 			continue
+		if id == "damnatio_memoriae" and not (e.has_method("blind") and not e.get("is_boss")):
+			continue
 		if id == "sentenza" and not (e is Mob and not e.is_boss and e.can_be_hit() and e.health <= e.max_health * PLACEHOLDER_SENTENZA_HEALTH):
 			continue
 		var d: float = e.global_position.distance_to(pos)
@@ -340,6 +380,15 @@ static func enemy_at(f: Fighter, pos: Vector2, id: String) -> Node2D:
 			best_d = d
 			best = e
 	return best
+
+## Live enemies within `radius` px of the fighter that can be hurt (Annibale, Vesuvio, Peste Nera).
+static func _enemies_near(f: Fighter, radius: float) -> Array:
+	var near := []
+	for e in f.get_tree().get_nodes_in_group("enemies"):
+		if e is Node2D and not e.is_queued_for_deletion() and e.has_method("take_damage") \
+				and e.global_position.distance_to(f.global_position) <= radius:
+			near.append(e)
+	return near
 
 ## Calls `method(arg)` on every enemy that has it (Campanella, Sciopero).
 static func _all_enemies(f: Fighter, method: String, arg: float) -> void:
@@ -353,8 +402,31 @@ static func apply(id: String, ctx: Dictionary) -> void:
 	if id in LEVELED:
 		f.level_up(id)
 	match id:
-		"heal", "panino":
+		"panino":
 			f.heal_full()
+		"catapulta":
+			CatapultBoulder.drop(f.get_parent(), ctx.target, PLACEHOLDER_CATAPULTA_DAMAGE)
+		"damnatio_memoriae":
+			ctx.enemy.blind(PLACEHOLDER_DAMNATIO_TIME)
+		"annibale":
+			for e in _enemies_near(f, PLACEHOLDER_ANNIBALE_RADIUS):
+				if e.has_method("scare"):
+					e.scare(PLACEHOLDER_ANNIBALE_TIME)
+		"vesuvio":
+			AshCloud.spawn(f.get_parent(), f.global_position, PLACEHOLDER_VESUVIO_RADIUS)
+			for e in _enemies_near(f, PLACEHOLDER_VESUVIO_RADIUS):
+				if e.has_method("freeze"):
+					e.freeze(PLACEHOLDER_VESUVIO_TIME)
+				e.take_damage(PLACEHOLDER_VESUVIO_DAMAGE)
+		"peste_nera", "rinascimento", "testuggine", "panem_circenses", "polvere_da_sparo":
+			TimedEffect.start(f, id)
+		"corsi_ricorsi":
+			for k in mini(PLACEHOLDER_CORSI_CARDS, ctx.deck.played.size()):
+				ctx.deck.draw_pile.append(ctx.deck.played.pop_back())   # back of draw_pile = top (drawn next)
+			ctx.deck.changed.emit()
+		"nota_pie_pagina":
+			ctx.deck.draw(PLACEHOLDER_NOTA_DRAW)
+			f.get_node("/root/Game").add_mana(PLACEHOLDER_NOTA_MANA)
 		"rage":
 			f.add_rage(PLACEHOLDER_RAGE_DAMAGE)
 		"shield":

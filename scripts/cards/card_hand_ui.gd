@@ -696,11 +696,6 @@ func _art(id: String) -> Texture2D:
 
 func _draw_icon(id: String, c: Vector2, s: float) -> void:
 	match id:
-		"heal":
-			var g := CardLibrary.GREEN
-			draw_arc(c, 30 * s, 0, TAU, 32, g, 3.0)
-			draw_rect(Rect2(c + Vector2(-7, -20) * s, Vector2(14, 40) * s), g)
-			draw_rect(Rect2(c + Vector2(-20, -7) * s, Vector2(40, 14) * s), g)
 		"rage":
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -30) * s, c + Vector2(20, 5) * s, c + Vector2(10, 25) * s,
 				c + Vector2(-10, 25) * s, c + Vector2(-20, 5) * s, c + Vector2(-6, -8) * s]), Color(0.9, 0.25, 0.15))

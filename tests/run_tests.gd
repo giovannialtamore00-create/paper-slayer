@@ -3244,7 +3244,7 @@ func _test_level2_ground() -> void:
 		await _frames(60)
 		dist[spot[0]] = f.global_position.x - x0
 	_check(dist.puddle > 20.0 and dist.puddle < 150.0 and f.velocity == Vector2.ZERO, "on a puddle she slides on after stopping (%.0f px), then stands" % dist.puddle)
-	_check(absf(dist.dry) < 1.0 and not f.slippery, "on dry floor she stops at once (%.1f px)" % dist.dry)
+	_check(absf(dist.dry) < 3.0 and not f.slippery, "on dry floor she stops almost at once (walk easing; %.1f px)" % dist.dry)
 	# sand: slower walk, same dash
 	d.go_to_floor(1, Vector2i(42, 3))
 	await _frames(2)
@@ -5520,6 +5520,8 @@ func _test_hit_feel() -> void:
 	var mob := await _mob_in_arena("goblin_judges", Vector2(680, 360), f)
 	var hole := await _mob_in_arena("paper_hole", Vector2(600, 360), f)
 	await _frames(70)
+	mob.speed = 0.0                           # mob AI (cowards back off) would walk it out of snip reach
+	mob.global_position = Vector2(680, 360)
 	feel.enabled = true
 	var x0 := mob.global_position.x
 	var at_hit := {}

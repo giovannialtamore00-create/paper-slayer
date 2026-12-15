@@ -494,3 +494,6 @@
   Confirm presses go out as net command `{"party": "next"}`. All texts are `PLACEHOLDER_*` in birthday_party.gd and
   main.gd until the author sends them. Debug: `res://scenes/level_2.tscn -- --party --party-phase=0..5`, `--act3`.
   1457 tests pass. Not merged into main. Next: A12 Sounds + web build + merge.
+- Merged into main 2026-12-15: `sfx` (G1 hit + combat feel), `history-cards` (M13), `a11-party` (A11), `net-fix` (P2).
+  Clashes combined (online input + mouse aim + dash buffer; walk easing + Act II ground / slip; mob wander / scare
+  + hit knockback; timed effects keep card levels and add History effects). 1610 checks pass.

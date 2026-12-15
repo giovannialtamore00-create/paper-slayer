@@ -26,7 +26,9 @@ const ACT3_SCENE := "res://scenes/level_3.tscn"    # Act III stub (one empty cla
 const PLACEHOLDER_INPUT_DELAY := 4      # ticks (1 tick = 1/60 s): smallest input lag that hides the connection's delay
 const PLACEHOLDER_MAX_INPUT_DELAY := 15 # ticks (250 ms): the most input lag a slow connection gets
 const DELAY_MARGIN := 2                 # ticks on top of half the worst recent ping (covers jitter)
-const PING_SAMPLES := 5                 # recent pings looked at (the worst one counts)
+const STALL_FRAMES := 3                 # frames waiting in a row before the delay grows
+const SHRINK_HOLD := 8.0                # s after a stall during which the delay does not shrink
+const PING_SAMPLES := 5                # recent pings looked at (the worst one counts)
 const HASH_EVERY := 30                  # ticks between state checks
 const WAIT_SHOW := 0.35                 # s stuck before "Waiting for partner…" shows
 const LEFT_AFTER := 8.0                 # s without any packet = partner gone
@@ -54,6 +56,8 @@ var left_reason := ""          # why the partner counted as gone (shown on scree
 var ping_ms := -1
 var input_delay := PLACEHOLDER_INPUT_DELAY   # ticks; grows with a slow connection (else the game keeps waiting)
 var _pings: Array[int] = []
+var _stall_run := 0            # physics frames waiting in a row
+var _no_shrink_until := 0      # ms timestamp
 var desyncs := 0
 var corrections := 0
 var gave_up := false           # reconnect tries used up
@@ -155,6 +159,8 @@ func _reset_session() -> void:
 	ping_ms = -1
 	input_delay = PLACEHOLDER_INPUT_DELAY
 	_pings.clear()
+	_stall_run = 0
+	_no_shrink_until = 0
 	desyncs = 0
 	corrections = 0
 	InputSetup.build()      # back to the local 2-player controls
@@ -270,11 +276,15 @@ func _physics_process(delta: float) -> void:
 		_send_frame(_sent_tick)
 		_sent_tick += 1
 	if _remote.has(tick):
+		_stall_run = 0
 		_run_tick()
 	else:
 		get_tree().paused = true
 		stall += delta
 		stalled_frames += 1
+		_stall_run += 1
+		if _stall_run == STALL_FRAMES:      # a real wait, not a one-frame hiccup: the delay is too short
+			_widen_after_stall()
 	_update_ui()
 
 ## Lobby (menu screen): nothing loads until the host presses Start. Host: when the guest connects, tell
@@ -459,8 +469,14 @@ func _adapt_delay(ms: int) -> void:
 	var want := clampi(trip_ticks + DELAY_MARGIN, PLACEHOLDER_INPUT_DELAY, PLACEHOLDER_MAX_INPUT_DELAY)
 	if want > input_delay:
 		input_delay = want
-	elif want < input_delay:
+	elif want < input_delay and Time.get_ticks_msec() >= _no_shrink_until:
 		input_delay -= 1
+
+## The game just had to wait for the partner's input: the once-a-second ping missed a spike.
+## Add a tick of delay now and keep it for a few seconds, so the delay does not hunt up and down.
+func _widen_after_stall() -> void:
+	input_delay = mini(input_delay + 1, PLACEHOLDER_MAX_INPUT_DELAY)
+	_no_shrink_until = Time.get_ticks_msec() + int(SHRINK_HOLD * 1000.0)
 
 # ---------- partner gone: take the room back, rejoin ----------
 

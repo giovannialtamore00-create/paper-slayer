@@ -4663,6 +4663,17 @@ func _test_online_cards() -> void:
 	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY, "never below the minimum delay")
 	net._reset_session()
 	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY, "a new session starts at the minimum delay")
+	# a real wait for the partner (not a ping reading) widens the delay and stops it shrinking for a while
+	net._reset_session()
+	net._widen_after_stall()
+	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY + 1, "a stall adds one tick of delay")
+	for i in 10:
+		net._adapt_delay(10)
+	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY + 1, "the delay does not shrink right after a stall")
+	net._no_shrink_until = 0
+	net._adapt_delay(10)
+	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY, "after the hold it shrinks again")
+	_check(NetLink.ICE["iceServers"].any(func(s): return str(s["urls"]).contains("turn:")), "a TURN relay is listed for strict networks")
 
 ## Same seed and same inputs = same game (what keeps two screens together).
 func _online_run(the_seed: int) -> Array:

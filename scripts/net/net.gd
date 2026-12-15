@@ -22,6 +22,7 @@ const ROLE_CARDS := "cards"
 const MENU_SCENE := "res://scenes/menu.tscn"
 const GAME_SCENE := "res://scenes/level_1.tscn"
 const ACT2_SCENE := "res://scenes/level_2.tscn"
+const ACT3_SCENE := "res://scenes/level_3.tscn"    # Act III stub (one empty classroom)
 const PLACEHOLDER_INPUT_DELAY := 4      # ticks (1 tick = 1/60 s): smallest input lag that hides the connection's delay
 const PLACEHOLDER_MAX_INPUT_DELAY := 15 # ticks (250 ms): the most input lag a slow connection gets
 const DELAY_MARGIN := 2                 # ticks on top of half the worst recent ping (covers jitter)
@@ -193,7 +194,7 @@ func _begin_game() -> void:
 	get_tree().change_scene_to_file(scene_for_act(act))
 
 func scene_for_act(act: int) -> String:
-	return ACT2_SCENE if act == 2 else GAME_SCENE
+	return {2: ACT2_SCENE, 3: ACT3_SCENE}.get(act, GAME_SCENE)
 
 # ---------- game side ----------
 

@@ -5,6 +5,8 @@ The 8 test cards already in code (`scripts/cards/card_library.gd`) are not liste
 
 ## Cards
 
+- **Greed** (changed 2026-12-28, built): when you get a kill, draw a card (wasted if the hand is full), max 1 per 10 s.
+  Level 2 onwards cuts the seconds cap by 2 s per level, up to level 5.
 - **Mudino**: summons a pet follower that follows the fighter. By default it only makes its sound in a speech bubble ("muu, muu"), but eventually it will get boosts. Its lines: "mu", "muu", "mu mu", "muuuu", "muu mu", at random intervals.
 - **Devastazione**: for 15 s, the fighter's basic hits deal piercing damage in the area they hit, and cost no mana.
 - **Rilassamento**: if the fighter does not move, regenerates 1 mana per second.

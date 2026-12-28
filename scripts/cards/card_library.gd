@@ -10,7 +10,6 @@ const PLACEHOLDER_COST_PALLA_OMBRA := 5
 const PLACEHOLDER_COST_ANATRASPORTELE := 3
 
 const PLACEHOLDER_RAGE_DAMAGE := 1
-const PLACEHOLDER_GREED_DRAW := 2
 const PLACEHOLDER_BOOTS_SPEED := 60.0     # "+1 speed" = this many px/s
 # Limits on lasting cards (BALANCE §2). Shield, Rage and weapon durability live in Fighter; Fast Boost in TimedEffect.
 const PLACEHOLDER_PALLA_OMBRA_USES := 5
@@ -25,7 +24,7 @@ const GREEN := Color(0.13, 0.62, 0.25)
 const CARDS := {
 	"rage": {"name": "Rage", "cost": PLACEHOLDER_COST_RAGE, "text": "+1 damage until 5 s without fighting (max 20 s)", "text_color": INK, "target": "none"},
 	"shield": {"name": "Shield", "cost": PLACEHOLDER_COST_SHIELD, "text": "-1 damage from the next 10 hits", "text_color": INK, "target": "none"},
-	"greed": {"name": "Greed", "cost": PLACEHOLDER_COST_GREED, "text": "Draw 2", "text_color": INK, "target": "none"},
+	"greed": {"name": "Greed", "cost": PLACEHOLDER_COST_GREED, "text": "Your kills draw a card (max 1 every 10 s)", "text_color": INK, "target": "none"},
 	"fast_boost": {"name": "Fast Boost", "cost": PLACEHOLDER_COST_FAST_BOOST, "text": "Equip boots: +1 speed for 30 s", "text_color": INK, "target": "none"},
 	"palla_ombra": {"name": "Palla ombra", "cost": PLACEHOLDER_COST_PALLA_OMBRA, "text": "Ability: fighter shoots it, every 10s (5 shots)", "text_color": INK, "target": "none"},
 	"anatrasportele": {"name": "Anatrasportele", "cost": PLACEHOLDER_COST_ANATRASPORTELE, "text": "Drag onto the map: the fighter teleports there", "text_color": INK, "target": "map"},
@@ -356,11 +355,14 @@ static func _slot_refusal(id: String, f: Fighter) -> String:
 		"richiamo":
 			if "richiamo" not in f.passives and f.passives.size() >= f.passive_slots:
 				return "Passive slot full"
+		"greed":
+			if f.card_level("greed") >= GreedEffect.MAX_LEVEL:
+				return "Already at max level"
 	return ""
 
 ## Cards that gain a level each time they are played while already on (+20% damage per level; timed ones
-## also get one more full duration, in TimedEffect.start).
-const LEVELED := ["martellone", "palline_carta", "lancio_martello", "richiamo", "terremoto", "palla_ombra", "rotolata"]
+## also get one more full duration, in TimedEffect.start). Greed's levels shorten its cooldown instead (GreedEffect).
+const LEVELED := ["martellone", "palline_carta", "lancio_martello", "richiamo", "terremoto", "palla_ombra", "rotolata", "greed"]
 
 ## Nearest enemy to `pos` that the card can work on, or null.
 static func enemy_at(f: Fighter, pos: Vector2, id: String) -> Node2D:
@@ -432,7 +434,7 @@ static func apply(id: String, ctx: Dictionary) -> void:
 		"shield":
 			f.add_shield()
 		"greed":
-			ctx.deck.draw(PLACEHOLDER_GREED_DRAW)
+			GreedEffect.start(f, ctx.deck)
 		"merenda":
 			f.heal(PLACEHOLDER_MERENDA_HEAL)
 			f.get_node("/root/Game").add_mana(PLACEHOLDER_MERENDA_MANA)

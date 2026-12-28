@@ -582,6 +582,7 @@ func progress() -> Dictionary:
 		"draw": Array(deck.draw_pile), "hand": Array(deck.hand), "played": Array(deck.played),
 		"free": deck.free_cards, "rewards": deck.pending_rewards, "found": deck.found.duplicate(),
 		"stolen": f.stolen.duplicate(true),                 # the Baule Mio-Mio still holds them after the rejoin
+		"greed": f.card_level("greed"),                     # Greed stays on: its level comes along
 		"party": Game.party_ready}
 
 func apply_progress(p: Dictionary) -> void:
@@ -620,6 +621,8 @@ func apply_progress(p: Dictionary) -> void:
 		CardLibrary.apply(id, {"fighter": fighter})     # gives the ability back with its node
 	for i in p.pets:
 		CardLibrary.apply("mudino", {"fighter": fighter})
+	for i in p.get("greed", 0):
+		CardLibrary.apply("greed", {"fighter": fighter, "deck": deck})
 	fighter.shield = p.get("shield", 0)                     # limited buffs keep their uses left
 	fighter.weapon_uses.merge(p.get("weapon_uses", {}), true)
 	fighter.ability_uses.merge(p.get("ability_uses", {}), true)

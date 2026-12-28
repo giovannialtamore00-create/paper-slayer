@@ -21,6 +21,7 @@ const COLORS := {
 	"rinascimento": Color(0.13, 0.62, 0.25), "testuggine": Color(0.75, 0.2, 0.2),
 	"panem_circenses": Color(0.85, 0.6, 0.2), "polvere_da_sparo": Color(0.2, 0.2, 0.25),
 	"nascondino": Color(0.45, 0.45, 0.5), "capriccio": Color(0.88, 0.3, 0.55), "pisolino": Color(0.4, 0.42, 0.8),
+	"greed": Color(0.9, 0.71, 0.13),
 }
 
 var front := true
@@ -94,6 +95,16 @@ func _draw() -> void:
 
 func _draw_boost(id: String, f: Fighter, col: Color) -> void:
 	match id:
+		"greed":                                 # gold coins circling her, one per level; faded while on cooldown
+			var fade := 0.35 if f.get_node("Effect_greed").cooldown_left > 0.0 else 1.0
+			var n := f.card_level("greed")
+			for k in n:
+				var p := _orbit(k, n, Vector2(36, 12), 1.6)
+				if _on_this_side(p):
+					var c := Vector2(0, -12) + p
+					draw_circle(c, 6.0, Color(col, fade))
+					draw_arc(c, 6.0, 0, TAU, 16, Color(INK, fade), 1.6)
+					draw_line(c + Vector2(0, -3), c + Vector2(0, 3), Color(INK, fade), 1.6)
 		"shield":                                # little shields circling her; fewer as it wears out
 			var n := clampi(ceili(f.shield / 3.0), 1, 4)
 			for k in n:

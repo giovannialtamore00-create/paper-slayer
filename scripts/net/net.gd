@@ -11,6 +11,8 @@ extends Node
 ## restart from it: same floor, cleared rooms, deck, mana, fighter stats; the room being fought resets.
 ## Start lobby: after the code is entered both wait on the menu's lobby screen; the level loads only
 ## when the host presses Start (start_game()), on both games at tick 0.
+## Away from the browser tab: the browser stops drawing hidden pages, which would stop the whole game (the
+## partner hears nothing for LEFT_AFTER s = "gone"). While connected, KEEP_ALIVE_JS keeps it running.
 ## Local mode (default, and in tests): everything reads Input directly, nothing here runs.
 
 signal lobby_status(text: String)
@@ -38,6 +40,43 @@ const PLACEHOLDER_RETRY_EVERY := 2.0    # s between tries to get the room code b
 const PLACEHOLDER_MAX_TRIES := 150      # about 5 min of tries, then "Couldn't reconnect"
 const BUTTONS := ["fighter_attack_1", "fighter_attack_2", "fighter_attack_3", "fighter_dash",
 	"fighter_ability_1", "fighter_ability_2", "fighter_ability_3", "fighter_ability_4", "fighter_interact"]
+## The engine asks the browser for each next frame (requestAnimationFrame); a hidden page never gets one.
+## psKeepAlive(true): a small background worker (browsers don't slow those down) hands out the frames instead
+## whenever the browser hasn't for 250 ms. Back on the tab, the browser's own frames take over again.
+const KEEP_ALIVE_JS := """
+(function () {
+	if (window.psKeepAlive) return;
+	const real = window.requestAnimationFrame.bind(window);
+	const waiting = new Map();
+	let id = 0, asked = false, lastReal = performance.now(), worker = null;
+	function run(t) {
+		const list = Array.from(waiting.values());
+		waiting.clear();
+		for (const f of list) f(t);
+	}
+	window.requestAnimationFrame = function (f) {
+		waiting.set(++id, f);
+		if (!asked) {
+			asked = true;
+			real(function (t) { asked = false; lastReal = performance.now(); run(t); });
+		}
+		return id;
+	};
+	window.cancelAnimationFrame = function (i) { waiting.delete(i); };
+	window.psKeepAlive = function (on) {
+		if (on === (worker !== null)) return;
+		if (!on) { worker.terminate(); worker = null; return; }
+		const url = URL.createObjectURL(new Blob(["onmessage = () => setTimeout(() => postMessage(0), 14);"]));
+		const w = worker = new Worker(url);
+		w.onmessage = function () {
+			if (worker !== w) return;
+			try { if (performance.now() - lastReal > 250) run(performance.now()); }
+			finally { w.postMessage(0); }
+		};
+		w.postMessage(0);
+	};
+})();
+"""
 const HELD_SHIFT := 16                  # bits 16+ of a frame's buttons = held down (bits 0+ = just pressed)
 
 var mode := Mode.LOCAL
@@ -86,6 +125,7 @@ var _rehost := false           # reconnecting: true = holding the room code, fal
 var _tries := 0
 var _retry_left := 0.0
 var _js_cb := []
+var _kept_alive := false       # browser: the game goes on while its tab is hidden
 var url_start_used := false   # menu: ?host= / ?join= test shortcuts run once per page load
 var lobby_partner := false    # lobby: both players connected, waiting for the host's Start
 var stalled_frames := 0       # test counter: physics frames spent waiting for the partner
@@ -630,6 +670,7 @@ func _url_args() -> Array:
 func _setup_js_hooks() -> void:
 	if not OS.has_feature("web"):
 		return
+	JavaScriptBridge.eval(KEEP_ALIVE_JS, true)
 	var w = JavaScriptBridge.get_interface("window")
 	var press = JavaScriptBridge.create_callback(func(args): Input.action_press(str(args[0])))
 	var release = JavaScriptBridge.create_callback(func(args): Input.action_release(str(args[0])))
@@ -648,7 +689,12 @@ func _setup_js_hooks() -> void:
 	w.psLeave = leave_cb       # lobby: Leave / Cancel
 
 func _process(_delta: float) -> void:
-	if not OS.has_feature("web") or Engine.get_process_frames() % 10 != 0:
+	if not OS.has_feature("web"):
+		return
+	if (link != null) != _kept_alive:      # from opening / joining a room until leaving; solo play still pauses
+		_kept_alive = link != null
+		JavaScriptBridge.get_interface("window").psKeepAlive(_kept_alive)
+	if Engine.get_process_frames() % 10 != 0:
 		return
 	var s := {"mode": "online" if online else "local", "running": running, "role": role, "code": code,
 		"tick": tick, "stall": stall, "left": partner_left, "ping": ping_ms, "desyncs": desyncs,

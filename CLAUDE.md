@@ -497,7 +497,14 @@
 - Merged into main 2026-12-15: `sfx` (G1 hit + combat feel), `history-cards` (M13), `a11-party` (A11), `net-fix` (P2).
   Clashes combined (online input + mouse aim + dash buffer; walk easing + Act II ground / slip; mob wander / scare
   + hit knockback; timed effects keep card levels and add History effects). 1610 checks pass.
-- S5 Soft sounds done (branch `sound-rework`, 2026-12-28, not merged into main): all 15 sounds rebuilt soft (each has its
+- P3 Leaving the browser tab no longer drops you from an online match (branch `away-tab`, merged into main 2026-12-28):
+  hidden pages got no frames, so the partner heard nothing for 8 s = "gone". `Net.KEEP_ALIVE_JS` (`psKeepAlive`) hands
+  out frames from a small worker while hidden, from opening / joining a room until leaving (lobby too). The match goes
+  on: the away player just stands there and can be hurt; held keys are released. Solo play still pauses when hidden.
+  Test: `node tools/away_check.mjs [port] [seconds] [old|once]` (two real muted Edge windows, one minimized; needs the
+  web build). Known: a phone or a sleeping computer freezes the page completely, so there the 8 s rule + automatic
+  rejoin (O5) still apply.
+- S5 Soft sounds done (branch `sound-rework`, merged into main 2026-12-28): all 15 sounds rebuilt soft (each has its
   own level, highs cut, gentle start: `Sfx._build_sounds()`), footsteps removed, the same sound within
   `PLACEHOLDER_REPEAT_FRAMES` is skipped, high / low pitches pulled to the middle. New sounds must go through
   `_wav(samples, level, cutoff, attack)`, level <= 0.5 (tested). Volume = round knob `VolumeDial`

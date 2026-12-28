@@ -516,7 +516,7 @@
   `_wav(samples, level, cutoff, attack)`, level <= 0.5 (tested). Volume = round knob `VolumeDial`
   (`scripts/ui/volume_dial.gd`), big in Options, small top right: drag, wheel, left / right; middle = on/off; turning it
   switches the sound on. 1621 checks pass.
-- P4 Online play fixed (2026-12-28, branch `net-sync`, not merged into main yet). The two games drifted apart at every check (43 of 42 in the
+- P4 Online play fixed (2026-12-28, branch `net-sync`, merged into main 2026-12-28). The two games drifted apart at every check (43 of 42 in the
   test) and the old repair could never bring them together. Causes, all fixed: mouse aim was never sent (now in each
   input frame, `FighterInput.aim()`), hit stop slowed each computer's clock differently (now `Net.freeze(ticks)`),
   shredding the hand was not sent, burn / freeze timers and the catapult boulder ran on screen frames, Book Golem dice.
@@ -527,7 +527,7 @@
   waits asks the *other* side to send earlier (max +3). Rules: anything that changes the game runs in
   `_physics_process` and every click that changes it goes through `Net.queue_command`; shared dice `Net.next_seed()`.
   Test: `node tools/mouse_sync_check.mjs [port] [lag] [jitter] [secs] [loss%] [relay=1 | drift=600]` (needs the web
-  build; must say 0 desyncs). 1642 checks pass.
+  build; must say 0 desyncs). 1663 checks pass with main merged in.
   Edge also stopped handing frames to the fighter's window for ~0.45 s at a time (looked like lag, guest side only):
   `psKeepAlive` now steps in after 50 ms (was 250). Pings measured during a freeze are ignored. Known: solo play has
   no such guard; shots in flight are not part of a repair (a second repair

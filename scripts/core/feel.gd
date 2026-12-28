@@ -45,7 +45,9 @@ func _on_snipped(step: int, hits: int) -> void:
 func hit(stop: float, strength: float) -> void:
 	if not enabled:
 		return
-	if stop > stop_left:
+	if stop > 0.0 and Net.running:
+		Net.freeze(roundi(stop * Engine.physics_ticks_per_second))   # online: whole ticks, the same on both games
+	elif stop > stop_left:
 		stop_left = stop
 		Engine.time_scale = PLACEHOLDER_STOP_SPEED
 	shake = maxf(shake, strength)

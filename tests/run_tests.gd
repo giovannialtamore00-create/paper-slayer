@@ -113,6 +113,7 @@ func _run() -> void:
 	await _test_online_same_game()
 	await _test_online_same_fight()
 	await _test_online_resync_and_leave()
+	await _test_online_shared_fight()
 	await _test_online_slow_loading_partner()
 	await _test_online_host_migration()
 	await _test_online_rejoin_as_guest()
@@ -4711,12 +4712,14 @@ func _test_online_cards() -> void:
 	_check(deck.played.has("rage") and not deck.hand.has("rage"), "partner's play finds its card by name")
 	# the input delay follows the connection: up at once on a slow ping, down one tick per good ping
 	net._adapt_delay(300)
-	_check(net.input_delay == 11, "a 300 ms ping raises the input delay to 11 ticks (now %d)" % net.input_delay)
+	_check(net.input_delay == 10, "a 300 ms ping raises the input delay to 10 ticks (now %d)" % net.input_delay)
+	net._adapt_delay(2000)
+	_check(net.input_delay == 10, "one slow ping alone does not raise it")
 	net._adapt_delay(2000)
 	_check(net.input_delay == net.PLACEHOLDER_MAX_INPUT_DELAY, "a huge ping stops at the max delay")
-	for i in 5:
+	for i in 7:
 		net._adapt_delay(10)
-	_check(net.input_delay == net.PLACEHOLDER_MAX_INPUT_DELAY - 1, "stays up while the slow ping is among the last 5, then lowers one tick")
+	_check(net.input_delay == net.PLACEHOLDER_MAX_INPUT_DELAY - 1, "stays up while two slow pings are among the last 8, then lowers one tick")
 	for i in 20:
 		net._adapt_delay(10)
 	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY, "never below the minimum delay")
@@ -4729,10 +4732,17 @@ func _test_online_cards() -> void:
 	for i in 10:
 		net._adapt_delay(10)
 	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY + 1, "the delay does not shrink right after a stall")
+	for i in 20:
+		net._widen_after_stall()
+	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY + net.MAX_EXTRA, "waits never push it to the maximum")
+	net._extra_delay = 1
+	net.input_delay = net.PLACEHOLDER_INPUT_DELAY + 1
 	net._no_shrink_until = 0
 	net._adapt_delay(10)
 	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY, "after the hold it shrinks again")
-	_check(NetLink.ICE["iceServers"].any(func(s): return str(s["urls"]).contains("turn:")), "a TURN relay is listed for strict networks")
+	var ice: Dictionary = NetLink.ice_config('{"iceServers": [{"urls": ["turn:example.test:3478"], "username": "u", "credential": "c"}]}')
+	_check(ice.iceServers.size() == 2 and str(ice.iceServers[1]["urls"]).contains("turn:"), "the relay pass is used for strict networks")
+	_check(NetLink.ice_config("none").iceServers.size() == 1, "without a relay pass the direct way is still tried")
 
 ## Same seed and same inputs = same game (what keeps two screens together).
 func _online_run(the_seed: int) -> Array:
@@ -4764,13 +4774,30 @@ func _test_online_resync_and_leave() -> void:
 	var fake = await _start_online(net.ROLE_CARDS, false)
 	var f: Fighter = _main.get_node("Fighter")
 	await _frames(5)
-	var snap: Array = _main.snapshot()
-	snap[0] = f.global_position + Vector2(40, 0)
+	var spot := f.global_position + Vector2(40, 0)
 	var next: int = (net.tick / net.HASH_EVERY + 1) * net.HASH_EVERY
-	fake.push([&"H", next, 12345, snap])
-	await _frames(net.HASH_EVERY + 5)
-	_check(net.desyncs == 1 and net.corrections == 1, "a different state is noticed and fixed")
-	_check(f.global_position.distance_to(snap[0]) < 30.0, "guest takes the host's fighter position")
+	fake.push([&"H", next, 12345])
+	var at := -1                                     # the tick the guest asked the repair for
+	for i in net.HASH_EVERY + 10:
+		await physics_frame
+		for t in net._local:
+			if net._local[t][4].any(func(c): return c.has("repair")):
+				at = t
+	_check(net.desyncs == 1 and at > 0 and net.tick == at and paused, "a different state is noticed; the game stops at the repair's tick for the host's state")
+	var st: Dictionary = _main.full_state()
+	st.fighter.position += spot - f.global_position
+	st.fighter.health = 3
+	st.game.mana = 7.0
+	st.deck.hand = ["rage", "panino"]
+	st.deck.hand_state = []
+	st.freeze = 0
+	st.carried = 0
+	st.seeds = 0
+	fake.push([&"Z", at, bytes_to_var(var_to_bytes(st))])
+	await _frames(3)
+	_check(net.corrections == 1 and net.tick > at and not paused, "the host's state came: the game goes on")
+	_check(f.global_position.distance_to(spot) < 2.0 and f.health == 3 and absf(Game_mana() - 7.0) < 0.1, "guest takes the host's fighter and mana")
+	_check(Array(_main.deck.hand) == ["rage", "panino"], "and the host's hand")
 	fake.push([&"B"])
 	await _frames(3)
 	_check(net.partner_left and paused, "partner leaving stops the game")
@@ -4782,6 +4809,56 @@ func _test_online_resync_and_leave() -> void:
 	input_setup.build()
 	var devs := InputMap.action_get_events("cards_play").filter(func(e): return e is InputEventJoypadButton).map(func(e): return e.device)
 	_check(devs == [input_setup.CARDS_PAD], "local controls come back after online")
+
+func Game_mana() -> float:
+	return root.get_node("Game").mana
+
+## What used to differ on the two screens: mouse aim, hit stop, shredding, mobs dead on one side only.
+func _test_online_shared_fight() -> void:
+	print("online: aim, hit stop, shred and mobs are shared")
+	var fake = await _start_online(net.ROLE_CARDS, true)
+	var f: Fighter = _main.get_node("Fighter")
+	f.aim_with_mouse = true                          # this (card player's) mouse must not count
+	await _frames(3)
+	_check(net.fighter_aim() == Vector2.ZERO, "the card player's own mouse never aims the fighter")
+	net._cur_aim = net.AIM_STEPS / 4
+	f.aim()
+	_check(f.facing.distance_to(Vector2.DOWN) < 0.01, "she faces where the fighter player's mouse points")
+	var feel = root.get_node("Feel")
+	feel.enabled = true
+	var t0: int = net.tick
+	feel.hit(0.05, 0.0)
+	await physics_frame
+	_check(paused and Engine.time_scale == 1.0, "online hit stop stops the game instead of slowing time")
+	await _frames(4)
+	_check(not paused and net.tick >= t0 + 4, "for 3 ticks, and the ticks keep running")
+	feel.enabled = false
+	feel.reset()
+	var n: int = _main.deck.hand.size()
+	_main.hand_ui.shred_hand()
+	_check(_main.deck.hand.size() == n, "shredding is sent, not done at once")
+	await _frames(net.PLACEHOLDER_INPUT_DELAY + 3)
+	_check(_main.deck.hand.is_empty(), "then both games shred")
+	var d = _main.get_node_or_null("Dungeon")
+	if d:
+		d.go_to_floor(1, d.arrival_tile(1))
+		await _frames(2)
+		var before: int = _main._enemies().size()
+		var st: Dictionary = bytes_to_var(var_to_bytes(_main.full_state()))
+		var host_hash: int = _main.state_hash()
+		var gone: Mob = _main._enemies()[0]
+		gone.execute()                               # dead here, alive on the host
+		await _frames(2)
+		_check(_main._enemies().size() == before - 1, "a mob is missing here")
+		_main.apply_full_state(st)
+		_check(_main._enemies().size() == before, "the repair brings it back")
+		_check(_main.state_hash() == host_hash, "and the two games are exactly the same again, mob order too")
+		await _frames(2)
+		st.mobs.remove_at(0)                         # dead on the host, alive here
+		_main.apply_full_state(st)
+		await _frames(2)
+		_check(_main._enemies().size() == before - 1, "a mob dead on the host dies here too")
+	net._reset_session()
 
 ## Host crashes: the guest takes the room code (becomes host), the partner rejoins, both restart
 ## from the guest's progress; the fight in the room resets.

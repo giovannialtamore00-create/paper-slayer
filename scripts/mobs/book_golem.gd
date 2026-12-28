@@ -81,6 +81,9 @@ func _init() -> void:
 	collision_mask = 1                        # floats over benches and desks; walls and columns stop him
 
 func _ready() -> void:
+	var net := get_node_or_null("/root/Net")   # by node, like follower.gd
+	if net and net.online:
+		_rng.seed = net.next_seed()         # the same rolls on both games online
 	super()
 	hp = max_health
 	for c in get_children():

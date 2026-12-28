@@ -159,6 +159,15 @@ func _spawn_mob(r: Dictionary, i: int) -> Mob:
 	add_child(mob)
 	return mob
 
+## Online repair: the mob the host still has and this game lost. null if it is not one of the room's own.
+func restore_mob(room_id: String, i: int) -> Mob:
+	for r in data.rooms:
+		if r.id == room_id and i >= 0 and i < r.get("mobs", []).size():
+			if not mobs_by_room.has(room_id):
+				mobs_by_room[room_id] = []
+			return _spawn_mob(r, i)
+	return null
+
 ## A mob born in the middle of a fight (the Plastilina's second half) joins the room's mobs: the room is
 ## cleared only when it is beaten too. Not from the room's "mobs" list (spawn_index -1).
 func adopt_mob(mob: Mob, room_id: String) -> void:

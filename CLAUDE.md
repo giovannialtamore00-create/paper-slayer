@@ -511,3 +511,8 @@
   (`scripts/ui/volume_dial.gd`), big in Options, small top right: drag, wheel, left / right; middle = on/off; turning it
   switches the sound on. 1621 checks pass.
 - Enemy wind-up (2026-12-28, branch `windup`): every loop-based enemy holds its wound-up pose before attacking (`Mob.windups`: loop time -> seconds, `PLACEHOLDER_WINDUP` 0.35 s; Pencil Knight 0.7 s, leaned back), Book Golem holds his cast 0.35 s. Attacks come that much less often. Mini-busts, golem clones and Revisionist unchanged. Tests run with `Mob.windup_scale` 0 except `_test_windup`. Not committed.
+- G3 Hurt cue (2026-12-28, branch `hurt-fx`, not merged): when the fighter loses health she flashes red and squashes, red ink
+  and paper scraps fly off her, red pencil strokes close in from the screen edges (`scripts/fighter/hurt_edge.gd`, under
+  the cards, stronger for bigger hits, 0.55 s). All in `Feel._on_hurt()`; blocked hits show nothing. `--showcase-hurt` for
+  a screenshot. 1682 checks pass. Known (old bug, not fixed): hit stop and camera shake last only one frame, because
+  `Feel._process` divides the frame a hit lands on by the already slowed game speed (counts it x20).

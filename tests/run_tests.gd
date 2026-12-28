@@ -21,6 +21,7 @@ func _run() -> void:
 	await _test_snip_combo()
 	await _test_left_click_attack()
 	await _test_hit_feel()
+	await _test_hurt_cue()
 	await _test_windup()
 	await _test_combat_feel()
 	await _test_dash()
@@ -5610,6 +5611,32 @@ func _test_hit_feel() -> void:
 	hole.take_damage(0)
 	await _frames(20)
 	_check(hole.global_position == hx, "the Paper Hole is never shoved")
+	feel.reset()
+	feel.enabled = false
+
+func _test_hurt_cue() -> void:
+	print("hurt cue: red flash + squash, red scraps, red strokes at the screen edges")
+	var feel = root.get_node("Feel")
+	await _load_level()
+	var f: Fighter = _main.get_node("Fighter")
+	await _frames(5)
+	feel.enabled = true
+	var scraps := func(): return f.get_parent().get_children().filter(func(n): return n is HitScraps).size()
+	f.block_hits = 1
+	f.take_damage(2)
+	_check(feel.hurt_left == 0.0 and not feel.hurt_edge.visible and scraps.call() == 0, "a blocked hit shows no hurt cue")
+	f.take_damage(1)
+	_check(f.sprite.modulate.g < 0.5 and f.sprite.scale.x > 1.1, "she flashes red and squashes")
+	_check(feel.hurt_edge.visible, "red strokes show at the screen edges")
+	_check(scraps.call() == 1, "red ink and scraps fly off her")
+	var weak: float = feel.hurt_edge.strength
+	f.take_damage(ceili(f.max_health * 0.25))
+	_check(feel.hurt_edge.strength > weak, "a bigger hit makes stronger strokes (%.2f > %.2f)" % [feel.hurt_edge.strength, weak])
+	await _frames(6)
+	_check(f.sprite.modulate.g < 0.5 and feel.hurt_edge.left > 0.3, "the cue is still on screen 6 frames later (%.2f s left)" % feel.hurt_edge.left)
+	await _frames(60)
+	_check(f.sprite.modulate == Color.WHITE and f.sprite.scale == Vector2.ONE, "she is back to normal after it")
+	_check(not feel.hurt_edge.visible and scraps.call() == 0, "strokes and scraps are gone")
 	feel.reset()
 	feel.enabled = false
 

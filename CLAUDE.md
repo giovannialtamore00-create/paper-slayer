@@ -497,3 +497,9 @@
 - Merged into main 2026-12-15: `sfx` (G1 hit + combat feel), `history-cards` (M13), `a11-party` (A11), `net-fix` (P2).
   Clashes combined (online input + mouse aim + dash buffer; walk easing + Act II ground / slip; mob wander / scare
   + hit knockback; timed effects keep card levels and add History effects). 1610 checks pass.
+- S5 Soft sounds done (branch `sound-rework`, 2026-12-28, not merged into main): all 15 sounds rebuilt soft (each has its
+  own level, highs cut, gentle start: `Sfx._build_sounds()`), footsteps removed, the same sound within
+  `PLACEHOLDER_REPEAT_FRAMES` is skipped, high / low pitches pulled to the middle. New sounds must go through
+  `_wav(samples, level, cutoff, attack)`, level <= 0.5 (tested). Volume = round knob `VolumeDial`
+  (`scripts/ui/volume_dial.gd`), big in Options, small top right: drag, wheel, left / right; middle = on/off; turning it
+  switches the sound on. 1621 checks pass.

@@ -3,6 +3,7 @@ class_name SpinningGlobe
 ## History: a classroom globe. Spins faster and faster, wobbles toward the fighter and flings 3
 ## continent chunks. "THE WORLD IS FLAT!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 8
 const PLACEHOLDER_SPEED := 110.0           # while wobbling
 const PLACEHOLDER_KEEP_DISTANCE := 120.0
@@ -27,6 +28,7 @@ func _init() -> void:
 	bubble_text = "THE WORLD IS FLAT!"
 	bubble_at = 1.28                        # sketch: bubble pops at 32 %
 	events = {"fling": 1.88}                # sketch: chunks fly at 47 %
+	windups = {1.16: PLACEHOLDER_WINDUP}       # spinning, before the wobble
 
 func _velocity() -> Vector2:
 	return super() if loop_t >= WOBBLE_FROM else Vector2.ZERO

@@ -4,6 +4,7 @@ class_name SandBucket
 ## air) and slams down: ring damage + push. Then it hops off and a sand castle is left on the spot. Castles are
 ## solid and take 2 hits to break; a bucket keeps at most 3 standing. "IL MIO CASTELLO!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 12
 const PLACEHOLDER_SPEED := 60.0
 const PLACEHOLDER_KEEP_DISTANCE := 150.0
@@ -40,6 +41,7 @@ func _init() -> void:
 	bubble_text = "IL MIO CASTELLO!"
 	bubble_at = 2.12                        # as its castle rises
 	events = {"aim": AIM_AT, "slam": SLAM_AT, "castle": CASTLE_AT}
+	windups = {1.24: PLACEHOLDER_WINDUP}       # shadow down, before the leap
 
 func is_airborne() -> bool:
 	return active and _spot != Vector2.INF and loop_t >= LEAP_AT and loop_t < SLAM_AT

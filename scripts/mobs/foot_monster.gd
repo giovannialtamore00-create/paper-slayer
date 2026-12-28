@@ -4,6 +4,7 @@ class_name FootMonster
 ## shadow slides under the fighter, then it stomps down: ring damage + push, the floor cracks
 ## (decoration). Dashing out of the shadow dodges it. "SEE BELOW!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 8
 const PLACEHOLDER_SPEED := 90.0            # while hopping
 const PLACEHOLDER_SHADOW_SPEED := 340.0    # shadow following the fighter while airborne
@@ -33,6 +34,7 @@ func _init() -> void:
 	bubble_text = "SEE BELOW!"
 	bubble_at = 2.0                         # sketch: bubble pops at 50 %
 	events = {"stomp": STOMP_AT}
+	windups = {1.2: PLACEHOLDER_WINDUP}       # crouched, before the leap
 
 func is_airborne() -> bool:
 	return active and loop_t >= HOPS_UNTIL + 0.16 and loop_t < STOMP_AT

@@ -34,7 +34,7 @@ async function connect(url) {
 }
 async function newWindow(query) {
   const b = await connect((await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json()).webSocketDebuggerUrl);
-  const { result: { targetId } } = await b("Target.createTarget", { url: `http://127.0.0.1:${WEB}/index.html?${query}`, newWindow: true });
+  const { result: { targetId } } = await b("Target.createTarget", { url: `http://localhost:${WEB}/index.html?${query}`, newWindow: true });
   const t = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find(x => x.id === targetId);
   const cdp = await connect(t.webSocketDebuggerUrl);
   const { result: { windowId } } = await b("Browser.getWindowForTarget", { targetId });

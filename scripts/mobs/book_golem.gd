@@ -42,6 +42,8 @@ const PLACEHOLDER_ART_SCALE := 1.15
 const PLACEHOLDER_BUBBLE := "SHHH! SILENCE!"
 const PLACEHOLDER_PHASE2_BUBBLE := "LATE FEES!"
 const CAST_AT := 0.5                          # s into the cast animation: the spell goes off
+const CAST_HOLD_AT := 0.4                     # s into the cast animation: arms up, held before the spell
+const PLACEHOLDER_WINDUP := 0.35              # s it is held
 const DEATH_TIME := 1.0                       # s: collapses into pages (teleport frames), then gone
 const SPELLS := ["fireball", "clones", "page_storm", "teleport", "runes"]
 
@@ -211,6 +213,9 @@ func _physics_process(delta: float) -> void:
 					_start_cast(next)
 		"cast":
 			velocity = Vector2.ZERO
+			if windup_left > 0.0 and state_t >= CAST_HOLD_AT:
+				windup_left = maxf(windup_left - delta, 0.0)
+				state_t = CAST_HOLD_AT
 			if not _cast_done and state_t >= CAST_AT:
 				_cast_done = true
 				_cast(spell)
@@ -278,6 +283,7 @@ func _hover_velocity(delta: float) -> Vector2:
 	return to.normalized() * speed * clampf(to.length() / 40.0, 0.3, 1.0)
 
 func _start_cast(which: String) -> void:
+	windup_left = PLACEHOLDER_WINDUP * windup_scale
 	state = "cast"
 	state_t = 0.0
 	spell = which

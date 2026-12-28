@@ -37,6 +37,9 @@ var art_scale := 0.6
 var bubble_text := ""
 var bubble_at := -1.0                    # s into the loop the bubble pops (shown 2 s)
 var events := {}                         # event name -> s into the loop; calls _on_event(name)
+var windups := {}                        # s into the loop -> s the wound-up pose is held there, before the attack
+var windup_left := 0.0                   # s left of the current hold
+static var windup_scale := 1.0          # tests set 0: attacks then fire at the drawing's own times
 var faces_target := true                 # sketch faces right; mirrored when the fighter is left
 var active := false
 var room_id := ""
@@ -113,6 +116,7 @@ func activate(fighter: Fighter) -> void:
 	notice_left = 0.0
 	_noticing = null
 	loop_t = 0.0
+	windup_left = 0.0
 
 # ---------- noticing the fighter (mobs of a room do not all wake together) ----------
 
@@ -307,8 +311,17 @@ func _physics_process(delta: float) -> void:
 		_show_frame()
 		return
 	var before := loop_t
-	if not loop_hold:
+	if is_on_strike() or is_scared():
+		windup_left = 0.0                # no attack coming: nothing to wind up
+	if windup_left > 0.0:
+		windup_left = maxf(windup_left - delta, 0.0)
+	elif not loop_hold:
 		loop_t += delta
+		if not is_on_strike() and not is_scared():
+			for at in windups:
+				if windup_scale > 0.0 and before < at and loop_t >= at:
+					loop_t = at
+					windup_left = windups[at] * windup_scale
 	if loop_t >= LOOP:
 		loop_t -= LOOP
 		before = -0.001
@@ -327,7 +340,7 @@ func _physics_process(delta: float) -> void:
 	elif is_scared() and target:
 		velocity = (global_position - target.global_position).normalized() * speed * PLACEHOLDER_SCARE_SPEED
 	else:
-		velocity = _temper(_velocity()) if target and not target.dead else Vector2.ZERO
+		velocity = _temper(_velocity()) if target and not target.dead and windup_left <= 0.0 else Vector2.ZERO
 	velocity += _knock
 	move_and_slide()
 	_keep_apart()

@@ -5,6 +5,7 @@ class_name TornTeddy
 ## attack button, or when Player B plays any card. A dash avoids the lunge. Stuffing puffs out when hit.
 ## "ABBRACCIONE!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 12
 const PLACEHOLDER_SPEED := 70.0
 const PLACEHOLDER_KEEP_DISTANCE := 120.0
@@ -41,6 +42,7 @@ func _init() -> void:
 	bubble_text = "ABBRACCIONE!"
 	bubble_at = 1.76                        # sketch: bubble pops at 44 %
 	events = {"lunge": LUNGE_AT, "stop": LUNGE_UNTIL}
+	windups = {1.64: PLACEHOLDER_WINDUP}       # arms open
 
 func is_lunging() -> bool:
 	return _dir != Vector2.ZERO

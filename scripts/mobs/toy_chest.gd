@@ -12,6 +12,7 @@ class_name ToyChest
 ## can't be hurt for a moment. At half health it grabs twice in a row, "È TUTTO MIO!". Beaten: everything comes
 ## back, "...va bene, giochiamo insieme."
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 24
 const PLACEHOLDER_SPEED := 55.0
 const PLACEHOLDER_KEEP_DISTANCE := 100.0
@@ -64,6 +65,7 @@ func _init() -> void:
 	art_scale = 0.85
 	bubble_text = LINES.grab                 # said when a grab steals something, not every loop
 	events = {"aim": AIM_AT, "grab": GRAB_AT, "grab_end": GRAB_END, "slam_1": 2.48, "slam_2": 2.72, "slam_3": 2.96}
+	windups = {1.56: PLACEHOLDER_WINDUP, 2.44: PLACEHOLDER_WINDUP}   # arm ready; lid up before a Bizze's slams
 
 func is_shut() -> bool:
 	return shut_left > 0.0
@@ -92,6 +94,7 @@ func _on_event(e: String) -> void:
 		if health * 2 <= max_health and not _second_grab:
 			_second_grab = true
 			loop_t = LID_AT                      # half health: a second grab right away
+			windup_left = 0.0
 		else:
 			_second_grab = false
 	elif e.begins_with("slam") and bizze:
@@ -196,6 +199,7 @@ func take_damage(amount: int) -> void:
 		bizze_count += 1
 		_second_grab = false
 		loop_t = SLAM_FROM                       # jumps to the lid slams
+		windup_left = 0.0
 
 func _shut() -> void:
 	shut_left = PLACEHOLDER_SHUT_TIME
@@ -203,6 +207,7 @@ func _shut() -> void:
 	_recent.clear()
 	_second_grab = false
 	loop_t = 0.0                                 # lid closed
+	windup_left = 0.0
 	bubble.say(LINES.shut)
 
 ## One lid slam of a Bizze: a shockwave ring around the chest; the first also spills the toys.

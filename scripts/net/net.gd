@@ -40,6 +40,7 @@ const WAIT_SHOW := 0.35                 # s stuck before "Waiting for partner…
 const LEFT_AFTER := 8.0                 # s without any packet = partner gone
 const PLACEHOLDER_LOAD_WAIT := 60.0     # s the partner may take to load the level (no tick run yet) before counting as gone
 const PING_EVERY := 0.25
+const FROZEN_MS := 100                  # a window that stood still this long: its pings say nothing about the connection
 const PING_FROM_TICK := 60              # pings while a level loads say nothing about the connection
 const RESEND := 8                       # input frames in each fast packet
 const MAX_EXTRA := 3                    # ticks of delay at most on top of what the ping asks
@@ -50,7 +51,7 @@ const BUTTONS := ["fighter_attack_1", "fighter_attack_2", "fighter_attack_3", "f
 	"fighter_ability_1", "fighter_ability_2", "fighter_ability_3", "fighter_ability_4", "fighter_interact"]
 ## The engine asks the browser for each next frame (requestAnimationFrame); a hidden page never gets one.
 ## psKeepAlive(true): a small background worker (browsers don't slow those down) hands out the frames instead
-## whenever the browser hasn't for 250 ms. Back on the tab, the browser's own frames take over again.
+## whenever the browser hasn't for 50 ms (Edge also stops handing them out for ~0.45 s at a time to a visible page). Back on the tab, the browser's own frames take over again.
 const KEEP_ALIVE_JS := """
 (function () {
 	if (window.psKeepAlive) return;
@@ -66,7 +67,7 @@ const KEEP_ALIVE_JS := """
 		waiting.set(++id, f);
 		if (!asked) {
 			asked = true;
-			real(function (t) { asked = false; lastReal = performance.now(); run(t); });
+			real(function (t) { asked = false; run(t); lastReal = performance.now(); });
 		}
 		return id;
 	};
@@ -78,7 +79,7 @@ const KEEP_ALIVE_JS := """
 		const w = worker = new Worker(url);
 		w.onmessage = function () {
 			if (worker !== w) return;
-			try { if (performance.now() - lastReal > 250) run(performance.now()); }
+			try { if (performance.now() - lastReal > 50) run(performance.now()); }
 			finally { w.postMessage(0); }
 		};
 		w.postMessage(0);
@@ -102,6 +103,8 @@ var silence := 0.0             # s since the last packet
 var partner_left := false
 var left_reason := ""          # why the partner counted as gone (shown on screen)
 var ping_ms := -1
+var _last_frame_ms := 0
+var _froze := false            # this frame comes after a freeze (busy computer)
 var input_delay := PLACEHOLDER_INPUT_DELAY   # ticks; grows with a slow connection (else the game keeps waiting)
 var _pings: Array[int] = []
 var _stall_run := 0            # physics frames waiting in a row
@@ -337,9 +340,16 @@ func queue_command(cmd: Dictionary) -> void:
 
 # ---------- tick ----------
 
+## A packet that waited in a frozen window looks like a slow connection; more input delay would not help.
+func _note_freeze(now: int) -> void:
+	if now != _last_frame_ms:                  # several ticks can run in one frame: they share its answer
+		_froze = _last_frame_ms > 0 and now - _last_frame_ms > FROZEN_MS
+	_last_frame_ms = now
+
 func _physics_process(delta: float) -> void:
 	if link == null:
 		return
+	_note_freeze(Time.get_ticks_msec())
 	_flush_test_lag()
 	_receive(delta)
 	if mode == Mode.ONLINE and not running:
@@ -568,8 +578,9 @@ func _receive(delta: float) -> void:
 				role = msg[2]
 				_begin_game()
 			&"P":
-				_send([&"Q", msg[1]], true)
-			&"Q":
+				if not _froze:
+					_send([&"Q", msg[1]], true)
+			&"Q" when not _froze:
 				ping_ms = Time.get_ticks_msec() - int(msg[1])
 				if tick >= PING_FROM_TICK:
 					_adapt_delay(ping_ms)

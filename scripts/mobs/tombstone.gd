@@ -4,6 +4,7 @@ class_name Tombstone
 ## after another in a line toward the fighter; standing on a hand while it is up hurts. Tanky.
 ## "REST IN PIECES!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 13
 const PLACEHOLDER_SPEED := 60.0
 const PLACEHOLDER_KEEP_DISTANCE := 110.0
@@ -29,6 +30,7 @@ func _init() -> void:
 	bubble_text = "REST IN PIECES!"
 	bubble_at = 1.52                        # sketch: bubble pops at 38 %
 	events = {"slam": 1.6}                  # sketch: lands at 40 %
+	windups = {1.4: PLACEHOLDER_WINDUP}       # up in the air
 
 func _on_event(e: String) -> void:
 	if e != "slam" or target == null or target.dead:

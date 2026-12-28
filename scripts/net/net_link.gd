@@ -14,7 +14,7 @@ enum State { IDLE, SIGNALING, WAITING, CONNECTING, OPEN, FAILED, CLOSED }
 const SERVER := "wss://bu-bus-peer.giovanni-altamore-00.workers.dev/peerjs?key=peerjs&id=%s&token=%s"
 const ID_PREFIX := "paperslayer-"
 const RELAY_URL := "https://bu-bus-turn.giovanni-altamore-00.workers.dev"
-const RELAY_WAIT := 3.0        # s to wait for the relay pass; without it only the direct way is tried
+const RELAY_WAIT := 6.0        # s to wait for the relay pass; without it only the direct way is tried
 ## STUN finds the direct route.
 const STUN := {"urls": ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"]}
 ## Browser: asks for the relay pass once per page (again after 12 h). window.psIce = its answer as text.
@@ -23,8 +23,11 @@ const RELAY_JS := """
 	if (window.psIceAt && Date.now() - window.psIceAt < 12 * 3600e3) return;
 	window.psIceAt = Date.now();
 	window.psIce = "";
-	fetch("%s").then(r => r.ok ? r.text() : Promise.reject(r.status)).then(t => { window.psIce = t; })
-		.catch(() => { window.psIce = "none"; window.psIceAt = 0; });
+	const ask = left => fetch("%s", { signal: AbortSignal.timeout(2500) }).then(r => r.ok ? r.text() : Promise.reject(r.status))
+		.then(t => { window.psIce = t; })
+		.catch(() => { if (left > 0) return new Promise(r => setTimeout(r, 300)).then(() => ask(left - 1));
+			window.psIce = "none"; window.psIceAt = 0; });
+	ask(3);
 })();
 """
 const CODE_CHARS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"

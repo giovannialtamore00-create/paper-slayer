@@ -21,6 +21,7 @@ func _run() -> void:
 	await _test_snip_combo()
 	await _test_left_click_attack()
 	await _test_hit_feel()
+	await _test_windup()
 	await _test_combat_feel()
 	await _test_dash()
 	await _test_attack_lunge()
@@ -152,6 +153,7 @@ func _load_main() -> Fighter:
 func _test_setup() -> void:
 	print("setup")
 	root.get_node("Feel").enabled = false   # hit stop would shift exact frame counts; _test_hit_feel turns it on
+	Mob.windup_scale = 0.0                  # attacks at the drawing's own times; _test_windup turns it on
 	_check(root.has_node("Game") and root.has_node("InputSetup"), "autoloads present")
 	for a in ["fighter_left", "fighter_attack_1", "fighter_dash", "fighter_ability_1", "cards_play", "cards_cursor_up", "restart"]:
 		_check(InputMap.has_action(a), "action " + a)
@@ -4740,6 +4742,14 @@ func _test_online_cards() -> void:
 	net._no_shrink_until = 0
 	net._adapt_delay(10)
 	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY, "after the hold it shrinks again")
+	net._last_frame_ms = 1000
+	net._note_freeze(1016)
+	_check(not net._froze, "a normal frame is not a freeze")
+	net._note_freeze(1300)
+	net._note_freeze(1300)
+	_check(net._froze, "a window that stood still is noticed, for every tick of that frame")
+	net._note_freeze(1316)
+	_check(not net._froze, "and pings count again on the next frame")
 	var ice: Dictionary = NetLink.ice_config('{"iceServers": [{"urls": ["turn:example.test:3478"], "username": "u", "credential": "c"}]}')
 	_check(ice.iceServers.size() == 2 and str(ice.iceServers[1]["urls"]).contains("turn:"), "the relay pass is used for strict networks")
 	_check(NetLink.ice_config("none").iceServers.size() == 1, "without a relay pass the direct way is still tried")
@@ -5687,6 +5697,25 @@ func _test_hit_feel() -> void:
 	_check(hole.global_position == hx, "the Paper Hole is never shoved")
 	feel.reset()
 	feel.enabled = false
+
+func _test_windup() -> void:
+	print("wind-up: enemies hold the wound-up pose before attacking")
+	var k := PencilKnight.new()
+	var f := Fighter.new()
+	f.position = Vector2(300, 0)
+	root.add_child(f)
+	root.add_child(k)
+	Mob.windup_scale = 1.0
+	k.activate(f)
+	await _frames(80)                        # 1.33 s: past the old launch time (1.2 s)
+	_check(k.charges == 0 and k.windup_left > 0.0 and is_equal_approx(k.loop_t, 1.16), "the knight is still leaned back (%.2f s left)" % k.windup_left)
+	_check(k.velocity == Vector2.ZERO, "and stands still while he winds up")
+	await _frames(35)                        # 1.92 s: 1.2 + 0.7 s hold = launch at 1.9 s
+	_check(k.charges == 1, "then he charges")
+	Mob.windup_scale = 0.0
+	k.queue_free()
+	f.queue_free()
+	await _frames(2)
 
 func _test_combat_feel() -> void:
 	print("combat feel: mouse aim, dash buffer, quick start / stop, hit scraps")

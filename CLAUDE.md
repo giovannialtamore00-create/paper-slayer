@@ -16,6 +16,7 @@
 ## Commands
 - Godot: `C:/Users/giova/Downloads/Godot_v4.6.3-stable_win64.exe/Godot_v4.6.3-stable_win64_console.exe` (= `$G`)
 - Tests (headless, fast, no sound): `$G --headless --path . --fixed-fps 60 -s res://tests/run_tests.gd`
+- Same tests, faster (about 1 min, parts side by side): `bash tests/run_parallel.sh`; only some: `-s res://tests/run_part.gd -- --only=_test_a,_test_b`
 - First run in a new folder/worktree: `$G --headless --path . --editor --quit` (builds the class cache)
 - Screenshot: `$G --path . --windowed --resolution 1280x720 res://scenes/level_1.tscn -- --shot=<abs path>.png` (level debug: `--floor=N --zoom=0.45`; without the scene path it opens the menu and never quits)
 - Web build: `$G --headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` (card branch: port 5321, level-1 branch: 5323, online branch: 5325)
@@ -516,3 +517,10 @@
   the cards, 0.55 s). How red = damage taken in the last second (`PLACEHOLDER_HURT_FULL` 4 = full, so only above 3; 1 = a quarter). All in `Feel._on_hurt()`; blocked hits show nothing. `--showcase-hurt=<damage>` for
   a screenshot. 1683 checks pass. Known (old bug, not fixed): hit stop and camera shake last only one frame, because
   `Feel._process` divides the frame a hit lands on by the already slowed game speed (counts it x20).
+- G4 Boost effects + eating (2026-12-28, branch `boost-fx`, not merged): every card that boosts the fighter has its own
+  looping pen drawing on her while it is on (`scripts/fighter/boost_fx.gd`, `BoostFx.COLORS` = the 19 cards; one layer
+  behind her, one in front) and a short burst with the card's picture when played (0.6 s). It only reads the fighter's
+  state and never uses the random numbers (online sync). New boost card = add it to `COLORS`, `active()`, `_draw_boost()`.
+  Panino and Merenda: she brings the food to her mouth, two bites, crumbs (`eat_fx.gd`, `PLACEHOLDER_EAT_TIME` 0.3 s;
+  drawing only, she keeps moving and fighting) + new sound "eat", played on both games online. Screenshots:
+  `--play=<ids>` (boost on), `--fx=<ids>` (burst / eating over and over). All 117 tests pass.

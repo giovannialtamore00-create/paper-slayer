@@ -1,13 +1,12 @@
 extends CanvasLayer
 class_name HurtEdge
 ## Fighter hurt cue: red pencil strokes scribbled in from the screen edges, fading out. Under the cards (layer 2),
-## over the world. Bigger hits (share of her health) = longer, darker strokes. Shown by Feel.
+## over the world. Color = `strength` (0..1, damage taken lately). Shown by Feel.
 
 const PLACEHOLDER_TIME := 0.55           # s until the strokes are gone
-const PLACEHOLDER_DEPTH := 95.0          # px the strokes reach in on a big hit
-const PLACEHOLDER_ALPHA := 0.8           # darkness of the strokes on a big hit
-const PLACEHOLDER_WEAK := 0.55           # strength of the smallest hit (1 = big hit)
-const PLACEHOLDER_BIG_HIT := 0.25        # share of max health that counts as a big hit
+const PLACEHOLDER_DEPTH := 95.0          # px the strokes reach in at full strength
+const PLACEHOLDER_MIN_DEPTH := 0.5      # share of that depth on the lightest hit
+const PLACEHOLDER_ALPHA := 0.8           # darkness of the strokes at full strength
 const STEP := 13.0                       # px between strokes
 const RED := Color(0.85, 0.16, 0.14)
 
@@ -25,10 +24,8 @@ func _init() -> void:
 	_canvas.draw.connect(_draw_strokes)
 	add_child(_canvas)
 
-## `share` = health lost / max health.
-func show_hit(share: float) -> void:
-	var s := lerpf(PLACEHOLDER_WEAK, 1.0, clampf(share / PLACEHOLDER_BIG_HIT, 0.0, 1.0))
-	strength = maxf(s, strength if left > 0.0 else 0.0)
+func show_hit(new_strength: float) -> void:
+	strength = new_strength
 	left = PLACEHOLDER_TIME
 	_seed += 1                           # every hit is scribbled differently
 	visible = true
@@ -50,7 +47,7 @@ func _draw_strokes() -> void:
 			[Vector2.ZERO, Vector2.DOWN, Vector2.RIGHT, size.y], [Vector2(size.x, 0), Vector2.DOWN, Vector2.LEFT, size.y]]:
 		var at := 0.0
 		while at < side[3]:
-			var depth := PLACEHOLDER_DEPTH * strength * _rng.randf_range(0.35, 1.0)
+			var depth := PLACEHOLDER_DEPTH * lerpf(PLACEHOLDER_MIN_DEPTH, 1.0, strength) * _rng.randf_range(0.35, 1.0)
 			var from: Vector2 = side[0] + side[1] * at - side[2] * 4.0
 			var to: Vector2 = from + side[2] * depth + side[1] * depth * 0.45
 			_canvas.draw_line(from, to, color, _rng.randf_range(2.0, 4.5), true)

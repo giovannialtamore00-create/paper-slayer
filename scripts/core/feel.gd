@@ -15,6 +15,8 @@ const PLACEHOLDER_SHAKE_SLAM := 10.0
 const PLACEHOLDER_SHAKE_HURT := 7.0
 const PLACEHOLDER_HURT_FLASH := 0.22     # s she stays red after a hit
 const PLACEHOLDER_HURT_SQUASH := 0.25    # how much wider / flatter she pops, springs back over the flash
+const PLACEHOLDER_HURT_WINDOW := 1.0     # s: the red counts all damage taken in this time
+const PLACEHOLDER_HURT_FULL := 4.0       # damage in that time for the full red; less = proportionally lighter
 const HURT_TINT := Color(1, 0.3, 0.3)    # same red as a hit mob
 const PLACEHOLDER_SHAKE_DECAY := 40.0    # px per s the shake dies out
 
@@ -22,6 +24,8 @@ var enabled := true                      # tests switch it off so frame counts s
 var stop_left := 0.0                     # s of hit stop left (real time)
 var shake := 0.0                         # px, current shake strength
 var hurt_left := 0.0                     # s of red flash left on the fighter (real time)
+var hurt_strength := 0.0                 # 0..1, how red the cue is
+var _recent_hurt: Array = []             # [s until it no longer counts, amount] of each recent hit
 var hurt_edge := HurtEdge.new()          # red strokes at the screen edges
 var _frame_scale := 1.0                  # game speed the current frame started with
 var _fighter: Node2D
@@ -56,8 +60,13 @@ func _on_hurt(amount: int, f: Node2D) -> void:
 		return
 	hit(PLACEHOLDER_STOP_HURT, PLACEHOLDER_SHAKE_HURT)
 	hurt_left = PLACEHOLDER_HURT_FLASH
-	hurt_edge.show_hit(float(amount) / f.max_health)
-	HitScraps.spawn(f.get_parent(), f.body.global_position, Vector2.ZERO, HurtEdge.RED)
+	_recent_hurt.append([PLACEHOLDER_HURT_WINDOW, amount])
+	var total := 0.0
+	for h in _recent_hurt:
+		total += h[1]
+	hurt_strength = minf(total / PLACEHOLDER_HURT_FULL, 1.0)
+	hurt_edge.show_hit(hurt_strength)
+	HitScraps.spawn(f.get_parent(), f.body.global_position, Vector2.ZERO, Color(HurtEdge.RED, hurt_strength))
 	_show_hurt()
 
 ## Red tint and squash on the hero sprite (feet stay put), back to normal when the time is up.
@@ -65,7 +74,7 @@ func _show_hurt() -> void:
 	if not is_instance_valid(_fighter):
 		return
 	var k := hurt_left / PLACEHOLDER_HURT_FLASH
-	_fighter.sprite.modulate = HURT_TINT if hurt_left > 0.0 else Color.WHITE
+	_fighter.sprite.modulate = Color.WHITE.lerp(HURT_TINT, hurt_strength) if hurt_left > 0.0 else Color.WHITE
 	_fighter.sprite.scale = Vector2(1.0 + PLACEHOLDER_HURT_SQUASH * k, 1.0 - PLACEHOLDER_HURT_SQUASH * 0.8 * k)
 
 ## Hit stop for `stop` s (longest one wins) and a camera shake of `strength` px.
@@ -87,6 +96,9 @@ func _process(delta: float) -> void:
 	# The hurt cue counts with the speed this frame started with: a hit slows the game mid-frame, and dividing that
 	# frame's full delta by the slowed speed (`real`) would count it 20 times and end the cue before it is drawn.
 	var cue := delta / maxf(_frame_scale, 0.0001)
+	for h in _recent_hurt:
+		h[0] -= cue
+	_recent_hurt = _recent_hurt.filter(func(h): return h[0] > 0.0)
 	if hurt_left > 0.0:
 		hurt_left = maxf(hurt_left - cue, 0.0)
 		_show_hurt()
@@ -106,6 +118,7 @@ func reset() -> void:
 	stop_left = 0.0
 	shake = 0.0
 	hurt_left = 0.0
+	_recent_hurt.clear()
 	_show_hurt()
 	hurt_edge.tick(HurtEdge.PLACEHOLDER_TIME)
 	Engine.time_scale = 1.0

@@ -53,7 +53,7 @@ func _draw() -> void:
 	var k := _t / PLACEHOLDER_LIFE
 	# Ink splat: pops to full size fast, then fades.
 	var grow := minf(k / 0.15, 1.0)
-	var ink := Color(_ink, 0.75 * (1.0 - k))
+	var ink := Color(_ink, 0.75 * _ink.a * (1.0 - k))
 	for b in _blots:
 		draw_circle(b.pos * grow, b.r * grow, ink)
 	# Paper scraps: small torn quads with a pen outline.

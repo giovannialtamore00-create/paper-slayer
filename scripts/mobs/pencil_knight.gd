@@ -4,6 +4,7 @@ class_name PencilKnight
 ## line at where the fighter was (stops at walls). The lance tip draws a graphite line on the page
 ## (harmless, fades). Being run over hurts and pushes. "CHAAARGE!"
 
+const PLACEHOLDER_WINDUP := 0.7          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 7
 const PLACEHOLDER_SPEED := 75.0
 const PLACEHOLDER_KEEP_DISTANCE := 150.0
@@ -36,6 +37,7 @@ func _init() -> void:
 	bubble_text = "CHAAARGE!"
 	bubble_at = 1.12                        # sketch: bubble pops at 28 %
 	events = {"charge": CHARGE_FROM, "stop": CHARGE_UNTIL}
+	windups = {1.16: PLACEHOLDER_WINDUP}       # leaned back
 
 func is_charging() -> bool:
 	return _charge_dir != Vector2.ZERO

@@ -5,6 +5,7 @@ class_name PlayDough
 ## blob that merged back never split again). Halves crawl toward each other; touching for a while, they merge
 ## back into one. "UNO, ANZI DUE!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 12
 const PLACEHOLDER_SPEED := 60.0
 const PLACEHOLDER_KEEP_DISTANCE := 110.0
@@ -41,6 +42,7 @@ func _init() -> void:
 	bubble_text = "UNO, ANZI DUE!"
 	bubble_at = 1.76                        # sketch: bubble pops at 44 %
 	events = {"pop": POP_AT}
+	windups = {1.0: PLACEHOLDER_WINDUP}       # flat, before the slide
 
 func _has_partner() -> bool:
 	return partner != null and is_instance_valid(partner) and partner.health > 0 and not partner.is_queued_for_deletion()

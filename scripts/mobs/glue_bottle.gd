@@ -4,6 +4,7 @@ class_name GlueBottle
 ## shadow on the floor warns first). The glue does not hurt: it leaves a GluePuddle (slow walk, no dash) that
 ## dries after a while. "NON TI STACCHI PIÙ!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 10
 const PLACEHOLDER_SPEED := 55.0
 const PLACEHOLDER_KEEP_DISTANCE := 200.0
@@ -32,6 +33,7 @@ func _init() -> void:
 	bubble_text = "NON TI STACCHI PIÙ!"
 	bubble_at = 1.76                        # sketch: bubble pops at 44 %
 	events = {"aim": AIM_AT, "land": LAND_AT}
+	windups = {1.48: PLACEHOLDER_WINDUP}       # tipped forward
 
 func _on_event(e: String) -> void:
 	if e == "aim" and target and not target.dead:

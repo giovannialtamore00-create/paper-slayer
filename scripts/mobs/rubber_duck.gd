@@ -4,6 +4,7 @@ class_name RubberDuck
 ## fighter and recoils backwards. The jet hurts a little and makes one random card in Player B's hand soggy
 ## (a "water" element hit: main.gd soaks the card). Stepping off the line dodges it. "QUA QUA!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 8
 const PLACEHOLDER_SPEED := 70.0
 const PLACEHOLDER_KEEP_DISTANCE := 170.0
@@ -37,6 +38,7 @@ func _init() -> void:
 	bubble_text = "QUA QUA!"
 	bubble_at = 1.76                        # sketch: bubble pops at 44 %
 	events = {"squirt": SQUIRT_AT}
+	windups = {1.6: PLACEHOLDER_WINDUP}       # puffed up
 
 func _on_puddle(p: Vector2) -> bool:
 	var view := _floor() as FloorView

@@ -3,6 +3,7 @@ class_name FloatingGavel
 ## Law: a flying gavel. Hovers over the fighter, winds up and slams down: shockwave ring that hurts
 ## and pushes away everything close. "ORDER!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 7
 const PLACEHOLDER_SPEED := 120.0
 const PLACEHOLDER_SLAM_RADIUS := 72.0      # px around the impact point
@@ -24,6 +25,7 @@ func _init() -> void:
 	bubble_text = "ORDER!"
 	bubble_at = 1.76                        # sketch: bubble pops at 44 %
 	events = {"slam": 1.70}                 # sketch: impact at 42.5 %
+	windups = {1.5: PLACEHOLDER_WINDUP}       # gavel raised
 
 func _on_event(e: String) -> void:
 	if e != "slam":

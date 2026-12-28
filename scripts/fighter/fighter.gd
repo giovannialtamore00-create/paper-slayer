@@ -190,6 +190,7 @@ func _ready() -> void:
 	sprite.position = Vector2(0, HERO_PIVOT / PLACEHOLDER_HERO_SCALE)   # feet back on the fighter's position
 	body.add_child(sprite)
 	_load_hero()
+	BoostFx.attach(self)                 # what the card boosts look like on her
 
 func _load_hero() -> void:
 	for set_id in ["idle", "walk", "attack"]:

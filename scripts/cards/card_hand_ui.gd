@@ -203,6 +203,7 @@ func _play_now(i: int, ctx: Dictionary) -> Deck.PlayResult:
 	var res := deck.play(i, ctx)
 	if res == Deck.PlayResult.PLAYED:
 		Sfx.play_card(id)
+		show_card_fx(fighter, id)
 	elif res == Deck.PlayResult.NOT_ENOUGH_MANA:
 		_refuse(i, "Not enough mana")
 	elif res == Deck.PlayResult.FROZEN:
@@ -214,6 +215,11 @@ func _play_now(i: int, ctx: Dictionary) -> Deck.PlayResult:
 	selected = clampi(selected, 0, maxi(deck.hand.size() - 1, 0))
 	queue_redraw()
 	return res
+
+## What a played card looks like on the fighter: a burst for boosts, eating for food. Online this runs on both games.
+static func show_card_fx(f: Fighter, id: String) -> void:
+	f.get_node("BoostFx").burst(id)
+	EatFx.start(f, id)
 
 func clamp_to_arena(p: Vector2) -> Vector2:
 	return p.clamp(ARENA_MIN, ARENA_MAX)

@@ -4,7 +4,11 @@ extends Node
 ## input (fighter stick + buttons, or the card plays) for INPUT_DELAY ticks ahead; a tick runs on
 ## both sides only when both inputs for it are there, otherwise the game waits (tree paused).
 ## Same seed + same inputs = same game. Every HASH_EVERY ticks both compare a state hash; if they
-## differ, the guest takes the host's numbers (fighter, mana, mobs).
+## differ, the guest asks for a repair: both games stop at the same tick, the host sends its whole state
+## (main.full_state()), the guest becomes that and both go on.
+## Hit stop online (Feel): freeze() stops the game for whole ticks, the same on both sides; input keeps flowing.
+## Input frames travel twice: once on the sure channel, and with the last RESEND ones on the fast channel, so a
+## lost packet never makes the game wait.
 ## Partner gone (crash, lag, Back to menu): the game waits and the player still in takes the room code
 ## back (becomes host if the host crashed; joins instead if the partner still holds it). When the
 ## partner rejoins with the same code, the host sends its progress (main.progress()) and both games
@@ -25,24 +29,29 @@ const MENU_SCENE := "res://scenes/menu.tscn"
 const GAME_SCENE := "res://scenes/level_1.tscn"
 const ACT2_SCENE := "res://scenes/level_2.tscn"
 const ACT3_SCENE := "res://scenes/level_3.tscn"    # Act III stub (one empty classroom)
-const PLACEHOLDER_INPUT_DELAY := 4      # ticks (1 tick = 1/60 s): smallest input lag that hides the connection's delay
+const PLACEHOLDER_INPUT_DELAY := 3      # ticks (1 tick = 1/60 s): smallest input lag that hides the connection's delay
 const PLACEHOLDER_MAX_INPUT_DELAY := 15 # ticks (250 ms): the most input lag a slow connection gets
-const DELAY_MARGIN := 2                 # ticks on top of half the worst recent ping (covers jitter)
+const DELAY_MARGIN := 1                 # ticks on top of half the recent ping (covers jitter)
 const STALL_FRAMES := 3                 # frames waiting in a row before the delay grows
-const SHRINK_HOLD := 8.0                # s after a stall during which the delay does not shrink
-const PING_SAMPLES := 5                # recent pings looked at (the worst one counts)
+const SHRINK_HOLD := 2.5                # s after a stall during which the delay does not shrink
+const PING_SAMPLES := 8                # recent pings looked at (the second worst counts: one spike is ignored)
 const HASH_EVERY := 30                  # ticks between state checks
 const WAIT_SHOW := 0.35                 # s stuck before "Waiting for partner…" shows
 const LEFT_AFTER := 8.0                 # s without any packet = partner gone
 const PLACEHOLDER_LOAD_WAIT := 60.0     # s the partner may take to load the level (no tick run yet) before counting as gone
-const PING_EVERY := 1.0
+const PING_EVERY := 0.25
+const FROZEN_MS := 100                  # a window that stood still this long: its pings say nothing about the connection
+const PING_FROM_TICK := 60              # pings while a level loads say nothing about the connection
+const RESEND := 8                       # input frames in each fast packet
+const MAX_EXTRA := 3                    # ticks of delay at most on top of what the ping asks
+const REPAIR_GAP := 120                 # ticks at least between two repairs
 const PLACEHOLDER_RETRY_EVERY := 2.0    # s between tries to get the room code back
 const PLACEHOLDER_MAX_TRIES := 150      # about 5 min of tries, then "Couldn't reconnect"
 const BUTTONS := ["fighter_attack_1", "fighter_attack_2", "fighter_attack_3", "fighter_dash",
 	"fighter_ability_1", "fighter_ability_2", "fighter_ability_3", "fighter_ability_4", "fighter_interact"]
 ## The engine asks the browser for each next frame (requestAnimationFrame); a hidden page never gets one.
 ## psKeepAlive(true): a small background worker (browsers don't slow those down) hands out the frames instead
-## whenever the browser hasn't for 250 ms. Back on the tab, the browser's own frames take over again.
+## whenever the browser hasn't for 50 ms (Edge also stops handing them out for ~0.45 s at a time to a visible page). Back on the tab, the browser's own frames take over again.
 const KEEP_ALIVE_JS := """
 (function () {
 	if (window.psKeepAlive) return;
@@ -58,7 +67,7 @@ const KEEP_ALIVE_JS := """
 		waiting.set(++id, f);
 		if (!asked) {
 			asked = true;
-			real(function (t) { asked = false; lastReal = performance.now(); run(t); });
+			real(function (t) { asked = false; run(t); lastReal = performance.now(); });
 		}
 		return id;
 	};
@@ -70,13 +79,14 @@ const KEEP_ALIVE_JS := """
 		const w = worker = new Worker(url);
 		w.onmessage = function () {
 			if (worker !== w) return;
-			try { if (performance.now() - lastReal > 250) run(performance.now()); }
+			try { if (performance.now() - lastReal > 50) run(performance.now()); }
 			finally { w.postMessage(0); }
 		};
 		w.postMessage(0);
 	};
 })();
 """
+const AIM_STEPS := 4096
 const HELD_SHIFT := 16                  # bits 16+ of a frame's buttons = held down (bits 0+ = just pressed)
 
 var mode := Mode.LOCAL
@@ -93,10 +103,14 @@ var silence := 0.0             # s since the last packet
 var partner_left := false
 var left_reason := ""          # why the partner counted as gone (shown on screen)
 var ping_ms := -1
+var _last_frame_ms := 0
+var _froze := false            # this frame comes after a freeze (busy computer)
 var input_delay := PLACEHOLDER_INPUT_DELAY   # ticks; grows with a slow connection (else the game keeps waiting)
 var _pings: Array[int] = []
 var _stall_run := 0            # physics frames waiting in a row
 var _no_shrink_until := 0      # ms timestamp
+var _ping_delay := PLACEHOLDER_INPUT_DELAY   # what the ping alone asks for
+var _extra_delay := 0          # ticks on top because the partner had to wait for us
 var desyncs := 0
 var corrections := 0
 var gave_up := false           # reconnect tries used up
@@ -110,10 +124,19 @@ var _held_buttons := 0
 var _cur_dir := Vector2.ZERO
 var _cur_buttons := 0
 var _pending_cmds: Array = []
+var _cur_aim := -1             # fighter's mouse aim this tick: -1 = none, else 0..AIM_STEPS-1 around the circle
+var _last_aim := 0
+var _freeze_left := 0          # ticks of hit stop left
+var _carried := 0              # buttons pressed during hit stop, for the first tick after it
+var _fast_frames: Array = []   # last RESEND frames sent
+var _repair_state = null       # guest: [tick, host's state] waiting for its tick
+var _repair_asked := false
+var _checks_from := 0          # state checks before this tick are from before the last repair
+var _next_repair := 0
 var _main: Node
 var _seed_counter := 0
 var _hashes := {}              # tick -> own hash
-var _remote_hashes := {}       # tick -> [hash, snapshot]
+var _remote_hashes := {}       # tick -> partner's hash
 var _ping_left := 0.0
 var _started := false          # lobby: game scene requested
 var _ui: CanvasLayer
@@ -131,6 +154,9 @@ var lobby_partner := false    # lobby: both players connected, waiting for the h
 var stalled_frames := 0       # test counter: physics frames spent waiting for the partner
 var _test_lag := 0.0          # browser tests: ?lag=ms&jitter=ms delays every packet we send (fake internet)
 var _test_jitter := 0.0
+var _test_loss := 0.0         # ?loss=percent of packets lost
+var _test_fast := []
+var _test_drift := 0          # ?drift=tick: the guest's game is spoiled there on purpose, to test the repair
 var _test_out := []           # [release time ms, bytes], released in order
 var _test_rng := RandomNumberGenerator.new()   # own dice: the game's randf() must not change in tests
 var test_log = null           # sync probe: Dictionary tick -> [qx, qy, buttons] of every fighter frame sent
@@ -147,6 +173,11 @@ func _ready() -> void:
 			_test_lag = float(arg.trim_prefix("lag="))
 		elif arg.begins_with("jitter="):
 			_test_jitter = float(arg.trim_prefix("jitter="))
+		elif arg.begins_with("loss="):
+			_test_loss = float(arg.trim_prefix("loss=")) / 100.0
+		elif arg.begins_with("drift="):
+			_test_drift = int(arg.trim_prefix("drift="))
+	NetLink.fetch_relay_pass()
 
 var online: bool:
 	get: return mode == Mode.ONLINE
@@ -201,6 +232,8 @@ func _reset_session() -> void:
 	_pings.clear()
 	_stall_run = 0
 	_no_shrink_until = 0
+	_extra_delay = 0
+	_ping_delay = PLACEHOLDER_INPUT_DELAY
 	desyncs = 0
 	corrections = 0
 	InputSetup.build()      # back to the local 2-player controls
@@ -221,6 +254,14 @@ func _clear_lockstep() -> void:
 	_held_buttons = 0
 	_cur_dir = Vector2.ZERO
 	_cur_buttons = 0
+	_cur_aim = -1
+	_freeze_left = 0
+	_carried = 0
+	_fast_frames.clear()
+	_repair_state = null
+	_repair_asked = false
+	_checks_from = 0
+	_next_repair = 0
 	stall = 0.0
 	silence = 0.0
 	get_tree().paused = false
@@ -285,15 +326,30 @@ func fighter_held(action: String) -> bool:
 	var i := BUTTONS.find(action)
 	return i >= 0 and _cur_buttons & (1 << (i + HELD_SHIFT)) != 0
 
+## Mouse aim direction of the fighter's player this tick, ZERO = not aiming with the mouse.
+func fighter_aim() -> Vector2:
+	return Vector2.ZERO if _cur_aim < 0 else Vector2.from_angle(_cur_aim * TAU / AIM_STEPS)
+
+## Hit stop: the game stands still for `ticks` ticks (the longest one wins).
+func freeze(ticks: int) -> void:
+	_freeze_left = maxi(_freeze_left, ticks)
+
 ## Card plays etc.: run on both games at the same tick.
 func queue_command(cmd: Dictionary) -> void:
 	_pending_cmds.append(cmd)
 
 # ---------- tick ----------
 
+## A packet that waited in a frozen window looks like a slow connection; more input delay would not help.
+func _note_freeze(now: int) -> void:
+	if now != _last_frame_ms:                  # several ticks can run in one frame: they share its answer
+		_froze = _last_frame_ms > 0 and now - _last_frame_ms > FROZEN_MS
+	_last_frame_ms = now
+
 func _physics_process(delta: float) -> void:
 	if link == null:
 		return
+	_note_freeze(Time.get_ticks_msec())
 	_flush_test_lag()
 	_receive(delta)
 	if mode == Mode.ONLINE and not running:
@@ -305,7 +361,7 @@ func _physics_process(delta: float) -> void:
 	_ping_left -= delta
 	if _ping_left <= 0.0:
 		_ping_left = PING_EVERY
-		_send([&"P", Time.get_ticks_msec()])
+		_send([&"P", Time.get_ticks_msec()], true)
 	if partner_left:
 		get_tree().paused = true
 		_reconnect_step(delta)
@@ -315,7 +371,7 @@ func _physics_process(delta: float) -> void:
 	while _sent_tick < tick + input_delay:
 		_send_frame(_sent_tick)
 		_sent_tick += 1
-	if _remote.has(tick):
+	if _remote.has(tick) and _repair_ready():
 		_stall_run = 0
 		_run_tick()
 	else:
@@ -323,8 +379,8 @@ func _physics_process(delta: float) -> void:
 		stall += delta
 		stalled_frames += 1
 		_stall_run += 1
-		if _stall_run == STALL_FRAMES:      # a real wait, not a one-frame hiccup: the delay is too short
-			_widen_after_stall()
+		if _stall_run == STALL_FRAMES and tick >= PING_FROM_TICK and not _remote.has(tick):      # a real wait, not a one-frame hiccup: the delay is too short
+			_send([&"W"])                 # their input comes too late: they must send it earlier
 	_update_ui()
 
 ## Lobby (menu screen): nothing loads until the host presses Start. Host: when the guest connects, tell
@@ -383,8 +439,15 @@ func _run_tick() -> void:
 	var theirs: Array = _remote[tick]
 	var f: Array = mine if role == ROLE_FIGHTER else theirs
 	_cur_dir = Vector2(f[1] / 127.0, f[2] / 127.0)
-	_cur_buttons = f[3]
-	get_tree().paused = false
+	_cur_aim = f[5] if f.size() > 5 else -1
+	if _freeze_left > 0:                   # hit stop: nothing moves, but presses are kept and cards still apply
+		_freeze_left -= 1
+		_carried |= f[3] & ((1 << HELD_SHIFT) - 1)
+		get_tree().paused = true
+	else:
+		_cur_buttons = f[3] | _carried
+		_carried = 0
+		get_tree().paused = false
 	stall = 0.0
 	current_tick = tick
 	if tick % HASH_EVERY == 0 and _main:
@@ -392,7 +455,7 @@ func _run_tick() -> void:
 	var host_frame: Array = mine if is_host else theirs
 	var guest_frame: Array = theirs if is_host else mine
 	for cmd in host_frame[4] + guest_frame[4]:
-		if _main:
+		if _main and not cmd.has("repair"):
 			_main.execute_command(cmd)
 	_local.erase(tick)
 	_remote.erase(tick)
@@ -409,7 +472,9 @@ func _send_frame(t: int) -> void:
 	var qx := 0
 	var qy := 0
 	var buttons := 0
+	var aim := -1
 	if role == ROLE_FIGHTER:
+		aim = _local_aim()
 		var d := Input.get_vector("fighter_left", "fighter_right", "fighter_up", "fighter_down")
 		qx = roundi(d.x * 127.0)
 		qy = roundi(d.y * 127.0)
@@ -423,18 +488,50 @@ func _send_frame(t: int) -> void:
 			qx = r[0]
 			qy = r[1]
 			buttons = r[2]
-	var frame := [t, qx, qy, buttons, _pending_cmds.duplicate()]
+			aim = r[3] if r.size() > 3 else -1
+	var frame := [t, qx, qy, buttons, _pending_cmds.duplicate(), aim]
 	if test_log != null:
-		test_log[t] = [qx, qy, buttons]
+		test_log[t] = [qx, qy, buttons, aim]
 	_pending_cmds.clear()
 	_local[t] = frame
 	_send([&"F"] + frame)
+	_fast_frames.append(frame)
+	if _fast_frames.size() > RESEND:
+		_fast_frames.pop_front()
+	_send([&"f", _fast_frames], true)
 
-func _send(msg: Array) -> void:
-	if not link:
+## Where this computer's mouse points from the fighter, as a step around the circle; -1 = playing with a pad.
+func _local_aim() -> int:
+	var f: Node2D = _main.get("fighter") if _main else null
+	if f == null or not f.aim_with_mouse:
+		return -1
+	var to := f.get_global_mouse_position() - f.global_position
+	if to.length() > 4.0:
+		_last_aim = posmod(roundi(to.angle() / TAU * AIM_STEPS), AIM_STEPS)
+	return _last_aim
+
+## Left click during hit stop: the fighter is stopped and can't hear it, so it is passed on (we always run).
+func _unhandled_input(event: InputEvent) -> void:
+	if running and role == ROLE_FIGHTER and get_tree().paused and event is InputEventMouseButton and _main and _main.get("fighter"):
+		_main.fighter._unhandled_input(event)
+
+## fast = may get lost and overtake; only for what is sent again anyway (input frames, pings).
+func _send(msg: Array, fast := false) -> void:
+	if not link or (fast and not link.has_method("send_fast")):
+		if link and msg[0] != &"f":
+			link.send(var_to_bytes(msg))
 		return
-	if _test_lag > 0.0 or _test_jitter > 0.0:
+	if fast:
+		if _test_lag > 0.0 or _test_jitter > 0.0 or _test_loss > 0.0:
+			if _test_rng.randf() >= _test_loss:
+				_test_fast.append([Time.get_ticks_msec() + _test_lag + _test_rng.randf() * _test_jitter, var_to_bytes(msg)])
+		else:
+			link.send_fast(var_to_bytes(msg))
+		return
+	if _test_lag > 0.0 or _test_jitter > 0.0 or _test_loss > 0.0:
 		var at := Time.get_ticks_msec() + _test_lag + _test_rng.randf() * _test_jitter
+		if _test_rng.randf() < _test_loss:
+			at += maxf(200.0, _test_lag * 3.0)      # lost: noticed and sent again, everything behind it waits
 		if not _test_out.is_empty():
 			at = maxf(at, _test_out[-1][0])      # ordered channel: never overtake
 		_test_out.append([at, var_to_bytes(msg)])
@@ -446,6 +543,11 @@ func _flush_test_lag() -> void:
 		if link:
 			link.send(_test_out[0][1])
 		_test_out.pop_front()
+	for p in _test_fast.duplicate():
+		if p[0] <= Time.get_ticks_msec():
+			if link:
+				link.send_fast(p[1])
+			_test_fast.erase(p)
 
 func _receive(delta: float) -> void:
 	var packets: Array = link.poll(delta)
@@ -459,7 +561,13 @@ func _receive(delta: float) -> void:
 			continue
 		match msg[0]:
 			&"F":
-				_remote[msg[1]] = msg.slice(1)
+				if msg[1] >= tick:
+					_remote[msg[1]] = msg.slice(1)
+			&"f":
+				if running:
+					for f in msg[1]:
+						if f[0] >= tick:
+							_remote[f[0]] = f
 			&"L":
 				if not is_host and not running:
 					role = msg[1]
@@ -470,13 +578,19 @@ func _receive(delta: float) -> void:
 				role = msg[2]
 				_begin_game()
 			&"P":
-				_send([&"Q", msg[1]])
-			&"Q":
+				if not _froze:
+					_send([&"Q", msg[1]], true)
+			&"Q" when not _froze:
 				ping_ms = Time.get_ticks_msec() - int(msg[1])
-				_adapt_delay(ping_ms)
+				if tick >= PING_FROM_TICK:
+					_adapt_delay(ping_ms)
+			&"W":
+				_widen_after_stall()
 			&"H":
-				_remote_hashes[msg[1]] = [msg[2], msg[3]]
+				_remote_hashes[msg[1]] = msg[2]
 				_compare_hash(msg[1])
+			&"Z":
+				_repair_state = [msg[1], msg[2]]
 			&"R":
 				is_host = false
 				role = msg[2]
@@ -505,17 +619,28 @@ func _adapt_delay(ms: int) -> void:
 	_pings.append(ms)
 	if _pings.size() > PING_SAMPLES:
 		_pings.pop_front()
-	var trip_ticks := ceili(float(_pings.max()) * 0.5 / (1000.0 / Engine.physics_ticks_per_second))
-	var want := clampi(trip_ticks + DELAY_MARGIN, PLACEHOLDER_INPUT_DELAY, PLACEHOLDER_MAX_INPUT_DELAY)
+	var trip_ticks := ceili(float(_second_worst(_pings)) * 0.5 / (1000.0 / Engine.physics_ticks_per_second))
+	_ping_delay = clampi(trip_ticks + DELAY_MARGIN, PLACEHOLDER_INPUT_DELAY, PLACEHOLDER_MAX_INPUT_DELAY)
+	var held := Time.get_ticks_msec() < _no_shrink_until
+	if not held and _extra_delay > 0:
+		_extra_delay -= 1
+		_no_shrink_until = Time.get_ticks_msec() + int(SHRINK_HOLD * 1000.0)
+	var want := mini(_ping_delay + _extra_delay, PLACEHOLDER_MAX_INPUT_DELAY)
 	if want > input_delay:
 		input_delay = want
-	elif want < input_delay and Time.get_ticks_msec() >= _no_shrink_until:
+	elif want < input_delay and not held:
 		input_delay -= 1
 
-## The game just had to wait for the partner's input: the once-a-second ping missed a spike.
-## Add a tick of delay now and keep it for a few seconds, so the delay does not hunt up and down.
+func _second_worst(list: Array) -> int:
+	var sorted := list.duplicate()
+	sorted.sort()
+	return sorted[maxi(sorted.size() - 2, 0)]
+
+## The partner's game had to wait for our input: the ping missed a spike. Send it a tick earlier for a few seconds.
+## At most MAX_EXTRA: a partner waiting because this computer is slow is not helped by more delay.
 func _widen_after_stall() -> void:
-	input_delay = mini(input_delay + 1, PLACEHOLDER_MAX_INPUT_DELAY)
+	_extra_delay = mini(_extra_delay + 1, MAX_EXTRA)
+	input_delay = maxi(input_delay, mini(_ping_delay + _extra_delay, PLACEHOLDER_MAX_INPUT_DELAY))
 	_no_shrink_until = Time.get_ticks_msec() + int(SHRINK_HOLD * 1000.0)
 
 # ---------- partner gone: take the room back, rejoin ----------
@@ -580,22 +705,57 @@ func _resume(the_seed: int, p: Dictionary) -> void:
 # ---------- keeping both games the same ----------
 
 func _check_state() -> void:
+	if _test_drift > 0 and tick >= _test_drift and not is_host and _main and _main.has_method("_enemies"):
+		_test_drift = 0
+		for e in _main._enemies().slice(0, 2):
+			e.queue_free()
+		_main.fighter.position += Vector2(30, 0)
 	var h: int = _main.state_hash()
 	_hashes[tick] = h
-	_send([&"H", tick, h, _main.snapshot() if is_host else null])
+	_send([&"H", tick, h])
 	_compare_hash(tick)
 
 func _compare_hash(t: int) -> void:
 	if not (_hashes.has(t) and _remote_hashes.has(t)):
 		return
-	var theirs: Array = _remote_hashes[t]
-	if _hashes[t] != theirs[0]:
+	if _hashes[t] != _remote_hashes[t] and t >= _checks_from:
 		desyncs += 1
-		if not is_host and theirs[1] != null and _main:
-			_main.apply_snapshot(theirs[1])
-			corrections += 1
+		if not is_host and not _repair_asked and tick >= _next_repair:
+			_repair_asked = true
+			queue_command({"repair": true})
 	_hashes.erase(t)
 	_remote_hashes.erase(t)
+
+## The guest's repair request reached its tick. Host: send the whole game as it is right before this tick. Guest: wait
+## for it, become it. False = still waiting. After this both games are the same again and stay so.
+func _repair_ready() -> bool:
+	var guest_frame: Array = _remote[tick] if is_host else _local[tick]
+	if not guest_frame[4].any(func(c): return c.has("repair")):
+		return true
+	if is_host:
+		_send([&"Z", tick, _host_state()])
+	elif _repair_state == null or _repair_state[0] != tick:
+		return false
+	else:
+		var st: Dictionary = _repair_state[1]
+		_repair_state = null
+		_freeze_left = st.freeze
+		_carried = st.carried
+		if _main:
+			_main.apply_full_state(st)
+		_seed_counter = st.seeds
+		corrections += 1
+	_repair_asked = false
+	_checks_from = tick
+	_next_repair = tick + REPAIR_GAP
+	return true
+
+func _host_state() -> Dictionary:
+	var st: Dictionary = _main.full_state()
+	st.freeze = _freeze_left
+	st.carried = _carried
+	st.seeds = _seed_counter
+	return st
 
 # ---------- screen ----------
 
@@ -701,7 +861,7 @@ func _process(_delta: float) -> void:
 		"host": is_host, "tries": _tries, "partner": lobby_partner, "started": _started,
 		"scene": str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else "", "gave_up": gave_up, "lobby": link.state if link else -1, "error": link.error if link else "",
 		"ws": link._ws.get_ready_state() if link and link._ws else -1, "phys": Engine.get_physics_frames(),
-		"stalled": stalled_frames, "corr": corrections, "delay": input_delay, "fps": Engine.get_frames_per_second()}
+		"repairs": corrections, "stalled": stalled_frames, "corr": corrections, "delay": input_delay, "fps": Engine.get_frames_per_second()}
 	if _main and _main.has_method("debug_state"):
 		s.merge(_main.debug_state())
 	JavaScriptBridge.get_interface("window").psState = JSON.stringify(s)

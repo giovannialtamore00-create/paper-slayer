@@ -20,6 +20,8 @@ func _ready() -> void:
 	Game.reset()
 	deck.setup(CardLibrary.PLACEHOLDER_STARTING_DECK, 1, Net.next_seed() if Net.online else -1)
 	hand_ui.setup(deck, fighter)
+	if Net.online:      # only drawing and clicks: a click during hit stop or a wait for the partner still counts
+		hand_ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	fighter.element_hit.connect(_on_element_hit)
 	var intro := false
 	if Net.resume_progress != null:
@@ -160,6 +162,13 @@ func _item_name(id: String) -> String:
 func _exit_tree() -> void:
 	Net.detach(self)
 
+## Burning / frozen cards run on game time, so a card burns away on the same tick on both games online.
+func _physics_process(delta: float) -> void:
+	if hand_ui.process_mode != Node.PROCESS_MODE_DISABLED:     # stopped behind the act break screen
+		deck.tick(delta)
+	if Net.online and hand_ui.process_mode == Node.PROCESS_MODE_INHERIT:    # a story screen gave it back
+		hand_ui.process_mode = Node.PROCESS_MODE_ALWAYS
+
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("restart") and not Net.online and not pause_menu.visible:
 		get_tree().reload_current_scene()
@@ -213,6 +222,9 @@ func execute_command(cmd: Dictionary) -> void:
 		return
 	if cmd.has("draw"):
 		hand_ui.run_draw()
+		return
+	if cmd.has("shred"):
+		hand_ui.run_shred()
 		return
 	if cmd.has("reward"):
 		deck.choose_reward(cmd.reward)
@@ -544,23 +556,94 @@ func snapshot() -> Array:
 		mobs.append([e.global_position, e.health])
 	return [fighter.global_position, fighter.health, Game.mana, _floor(), mobs]
 
-func state_hash() -> int:
-	return hash([snapshot(), deck.hand])
+## Everything the guest needs to become the host's game again (sent only when the two drifted apart).
+func full_state() -> Dictionary:
+	var d := get_node_or_null("Dungeon") as Dungeon
+	var mobs := []
+	for e in _enemies():
+		mobs.append([_mob_key(e), StateCopy.save(e, true)])
+	return {"floor": _floor(), "cleared": d.cleared.keys() if d else [], "fighter": StateCopy.save(fighter), "mobs": mobs,
+		"game": StateCopy.save(Game), "deck": StateCopy.save(deck, true), "debug_spawns": _debug_spawns}
 
-## Guest: take the host's numbers after the games drifted apart.
-func apply_snapshot(snap: Array) -> void:
-	if snap[3] != _floor():
-		return
-	fighter.global_position = snap[0]
-	if fighter.health != snap[1]:
-		fighter.health = snap[1]
-		fighter.health_changed.emit(fighter.health, fighter.max_health)
-	Game.add_mana(snap[2] - Game.mana)
-	var mobs := _enemies()
-	if mobs.size() == snap[4].size():
-		for i in mobs.size():
-			mobs[i].global_position = snap[4][i][0]
-			mobs[i].health = snap[4][i][1]
+## Which mob is which on both games: its room and place in the room's list (spawned ones: -1, by kind and order).
+func _mob_key(e: Node) -> String:
+	return "%s|%s|%s" % [e.get("room_id"), e.get("spawn_index"), (e.get_script() as Script).get_global_name()]
+
+func state_hash() -> int:
+	return hash([snapshot(), deck.hand, deck.hand_state])
+
+## Guest: become the host's game again. Mobs already dead there die here, mobs still alive there come back.
+func apply_full_state(st: Dictionary) -> void:
+	var d := get_node_or_null("Dungeon") as Dungeon
+	if d:
+		if st.floor != _floor():
+			d.cleared.clear()
+			for id in st.cleared:
+				d.cleared[id] = true
+			d.go_to_floor(st.floor, d.arrival_tile(st.floor))
+	var mine := {}                                  # key -> own mobs, oldest first
+	for e in _enemies():
+		mine.get_or_add(_mob_key(e), []).append(e)
+	var ordered: Array = []                         # own mobs in the host's order
+	for m in st.mobs:
+		var v: Dictionary = m[1]
+		var e: Node = null
+		if not mine.get(m[0], []).is_empty():
+			e = mine[m[0]].pop_front()
+		elif v.get("mob_id", "") != "":
+			e = _bring_back(v)
+		if e == null:
+			continue
+		if e is Mob and v.get("active", false) and not e.active:
+			e.activate(fighter)
+		elif e is Mob and v.get("notice_left", 0.0) > 0.0 and not e.is_alerted():
+			e.alert(fighter, v.notice_left)
+		StateCopy.restore(e, v)
+		ordered.append(e)
+	for list in mine.values():
+		for e in list:
+			if e is Mob:
+				e.execute()                             # its room opens like on any other kill
+			else:
+				e.queue_free()
+	_same_order(ordered)
+	if d:
+		for id in st.cleared:
+			d.cleared[id] = true
+	StateCopy.restore(fighter, st.fighter)
+	fighter.health_changed.emit(fighter.health, fighter.max_health)
+	StateCopy.restore(Game, st.game)
+	Game.mana_changed.emit(Game.mana, Game.MAX_MANA)
+	StateCopy.restore(deck, st.deck)
+	_debug_spawns = st.debug_spawns
+	deck.changed.emit()
+
+## A mob the host still has and this game lost.
+func _bring_back(v: Dictionary) -> Mob:
+	var d := get_node_or_null("Dungeon") as Dungeon
+	var e: Mob = d.view.restore_mob(v.room_id, v.spawn_index) if d and d.view else null
+	if e:
+		return e
+	e = FloorView.make_mob(v.mob_id)
+	if e == null:
+		return null
+	e.position = v.position
+	if d and d.view and v.room_id != "":
+		d.view.adopt_mob(e, v.room_id)
+	else:
+		(d.view if d and d.view else self as Node).add_child(e)
+	return e
+
+## Mobs move and hit in the order they have in the tree, so both games need the same one.
+func _same_order(mobs: Array) -> void:
+	var by_parent := {}
+	for e in mobs:
+		by_parent.get_or_add(e.get_parent(), []).append(e)
+	for parent in by_parent:
+		var places: Array = by_parent[parent].map(func(e): return e.get_index())
+		places.sort()
+		for i in places.size():
+			parent.move_child(by_parent[parent][i], places[i])
 
 ## Online rejoin: what both games restart from. Timed card effects end; the room being fought resets
 ## (fighter back at the floor's arrival point, like after a death). Cleared rooms stay cleared.

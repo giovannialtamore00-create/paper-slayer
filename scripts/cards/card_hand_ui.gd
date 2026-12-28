@@ -156,6 +156,12 @@ func run_draw() -> Deck.DrawResult:
 
 ## Shreds the whole hand to heal the fighter; shows why when refused.
 func shred_hand() -> int:
+	if Net.running:
+		Net.queue_command({"shred": true})      # both games shred at the same tick
+		return 0
+	return run_shred()
+
+func run_shred() -> int:
 	var n := deck.shred_hand(fighter)
 	if n == 0:
 		_messages.append({"text": "Need %d cards" % Deck.SHRED_MIN, "pos": shred_rect().position + Vector2(0, -10), "t": 1.4})
@@ -234,8 +240,6 @@ func to_screen(world_pos: Vector2) -> Vector2:
 # ---------- input ----------
 
 func _process(delta: float) -> void:
-	if deck:
-		deck.tick(delta)
 	for m in _messages:
 		m.t -= delta
 		m.pos.y -= 30 * delta

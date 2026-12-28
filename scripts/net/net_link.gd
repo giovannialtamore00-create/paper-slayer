@@ -1,26 +1,40 @@
 extends RefCounted
 class_name NetLink
 ## Peer-to-peer connection between two games, found by a room code.
-## The free public PeerJS server (0.peerjs.com) only introduces the two players (signaling over a
-## WebSocket); after that, game data goes straight between the browsers over a WebRTC data channel.
+## Our own small Cloudflare server (PeerJS protocol, shared with BU BUS) only introduces the two players (signaling
+## over a WebSocket); after that, game data goes straight between the browsers over WebRTC. When a router or mobile
+## network blocks the direct way, it goes through Cloudflare's relay (TURN): RELAY_URL hands out 24 h passes for it.
+## Two channels: send() = every packet arrives, in order; send_fast() = may get lost, never waits for a lost one.
 ## Host: open(code) and wait. Guest: join(code). Then send()/poll() raw packets.
 
 signal status_changed(text: String)
 
 enum State { IDLE, SIGNALING, WAITING, CONNECTING, OPEN, FAILED, CLOSED }
 
-const SERVER := "wss://0.peerjs.com:443/peerjs?key=peerjs&id=%s&token=%s"
+const SERVER := "wss://bu-bus-peer.giovanni-altamore-00.workers.dev/peerjs?key=peerjs&id=%s&token=%s"
 const ID_PREFIX := "paperslayer-"
-## STUN finds the direct route; TURN (free public relay) is the fallback when a router or mobile network blocks it.
-const ICE := {"iceServers": [
-	{"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"]},
-	{"urls": ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp"],
-		"username": "openrelayproject", "credential": "openrelayproject"},
-]}
+const RELAY_URL := "https://bu-bus-turn.giovanni-altamore-00.workers.dev"
+const RELAY_WAIT := 6.0        # s to wait for the relay pass; without it only the direct way is tried
+## STUN finds the direct route.
+const STUN := {"urls": ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"]}
+## Browser: asks for the relay pass once per page (again after 12 h). window.psIce = its answer as text.
+const RELAY_JS := """
+(function () {
+	if (window.psIceAt && Date.now() - window.psIceAt < 12 * 3600e3) return;
+	window.psIceAt = Date.now();
+	window.psIce = "";
+	const ask = left => fetch("%s", { signal: AbortSignal.timeout(2500) }).then(r => r.ok ? r.text() : Promise.reject(r.status))
+		.then(t => { window.psIce = t; })
+		.catch(() => { if (left > 0) return new Promise(r => setTimeout(r, 300)).then(() => ask(left - 1));
+			window.psIce = "none"; window.psIceAt = 0; });
+	ask(3);
+})();
+"""
 const CODE_CHARS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const HEARTBEAT := 5.0
 const JOIN_TIMEOUT := 15.0
 const CHANNEL_ID := 1
+const FAST_CHANNEL_ID := 2
 
 var state := State.IDLE
 var is_host := false
@@ -34,6 +48,9 @@ var _conn_id := ""
 var _ws: WebSocketPeer
 var _pc: WebRTCPeerConnection
 var _ch: WebRTCDataChannel
+var _fast: WebRTCDataChannel
+var _relay_waited := 0.0
+var _held_messages: Array = []     # server messages kept until the relay pass is here
 var _heartbeat := 0.0
 var _waited := 0.0
 var _pending_candidates: Array = []
@@ -66,6 +83,7 @@ func join(room_code: String) -> void:
 
 func _connect_server(id: String) -> void:
 	_id = id
+	fetch_relay_pass()
 	_ws = WebSocketPeer.new()
 	_ws.inbound_buffer_size = 1 << 20
 	var err := _ws.connect_to_url(SERVER % [_id, random_code(10).to_lower()])
@@ -92,6 +110,11 @@ func send(bytes: PackedByteArray) -> void:
 	if _ch and _ch.get_ready_state() == WebRTCDataChannel.STATE_OPEN:
 		_ch.put_packet(bytes)
 
+## For what is sent again anyway (input frames, pings).
+func send_fast(bytes: PackedByteArray) -> void:
+	if _fast and _fast.get_ready_state() == WebRTCDataChannel.STATE_OPEN:
+		_fast.put_packet(bytes)
+
 ## Call every frame. Returns the packets that arrived since the last call.
 func poll(delta: float) -> Array:
 	var out := []
@@ -108,6 +131,8 @@ func poll(delta: float) -> Array:
 					_ws.close()
 			while _ch.get_available_packet_count() > 0:
 				out.append(_ch.get_packet())
+			while _fast and _fast.get_available_packet_count() > 0:
+				out.append(_fast.get_packet())
 		elif state == State.OPEN and rs == WebRTCDataChannel.STATE_CLOSED:
 			_set_state(State.CLOSED, "Connection closed")
 	if _pc and state == State.OPEN:
@@ -137,7 +162,15 @@ func _poll_server(delta: float) -> void:
 	while _ws.get_available_packet_count() > 0:
 		var msg = JSON.parse_string(_ws.get_packet().get_string_from_utf8())
 		if msg is Dictionary:
-			_on_server_message(msg)
+			_held_messages.append(msg)
+	if not _relay_ready() and _relay_waited < RELAY_WAIT:
+		_relay_waited += delta
+		if not is_host:
+			return
+	while not _held_messages.is_empty() and _ws:
+		if _held_messages[0].get("type", "") == "OFFER" and not _relay_ready() and _relay_waited < RELAY_WAIT:
+			return
+		_on_server_message(_held_messages.pop_front())
 
 func _ws_send(msg: Dictionary) -> void:
 	if _ws and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
@@ -193,15 +226,40 @@ func _flush_candidates() -> void:
 		_pc.add_ice_candidate(str(c.get("sdpMid", "0")), int(c.get("sdpMLineIndex", 0)), str(c.get("candidate", "")))
 	_pending_candidates.clear()
 
+static func fetch_relay_pass() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval(RELAY_JS % RELAY_URL, true)
+
+static func _relay_ready() -> bool:
+	return not OS.has_feature("web") or str(JavaScriptBridge.eval("window.psIce || ''", true)) != ""
+
+## Direct route finder + the relay pass, if we got one. `?relay=1` in the page address = relay only (tests).
+static func ice_config(pass_text: String, relay_only := false) -> Dictionary:
+	var servers: Array = [STUN]
+	var got = JSON.parse_string(pass_text) if pass_text.begins_with("{") else null
+	if got is Dictionary:
+		var list = got.get("iceServers", [])
+		servers.append_array(list if list is Array else [list])
+	var out := {"iceServers": servers}
+	if relay_only:
+		out["iceTransportPolicy"] = "relay"
+	return out
+
 func _start_peer() -> void:
+	var pass_text := ""
+	var relay_only := false
+	if OS.has_feature("web"):
+		pass_text = str(JavaScriptBridge.eval("window.psIce || ''", true))
+		relay_only = str(JavaScriptBridge.eval("location.search", true)).contains("relay=1")
 	_pc = WebRTCPeerConnection.new()
-	if _pc.initialize(ICE) != OK:
+	if _pc.initialize(ice_config(pass_text, relay_only)) != OK:
 		_fail("WebRTC is not available here (use the browser version)")
 		return
 	_pc.session_description_created.connect(_on_session)
 	_pc.ice_candidate_created.connect(_on_candidate)
 	# Both sides make the same pre-agreed channel: reliable and ordered (lockstep needs every frame).
 	_ch = _pc.create_data_channel("game", {"negotiated": true, "id": CHANNEL_ID})
+	_fast = _pc.create_data_channel("fast", {"negotiated": true, "id": FAST_CHANNEL_ID, "ordered": false, "maxRetransmits": 0})
 
 func _on_session(type: String, sdp: String) -> void:
 	_pc.set_local_description(type, sdp)
@@ -215,6 +273,9 @@ func _on_candidate(media: String, index: int, cand: String) -> void:
 		"type": "data", "connectionId": _conn_id}})
 
 func close() -> void:
+	if _fast:
+		_fast.close()
+	_fast = null
 	if _ch:
 		_ch.close()
 	if _pc:

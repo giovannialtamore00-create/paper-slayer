@@ -43,6 +43,7 @@ var road_tiles := {}              # Vector2i -> true (room "roads": the Macchini
 var puddle_tiles := {}            # Vector2i -> true (room "puddles": slippery)
 var sand_tiles := {}              # Vector2i -> true (room "sand": slow)
 var slides := {}                  # ladder tile -> landing tile (room "slide")
+var pen: PenMesh                  # only while drawing: gathers the whole floor into a few draw calls
 var _font: Font = ThemeDB.fallback_font
 
 static func make_mob(mob_id: String) -> Mob:
@@ -157,6 +158,15 @@ func _spawn_mob(r: Dictionary, i: int) -> Mob:
 	mobs_by_room[r.id].append(mob)
 	add_child(mob)
 	return mob
+
+## Online repair: the mob the host still has and this game lost. null if it is not one of the room's own.
+func restore_mob(room_id: String, i: int) -> Mob:
+	for r in data.rooms:
+		if r.id == room_id and i >= 0 and i < r.get("mobs", []).size():
+			if not mobs_by_room.has(room_id):
+				mobs_by_room[room_id] = []
+			return _spawn_mob(r, i)
+	return null
 
 ## A mob born in the middle of a fight (the Plastilina's second half) joins the room's mobs: the room is
 ## cleared only when it is beaten too. Not from the room's "mobs" list (spawn_index -1).
@@ -369,7 +379,7 @@ func _ink_line(a: Vector2, b: Vector2, col := INK, w := 2.0) -> void:
 	var pts := PackedVector2Array()
 	for i in n + 1:
 		pts.append(_wob(a.lerp(b, float(i) / n)))
-	draw_polyline(pts, col, w, true)
+	pen.draw_polyline(pts, col, w, true)
 
 func _ink_rect(r: Rect2, col := INK, w := 2.0) -> void:
 	_ink_line(r.position, Vector2(r.end.x, r.position.y), col, w)
@@ -382,7 +392,7 @@ func _ink_circle(c: Vector2, rad: float, col := INK, w := 2.0) -> void:
 	for i in 21:
 		var a := TAU * i / 20.0
 		pts.append(_wob(c + Vector2(cos(a), sin(a)) * rad, 1.0))
-	draw_polyline(pts, col, w, true)
+	pen.draw_polyline(pts, col, w, true)
 
 func _hatch(r: Rect2, step := 9.0, col := INK_SOFT) -> void:
 	var d := -r.size.y
@@ -391,7 +401,7 @@ func _hatch(r: Rect2, step := 9.0, col := INK_SOFT) -> void:
 		var b := Vector2(r.position.x + d + r.size.y, r.position.y)
 		var seg := _clip_diag(a, b, r)
 		if seg.size() == 2:
-			draw_line(seg[0], seg[1], col, 1.0, true)
+			pen.draw_line(seg[0], seg[1], col, 1.0, true)
 		d += step
 
 func _clip_diag(a: Vector2, b: Vector2, r: Rect2) -> PackedVector2Array:
@@ -403,11 +413,12 @@ func _clip_diag(a: Vector2, b: Vector2, r: Rect2) -> PackedVector2Array:
 	return PackedVector2Array([a.lerp(b, t0), a.lerp(b, t1)])
 
 func _draw() -> void:
+	pen = PenMesh.new(self)
 	var b := bounds_px().grow(PAPER_OVERHANG * T)   # paper goes on past the camera limits (e.g. under the card hand)
-	draw_rect(b, PAPER)
+	pen.draw_rect(b, PAPER)
 	var y := b.position.y + 20.0
 	while y < b.end.y:
-		draw_line(Vector2(b.position.x, y), Vector2(b.end.x, y), LINE, 1.0)
+		pen.draw_line(Vector2(b.position.x, y), Vector2(b.end.x, y), LINE, 1.0)
 		y += 32.0
 	_draw_void_hatching()
 	for r in data.rooms:
@@ -423,7 +434,7 @@ func _draw() -> void:
 		_draw_gate(g)
 	if data.has("sign"):
 		var at := Vector2(data.sign[1]) * T
-		draw_string(_font, at + Vector2(-200, -10), data.sign[0], HORIZONTAL_ALIGNMENT_CENTER, 400, 30, INK)
+		pen.draw_string(_font, at + Vector2(-200, -10), data.sign[0], HORIZONTAL_ALIGNMENT_CENTER, 400, 30, INK)
 		_ink_line(at + Vector2(-110, -2), at + Vector2(110, -2), INK, 2.0)
 	for s in data.stairs:
 		if s.dir == "up" or s.dir == "down":   # "out" / "in" = the front door's threshold: nothing to draw
@@ -445,9 +456,11 @@ func _draw() -> void:
 		for cut in r.cuts:
 			if cut.has_point(label_tile):
 				label_tile = Vector2i(r.rect.position.x + 1, cut.end.y + 1) if cut.size.x >= cut.size.y else Vector2i(cut.end.x + 1, r.rect.position.y + 1)
-		draw_string(_font, Vector2(label_tile) * T + Vector2(-6, 6), r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, INK_SOFT)
+		pen.draw_string(_font, Vector2(label_tile) * T + Vector2(-6, 6), r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, INK_SOFT)
 	for d in data.get("decor", []):
 		KinderProps.draw_decor(self, d[0], d[1])
+	pen.flush()
+	pen = null
 
 func _draw_void_hatching() -> void:
 	for y in range(-HATCH_DEPTH, size.y + HATCH_DEPTH):
@@ -483,7 +496,7 @@ func _draw_window(w: Rect2i) -> void:
 	var a := Vector2(w.position) * T
 	var b := Vector2(w.end) * T
 	var r := Rect2(a - Vector2(7, 0), Vector2(14, b.y - a.y)) if vertical else Rect2(a - Vector2(0, 7), Vector2(b.x - a.x, 14))
-	draw_rect(r, Color(0.86, 0.93, 0.98))
+	pen.draw_rect(r, Color(0.86, 0.93, 0.98))
 	_ink_rect(r, INK, 2.5)
 	var mid := r.get_center()
 	if vertical:
@@ -503,7 +516,7 @@ func _draw_window(w: Rect2i) -> void:
 
 ## Wide stone steps going down the page: one tread line every third of a tile, a rail on each side.
 func _draw_steps(r: Rect2) -> void:
-	draw_rect(r, STONE)
+	pen.draw_rect(r, STONE)
 	var yy := r.position.y
 	while yy <= r.end.y + 0.5:
 		_ink_line(Vector2(r.position.x, yy), Vector2(r.end.x, yy), INK if yy == r.position.y else INK_SOFT, 1.5)
@@ -515,27 +528,27 @@ func _draw_steps(r: Rect2) -> void:
 func _draw_gate(g: Rect2i) -> void:
 	var a := Vector2(g.position) * T
 	var b := Vector2(g.end) * T
-	draw_rect(Rect2(a - Vector2(8, 0), Vector2(16, b.y - a.y)), PAPER)
+	pen.draw_rect(Rect2(a - Vector2(8, 0), Vector2(16, b.y - a.y)), PAPER)
 	for x in [a.x - 5.0, a.x + 5.0]:
 		_ink_line(Vector2(x, a.y), Vector2(x, b.y), INK, 2.0)
 	var yy := a.y + 8.0
 	while yy < b.y - 4.0:
-		draw_line(Vector2(a.x - 9, yy), Vector2(a.x + 9, yy), INK, 1.6, true)
-		draw_circle(Vector2(a.x + 9, yy), 1.8, INK)                       # spear tips, toward the street
+		pen.draw_line(Vector2(a.x - 9, yy), Vector2(a.x + 9, yy), INK, 1.6, true)
+		pen.draw_circle(Vector2(a.x + 9, yy), 1.8, INK)                       # spear tips, toward the street
 		yy += 10.0
 	for p in [a, b]:
-		draw_rect(Rect2(p - Vector2(8, 8), Vector2(16, 16)), STONE)
+		pen.draw_rect(Rect2(p - Vector2(8, 8), Vector2(16, 16)), STONE)
 		_ink_rect(Rect2(p - Vector2(8, 8), Vector2(16, 16)), INK, 2.2)
 
 ## The road outside: two kerb lines and a dashed middle line, running down the page.
 func _draw_street(r: Rect2) -> void:
-	draw_rect(r, Color(0.55, 0.55, 0.6, 0.12))
+	pen.draw_rect(r, Color(0.55, 0.55, 0.6, 0.12))
 	_ink_line(r.position, Vector2(r.position.x, r.end.y), INK, 2.0)
 	_ink_line(Vector2(r.end.x, r.position.y), r.end, INK, 2.0)
 	var yy := r.position.y + 10.0
 	var mid := r.get_center().x
 	while yy < r.end.y - 30.0:
-		draw_line(Vector2(mid, yy), Vector2(mid, yy + 30.0), INK_SOFT, 3.0)
+		pen.draw_line(Vector2(mid, yy), Vector2(mid, yy + 30.0), INK_SOFT, 3.0)
 		yy += 60.0
 
 func _draw_stairs(s: Dictionary) -> void:
@@ -551,7 +564,7 @@ func _draw_stairs(s: Dictionary) -> void:
 			var yy := r.position.y + r.size.y * i / steps
 			_ink_line(Vector2(r.position.x, yy), Vector2(r.end.x, yy), INK, 1.5)
 	var label := "UP" if s.dir == "up" else "DOWN"
-	draw_string(_font, r.get_center() + Vector2(-22, 6), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+	pen.draw_string(_font, r.get_center() + Vector2(-22, 6), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 
 ## Grey eraser smudge where the Revisionist rubbed an obstacle away.
 func _draw_smudge(r: Rect2) -> void:
@@ -559,7 +572,7 @@ func _draw_smudge(r: Rect2) -> void:
 	var i := 0
 	while y < r.end.y - 4.0:
 		var dx := 4.0 if i % 2 == 0 else -4.0
-		draw_line(Vector2(r.position.x + 6 + dx, y), Vector2(r.end.x - 6 + dx, y + 3), SMUDGE, 7.0)
+		pen.draw_line(Vector2(r.position.x + 6 + dx, y), Vector2(r.end.x - 6 + dx, y + 3), SMUDGE, 7.0)
 		y += 11.0
 		i += 1
 
@@ -583,32 +596,32 @@ func _tall_shadow(kind: String, r: Rect2) -> void:
 	var inner := r.grow(-4)
 	if _is_round(kind):
 		for k in 3:
-			draw_circle(inner.get_center() + Vector2(6 + k * 4, 8 + k * 5), inner.size.x * 0.45, TALL_SHADOW)
+			pen.draw_circle(inner.get_center() + Vector2(6 + k * 4, 8 + k * 5), inner.size.x * 0.45, TALL_SHADOW)
 	else:
 		for k in 3:
-			draw_rect(Rect2(inner.position + Vector2(6 + k * 4, 8 + k * 5), inner.size), TALL_SHADOW)
+			pen.draw_rect(Rect2(inner.position + Vector2(6 + k * 4, 8 + k * 5), inner.size), TALL_SHADOW)
 
 func _tall_outline(kind: String, r: Rect2) -> void:
 	var inner := r.grow(-4)
 	if _is_round(kind):
-		draw_arc(inner.get_center(), inner.size.x * 0.45, 0, TAU, 32, TALL_INK, 4.0)
+		pen.draw_arc(inner.get_center(), inner.size.x * 0.45, 0, TAU, 32, TALL_INK, 4.0)
 	else:
-		draw_rect(inner, TALL_INK, false, 4.0)
+		pen.draw_rect(inner, TALL_INK, false, 4.0)
 
 func _is_round(kind: String) -> bool:
 	return kind == "column" or kind == "pedestal" or kind == "lamp" or kind in KinderProps.ROUND
 
 func _prop_shadow(r: Rect2) -> void:
-	draw_rect(Rect2(r.position + Vector2(5, 6), r.size), SHADOW)
+	pen.draw_rect(Rect2(r.position + Vector2(5, 6), r.size), SHADOW)
 
 func _draw_chair(c: Vector2, back_dir: Vector2) -> void:
 	# top-down chair: seat square, back rail on the far side, 2 visible leg ticks
 	var seat := Rect2(c - Vector2(9, 9), Vector2(18, 18))
-	draw_rect(seat, WOOD)
+	pen.draw_rect(seat, WOOD)
 	_ink_rect(seat, INK, 1.6)
 	var side := back_dir.orthogonal()
 	var b := c + back_dir * 12.0
-	draw_line(b - side * 10.0, b + side * 10.0, WOOD_DARK, 5.0)
+	pen.draw_line(b - side * 10.0, b + side * 10.0, WOOD_DARK, 5.0)
 	_ink_line(b - side * 10.0, b + side * 10.0, INK, 2.0)
 
 func _draw_obstacle(kind: String, r: Rect2) -> void:
@@ -617,27 +630,27 @@ func _draw_obstacle(kind: String, r: Rect2) -> void:
 		"desk":
 			# wooden desk seen from above: top, darker front edge, papers and an ink pot, a chair behind it
 			_prop_shadow(inner)
-			draw_rect(inner, WOOD)
-			draw_rect(Rect2(inner.position.x, inner.end.y - 7, inner.size.x, 7), WOOD_DARK)
+			pen.draw_rect(inner, WOOD)
+			pen.draw_rect(Rect2(inner.position.x, inner.end.y - 7, inner.size.x, 7), WOOD_DARK)
 			_ink_rect(inner)
 			_ink_line(Vector2(inner.position.x, inner.end.y - 7), Vector2(inner.end.x, inner.end.y - 7), INK, 1.2)
 			var paper := Rect2(inner.position + Vector2(inner.size.x * 0.18, 6), Vector2(18, 14))
-			draw_set_transform(paper.get_center(), -0.15)
-			draw_rect(Rect2(-paper.size * 0.5, paper.size), Color(1, 1, 1, 0.95))
-			draw_rect(Rect2(-paper.size * 0.5, paper.size), INK, false, 1.0)
+			pen.draw_set_transform(paper.get_center(), -0.15)
+			pen.draw_rect(Rect2(-paper.size * 0.5, paper.size), Color(1, 1, 1, 0.95))
+			pen.draw_rect(Rect2(-paper.size * 0.5, paper.size), INK, false, 1.0)
 			for k in 3:
-				draw_line(Vector2(-6, -3 + k * 3), Vector2(6, -3 + k * 3), INK_SOFT, 1.0)
-			draw_set_transform(Vector2.ZERO)
+				pen.draw_line(Vector2(-6, -3 + k * 3), Vector2(6, -3 + k * 3), INK_SOFT, 1.0)
+			pen.draw_set_transform(Vector2.ZERO)
 			var pot := Vector2(inner.end.x - 12, inner.position.y + 12)
-			draw_circle(pot, 4.5, INK)
+			pen.draw_circle(pot, 4.5, INK)
 			_ink_line(pot + Vector2(2, -2), pot + Vector2(10, -12), INK, 1.5)    # quill
 			_draw_chair(Vector2(inner.get_center().x, inner.position.y - 12), Vector2.UP)
 		"table":
 			# big wooden table (judge's bench, map table): panelled front, papers spread, chairs behind
 			_prop_shadow(inner)
-			draw_rect(inner, WOOD)
+			pen.draw_rect(inner, WOOD)
 			var front := Rect2(inner.position.x, inner.end.y - 12, inner.size.x, 12)
-			draw_rect(front, WOOD_DARK)
+			pen.draw_rect(front, WOOD_DARK)
 			_ink_rect(inner, INK, 2.5)
 			_ink_line(front.position, Vector2(front.end.x, front.position.y), INK, 1.5)
 			var x := front.position.x + 22.0
@@ -647,10 +660,10 @@ func _draw_obstacle(kind: String, r: Rect2) -> void:
 			var n := int(inner.size.x / 60.0)
 			for k in n:
 				var pc := Vector2(inner.position.x + (k + 0.5) * inner.size.x / n, inner.position.y + 14 + _rand(r, k) * 6)
-				draw_set_transform(pc, (_rand(r, k + 9) - 0.5) * 0.6)
-				draw_rect(Rect2(-8, -6, 16, 12), Color(1, 1, 1, 0.9))
-				draw_rect(Rect2(-8, -6, 16, 12), INK_SOFT, false, 1.0)
-				draw_set_transform(Vector2.ZERO)
+				pen.draw_set_transform(pc, (_rand(r, k + 9) - 0.5) * 0.6)
+				pen.draw_rect(Rect2(-8, -6, 16, 12), Color(1, 1, 1, 0.9))
+				pen.draw_rect(Rect2(-8, -6, 16, 12), INK_SOFT, false, 1.0)
+				pen.draw_set_transform(Vector2.ZERO)
 			var chairs := maxi(1, int(inner.size.x / 96.0))
 			for k in chairs:
 				_draw_chair(Vector2(inner.position.x + (k + 0.5) * inner.size.x / chairs, inner.position.y - 12), Vector2.UP)
@@ -658,9 +671,9 @@ func _draw_obstacle(kind: String, r: Rect2) -> void:
 			# a pew: seat plank with a backrest along the top, scrolled ends, seat lines between places
 			var seat := inner.grow_individual(0, -12, 0, -4)
 			_prop_shadow(seat)
-			draw_rect(seat, WOOD)
+			pen.draw_rect(seat, WOOD)
 			var back := Rect2(inner.position.x, inner.position.y + 4, inner.size.x, 8)
-			draw_rect(back, WOOD_DARK)
+			pen.draw_rect(back, WOOD_DARK)
 			_ink_rect(seat)
 			_ink_rect(back, INK, 2.0)
 			for end_x in [inner.position.x, inner.end.x]:
@@ -672,7 +685,7 @@ func _draw_obstacle(kind: String, r: Rect2) -> void:
 		"shelf":
 			# bookcase: wooden frame, shelf boards, rows of coloured book spines (some leaning, some gaps)
 			_prop_shadow(inner)
-			draw_rect(inner, WOOD_DARK)
+			pen.draw_rect(inner, WOOD_DARK)
 			var shelf_h := 22.0
 			var row := 0
 			var yy := inner.position.y + 4
@@ -689,9 +702,9 @@ func _draw_obstacle(kind: String, r: Rect2) -> void:
 						var bh := shelf_h - 4 - floorf(_rand(r, row * 7 + k) * 6.0)
 						var col: Color = BOOKS[int(_rand(r, row * 13 + k * 3) * BOOKS.size()) % BOOKS.size()]
 						var book := Rect2(bx, yy + shelf_h - bh - 1, w, bh)
-						draw_rect(book, Color(0.99, 0.97, 0.92))
-						draw_rect(book, col)
-						draw_line(Vector2(bx, book.position.y + 3), Vector2(bx + w, book.position.y + 3), Color(1, 1, 1, 0.5), 1.0)
+						pen.draw_rect(book, Color(0.99, 0.97, 0.92))
+						pen.draw_rect(book, col)
+						pen.draw_line(Vector2(bx, book.position.y + 3), Vector2(bx + w, book.position.y + 3), Color(1, 1, 1, 0.5), 1.0)
 						bx += w + 0.6
 					k += 1
 				_ink_line(Vector2(inner.position.x, yy + shelf_h), Vector2(inner.end.x, yy + shelf_h), INK, 1.5)
@@ -701,7 +714,7 @@ func _draw_obstacle(kind: String, r: Rect2) -> void:
 		"cabinet":
 			# filing cabinet: grey metal, a drawer per tile with a handle and a label slot
 			_prop_shadow(inner)
-			draw_rect(inner, METAL)
+			pen.draw_rect(inner, METAL)
 			_ink_rect(inner, INK, 2.2)
 			var drawers := maxi(1, int(round(inner.size.y / 24.0)))
 			var dh := inner.size.y / drawers
@@ -709,37 +722,37 @@ func _draw_obstacle(kind: String, r: Rect2) -> void:
 				var dr := Rect2(inner.position.x + 4, inner.position.y + k * dh + 3, inner.size.x - 8, dh - 6)
 				_ink_rect(dr, INK_SOFT, 1.2)
 				var c := dr.get_center()
-				draw_rect(Rect2(c + Vector2(-6, -dh * 0.22), Vector2(12, 5)), Color(1, 1, 1, 0.85))
+				pen.draw_rect(Rect2(c + Vector2(-6, -dh * 0.22), Vector2(12, 5)), Color(1, 1, 1, 0.85))
 				_ink_line(c + Vector2(-7, 3), c + Vector2(7, 3), INK, 2.5)
 		"column":
-			draw_circle(r.get_center() + Vector2(4, 5), T * 0.42, SHADOW)
-			draw_circle(r.get_center(), T * 0.42, STONE)
+			pen.draw_circle(r.get_center() + Vector2(4, 5), T * 0.42, SHADOW)
+			pen.draw_circle(r.get_center(), T * 0.42, STONE)
 			_ink_circle(r.get_center(), T * 0.42, INK, 2.5)
 			_ink_circle(r.get_center(), T * 0.28, INK_SOFT, 1.5)
 			for k in 8:                                   # fluting
 				var a := TAU * k / 8.0
-				draw_line(r.get_center() + Vector2(cos(a), sin(a)) * T * 0.3, r.get_center() + Vector2(cos(a), sin(a)) * T * 0.4, INK_SOFT, 1.0)
+				pen.draw_line(r.get_center() + Vector2(cos(a), sin(a)) * T * 0.3, r.get_center() + Vector2(cos(a), sin(a)) * T * 0.4, INK_SOFT, 1.0)
 		"lamp":
 			# street lamp from above: a soft pool of light, the post's base, the lantern's cross
 			var lc := r.get_center()
-			draw_circle(lc, T * 0.95, Color(0.98, 0.86, 0.35, 0.16))
-			draw_circle(lc, T * 0.6, Color(0.98, 0.86, 0.35, 0.2))
-			draw_circle(lc + Vector2(4, 5), T * 0.3, SHADOW)
-			draw_circle(lc, T * 0.3, METAL)
+			pen.draw_circle(lc, T * 0.95, Color(0.98, 0.86, 0.35, 0.16))
+			pen.draw_circle(lc, T * 0.6, Color(0.98, 0.86, 0.35, 0.2))
+			pen.draw_circle(lc + Vector2(4, 5), T * 0.3, SHADOW)
+			pen.draw_circle(lc, T * 0.3, METAL)
 			_ink_circle(lc, T * 0.3, INK, 2.5)
 			_ink_circle(lc, T * 0.12, INK, 1.5)
 			for k in 4:
 				var la := TAU * k / 4.0 + PI * 0.25
-				draw_line(lc + Vector2(cos(la), sin(la)) * T * 0.14, lc + Vector2(cos(la), sin(la)) * T * 0.28, INK, 1.5, true)
+				pen.draw_line(lc + Vector2(cos(la), sin(la)) * T * 0.14, lc + Vector2(cos(la), sin(la)) * T * 0.28, INK, 1.5, true)
 		"pedestal":
 			_prop_shadow(r.grow(-6))
-			draw_rect(r.grow(-6), STONE)
+			pen.draw_rect(r.grow(-6), STONE)
 			_ink_rect(r.grow(-6))
 			_ink_rect(r.grow(-11), INK_SOFT, 1.2)
 			_ink_circle(r.get_center(), T * 0.22, INK, 2.0)
 		"tomb":
 			var top := Rect2(inner.position, Vector2(inner.size.x, inner.size.x))
-			draw_arc(top.get_center() + Vector2(0, 2), inner.size.x * 0.5, PI, TAU, 10, INK, 2.0, true)
+			pen.draw_arc(top.get_center() + Vector2(0, 2), inner.size.x * 0.5, PI, TAU, 10, INK, 2.0, true)
 			_ink_line(Vector2(inner.position.x, top.get_center().y + 2), Vector2(inner.position.x, inner.end.y), INK)
 			_ink_line(Vector2(inner.end.x, top.get_center().y + 2), inner.end, INK)
 			_ink_line(Vector2(inner.position.x, inner.end.y), inner.end, INK)
@@ -753,7 +766,7 @@ func _draw_obstacle(kind: String, r: Rect2) -> void:
 				for j in 25:
 					var a := TAU * j / 24.0
 					pts.append(_wob(c + Vector2(cos(a) * r.size.x * 0.48 * k, sin(a) * r.size.y * 0.46 * k), 2.5))
-				draw_polyline(pts, INK, 1.5 + i * 0.5, true)
+				pen.draw_polyline(pts, INK, 1.5 + i * 0.5, true)
 			_hatch(Rect2(c - r.size * 0.2, r.size * 0.4), 4.0, INK)
 		_:
 			_ink_rect(inner)

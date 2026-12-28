@@ -21,6 +21,7 @@ func _run() -> void:
 	await _test_snip_combo()
 	await _test_left_click_attack()
 	await _test_hit_feel()
+	await _test_hurt_cue()
 	await _test_windup()
 	await _test_combat_feel()
 	await _test_dash()
@@ -5610,6 +5611,38 @@ func _test_hit_feel() -> void:
 	hole.take_damage(0)
 	await _frames(20)
 	_check(hole.global_position == hx, "the Paper Hole is never shoved")
+	feel.reset()
+	feel.enabled = false
+
+func _test_hurt_cue() -> void:
+	print("hurt cue: red flash + squash, red scraps, red strokes at the screen edges")
+	var feel = root.get_node("Feel")
+	await _load_level()
+	var f: Fighter = _main.get_node("Fighter")
+	await _frames(5)
+	feel.enabled = true
+	var scraps := func(): return f.get_parent().get_children().filter(func(n): return n is HitScraps).size()
+	f.block_hits = 1
+	f.take_damage(2)
+	_check(feel.hurt_left == 0.0 and not feel.hurt_edge.visible and scraps.call() == 0, "a blocked hit shows no hurt cue")
+	f.max_health = 100
+	f.heal_full()
+	f.take_damage(1)
+	var one: float = f.sprite.modulate.g
+	_check(is_equal_approx(feel.hurt_strength, 0.25) and one > 0.7 and one < 1.0, "1 damage: a quarter of the red (%.2f)" % feel.hurt_strength)
+	_check(f.sprite.scale.x > 1.1 and feel.hurt_edge.visible and scraps.call() == 1, "she squashes, strokes show, scraps fly off her")
+	await _frames(6)
+	_check(f.sprite.modulate.g < 1.0 and feel.hurt_edge.left > 0.3, "the cue is still on screen 6 frames later (%.2f s left)" % feel.hurt_edge.left)
+	f.take_damage(2)
+	_check(is_equal_approx(feel.hurt_edge.strength, 0.75), "2 more within the second add up: 3 damage = three quarters")
+	f.take_damage(1)
+	_check(feel.hurt_edge.strength == 1.0 and f.sprite.modulate.is_equal_approx(feel.HURT_TINT), "more than 3 within a second = full red")
+	await _frames(70)
+	f.take_damage(1)
+	_check(is_equal_approx(feel.hurt_strength, 0.25), "after a second old hits no longer count")
+	await _frames(60)
+	_check(f.sprite.modulate == Color.WHITE and f.sprite.scale == Vector2.ONE, "she is back to normal after it")
+	_check(not feel.hurt_edge.visible and scraps.call() == 0, "strokes and scraps are gone")
 	feel.reset()
 	feel.enabled = false
 

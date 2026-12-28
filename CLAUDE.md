@@ -504,3 +504,8 @@
   Test: `node tools/away_check.mjs [port] [seconds] [old|once]` (two real muted Edge windows, one minimized; needs the
   web build). Known: a phone or a sleeping computer freezes the page completely, so there the 8 s rule + automatic
   rejoin (O5) still apply.
+- P1 floor drawing (2026-12-28, branch `draw-perf`): the floor sent every pen line as its own draw call (609 to 10,688
+  a frame), the main cause of the online lag. `PenMesh` (`scripts/level/pen_mesh.gd`) gathers a whole floor into a few
+  triangle lists: 16-27 draw calls, same look (under 0.1% of pixels differ visibly). In `FloorView` / `KinderProps`
+  always draw with `pen.draw_*` / `v.pen.draw_*`, never plain `draw_*`. All tests pass. Known: with 150+ ms delay each
+  way the online game still waits (8% of the time in the test).

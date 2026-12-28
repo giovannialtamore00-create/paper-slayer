@@ -21,6 +21,9 @@ func _run() -> void:
 	await _test_snip_combo()
 	await _test_left_click_attack()
 	await _test_hit_feel()
+	await _test_hurt_cue()
+	await _test_boost_fx()
+	await _test_eating()
 	await _test_windup()
 	await _test_combat_feel()
 	await _test_dash()
@@ -2653,7 +2656,7 @@ func _test_fighter_card_sounds() -> void:
 	heard.call("ding", "Obiezione blocks a hit")
 	ui.try_play(deck.hand.find("panino"), {})
 	_check("flip" in sfx.played, "card played -> flip")
-	heard.call("chime", "Heal played")
+	heard.call("eat", "Panino played")
 	f.take_element_hit(1, "ice")
 	heard.call("ding", "ice hit freezes a card")
 	c.game.mana = 0
@@ -5695,6 +5698,92 @@ func _test_hit_feel() -> void:
 	hole.take_damage(0)
 	await _frames(20)
 	_check(hole.global_position == hx, "the Paper Hole is never shoved")
+	feel.reset()
+	feel.enabled = false
+
+## Every card that boosts the fighter has its own look while it is on, and a burst when it is played.
+func _test_boost_fx() -> void:
+	print("boost effects")
+	var missing := []
+	for id in BoostFx.COLORS:
+		var c := await _cards([id])
+		var f: Fighter = c.f
+		var fx: BoostFx = f.get_node("BoostFx")
+		if id == "terremoto":
+			CardLibrary.apply("martellone", {"fighter": f})   # it needs the hammer
+		c.game.add_mana(c.game.MAX_MANA)
+		if not fx.active().is_empty():
+			missing.append(id + " (on before)")
+		if c.ui.try_play(0, {}) != 0 or id not in fx.active() or fx.bursts.size() != 1:
+			missing.append(id)
+		await _frames(3)                                 # both layers draw it without errors
+	_check(missing.is_empty(), "%d boost cards: on her while active, burst when played %s" % [BoostFx.COLORS.size(), missing])
+	var c := await _cards(["shield", "rage", "greed"])
+	var f: Fighter = c.f
+	var fx: BoostFx = f.get_node("BoostFx")
+	_check(f.get_node("BoostFxBack").get_index() < f.body.get_index(), "one layer is drawn behind her")
+	c.ui.try_play(2, {})
+	_check(fx.bursts.is_empty(), "a card that is no boost: no burst")
+	c.ui.try_play(0, {})
+	await _frames(50)
+	_check(fx.bursts.is_empty() and fx.active().size() == 1 and "shield" in fx.active(),"the burst ends, the boost stays")
+	f.shield = 0
+	_check(fx.active().is_empty(), "shield used up: its effect is gone")
+	seed(5)
+	var want := randi()
+	seed(5)
+	fx.burst("rage")
+	f.add_rage(1)
+	EatFx.start(f, "panino")
+	await _frames(5)
+	_check(randi() == want, "the drawings never touch the shared random numbers (online stays in sync)")
+
+## Food cards: eating sound and gesture, also when the play comes from the other player's game.
+func _test_eating() -> void:
+	print("eating")
+	var sfx = root.get_node("Sfx")
+	for id in ["panino", "merenda"]:
+		var c := await _cards([id])
+		var f: Fighter = c.f
+		c.game.add_mana(c.game.MAX_MANA)
+		sfx.played.clear()
+		c.ui.run_play({"play": 0, "id": id})             # how Net runs a play on both games
+		_check("eat" in sfx.played and f.has_node("EatFx"), "%s: eating sound + gesture" % id)
+		var e: EatFx = f.get_node("EatFx")
+		await _frames(9)
+		_check(e.lift() == 1.0 and e.bites() >= 1, "after 0.15 s it is at her mouth")
+		await _frames(12)
+		_check(not f.has_node("EatFx"), "after 0.3 s it is over")
+
+func _test_hurt_cue() -> void:
+	print("hurt cue: red flash + squash, red scraps, red strokes at the screen edges")
+	var feel = root.get_node("Feel")
+	await _load_level()
+	var f: Fighter = _main.get_node("Fighter")
+	await _frames(5)
+	feel.enabled = true
+	var scraps := func(): return f.get_parent().get_children().filter(func(n): return n is HitScraps).size()
+	f.block_hits = 1
+	f.take_damage(2)
+	_check(feel.hurt_left == 0.0 and not feel.hurt_edge.visible and scraps.call() == 0, "a blocked hit shows no hurt cue")
+	f.max_health = 100
+	f.heal_full()
+	f.take_damage(1)
+	var one: float = f.sprite.modulate.g
+	_check(is_equal_approx(feel.hurt_strength, 0.25) and one > 0.7 and one < 1.0, "1 damage: a quarter of the red (%.2f)" % feel.hurt_strength)
+	_check(f.sprite.scale.x > 1.1 and feel.hurt_edge.visible and scraps.call() == 1, "she squashes, strokes show, scraps fly off her")
+	await _frames(6)
+	_check(f.sprite.modulate.g < 1.0 and feel.hurt_edge.left > 0.3, "the cue is still on screen 6 frames later (%.2f s left)" % feel.hurt_edge.left)
+	f.take_damage(2)
+	_check(is_equal_approx(feel.hurt_edge.strength, 0.75), "2 more within the second add up: 3 damage = three quarters")
+	f.take_damage(1)
+	_check(feel.hurt_edge.strength == 1.0 and f.sprite.modulate.is_equal_approx(feel.HURT_TINT), "more than 3 within a second = full red")
+	await _frames(70)
+	f.take_damage(1)
+	_check(is_equal_approx(feel.hurt_strength, 0.25), "after a second old hits no longer count")
+	await _frames(60)
+	_check(f.sprite.modulate == Color.WHITE and f.sprite.scale == Vector2.ONE, "she is back to normal after it")
+	_check(not feel.hurt_edge.visible and scraps.call() == 0, "strokes and scraps are gone")
 	feel.reset()
 	feel.enabled = false
 

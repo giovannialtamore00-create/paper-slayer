@@ -107,6 +107,8 @@ func _ready() -> void:
 		elif arg.begins_with("--play="):             # debug / screenshot: these cards are played at once, `--play=id,id`
 			for id in arg.trim_prefix("--play=").split(","):
 				CardLibrary.apply.call_deferred(id, {"fighter": fighter, "deck": deck})
+		elif arg.begins_with("--fx="):               # screenshot: the burst / eating of these cards starts over and over
+			_loop_card_fx.call_deferred(arg.trim_prefix("--fx=").split(","))
 		elif arg == "--showcase-gear":               # screenshot: boots, Mudino, Palla ombra ring, 2 timed effects
 			for id in ["fast_boost", "mudino", "palla_ombra", "devastazione", "rilassamento"]:
 				CardLibrary.apply(id, {"fighter": fighter})
@@ -117,6 +119,9 @@ func _ready() -> void:
 			pause_menu.open.call_deferred()
 		elif arg == "--showcase-loot":               # screenshot (with --floor=1): smashing a pile (x3) + a reward offer
 			_show_loot.call_deferred()
+		elif arg.begins_with("--showcase-hurt="):    # screenshot: the fighter just took that much damage
+			_show_hurt.call_deferred(int(arg.trim_prefix("--showcase-hurt=")))
+			_shot_frames = 34
 		elif arg == "--showcase-scraps":             # screenshot: hit scraps (ink + paper) next to the fighter
 			_show_scraps.call_deferred()
 
@@ -388,6 +393,16 @@ func _show_scraps() -> void:
 		await get_tree().process_frame     # the dungeon places her first
 	for i in 3:
 		HitScraps.spawn(self, fighter.global_position + Vector2(80 + 70 * i, -30), Vector2.RIGHT)
+
+func _loop_card_fx(ids: PackedStringArray) -> void:
+	for i in 100:
+		CardHandUI.show_card_fx(fighter, ids[i % ids.size()])
+		await get_tree().create_timer(0.7).timeout
+
+func _show_hurt(amount: int) -> void:
+	for i in 28:
+		await get_tree().process_frame     # the dungeon places her first
+	fighter.take_damage(amount)
 
 func spawn_debug_mob(mob_id: String) -> Mob:
 	var dungeon := get_node_or_null("Dungeon") as Dungeon

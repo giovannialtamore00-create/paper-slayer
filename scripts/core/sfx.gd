@@ -57,7 +57,7 @@ func _ready() -> void:
 
 ## Extra sound for a card, on top of the "flip" every played card makes: id -> [sound, pitch].
 const CARD_SOUNDS := {
-	"panino": ["chime", 0.9], "rage": ["thud", 1.3], "shield": ["ding", 0.7],
+	"panino": ["eat", 1.0], "merenda": ["eat", 1.2], "rage": ["thud", 1.3], "shield": ["ding", 0.7],
 	"greed": ["flip", 1.3], "fast_boost": ["whoosh", 1.4],
 	"palla_ombra": ["chime", 0.6], "anatrasportele": ["pop", 1.2], "mudino": ["blip", 1.0],
 	"devastazione": ["tear", 0.7], "rilassamento": ["chime", 0.7], "pioggia_graffette": ["snip", 1.6],
@@ -321,6 +321,7 @@ func _build_sounds() -> void:
 	sounds["chime"] = _wav(_chime(), 0.26, 1800.0, 0.01)
 	sounds["buzz"] = _wav(_buzz(), 0.26, 700.0, 0.012)
 	sounds["tick"] = _wav(_sweep(0.04, 620.0, 520.0), 0.12, 1200.0, 0.005)    # card cursor
+	sounds["eat"] = _wav(_eat(), 0.45, 2200.0, 0.004)                         # food cards
 	var playground := _wav(_playground(), 0.5, 1300.0, 0.003)
 	playground.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	playground.loop_begin = 0
@@ -475,6 +476,27 @@ func _crackle(seconds: float, grain: float, sharpness: float, cutoff: float) -> 
 		y += _lp_coef(cutoff) * (_noise() - y)
 		var p := float(i) / b.size()
 		b[i] = y * level * minf(1.0, p * 8.0) * (1.0 - p * 0.5)
+	return b
+
+## Two crunchy bites timed with EatFx (food at her mouth from 0.12 s, second bite at 0.21 s) and a small gulp.
+func _eat() -> PackedFloat32Array:
+	var b := _buf(0.42)
+	var y := 0.0
+	var level := 0.0
+	var phase := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		if i % int(0.007 * RATE) == 0:
+			level = 0.25 + 0.75 * _rng.randf()   # crunch: noise in uneven grains
+		y += _lp_coef(1800.0) * (_noise() - y)
+		for start in [0.1, 0.21]:
+			var d: float = t - start
+			if d >= 0.0:
+				b[i] += (y * level * 2.0 + sin(TAU * 150.0 * d) * 0.35) * minf(d / 0.006, 1.0) * exp(-d * 32.0)
+		var g := t - 0.32
+		if g >= 0.0:
+			phase += TAU * lerpf(210.0, 330.0, g / 0.1) / RATE
+			b[i] += sin(phase) * sin(PI * minf(g / 0.1, 1.0)) * 0.3
 	return b
 
 ## Slowly wobbling soft noise: a pencil scratching on paper.

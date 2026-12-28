@@ -176,7 +176,7 @@ func _test_sound_system() -> void:
 	_check(players > 0 and all_master, "every sound player uses the Master bus (%d)" % players)
 	_check(sfx.is_muted() and is_equal_approx(sfx.volume(), 0.3), "still muted at 30% after Sfx starts")
 	# Sounds made in code
-	_check(sfx.sounds.size() >= 16 and sfx.sounds.has("step") and sfx.sounds.has("tick"), "%d sounds made in code" % sfx.sounds.size())
+	_check(sfx.sounds.size() >= 15 and sfx.sounds.has("tick"), "%d sounds made in code" % sfx.sounds.size())
 	var all_ok := true
 	for n in sfx.sounds:
 		var w: AudioStreamWAV = sfx.sounds[n]
@@ -185,6 +185,25 @@ func _test_sound_system() -> void:
 			all_ok = false
 			print("    bad sound ", n, " ", secs)
 	_check(all_ok, "every sound has data and lasts under 1 s")
+	# Soft palette: nothing loud, nothing that starts with a crack, no footsteps
+	var loudest := 0.0
+	var hardest := 0.0
+	for n in sfx.sounds:
+		var data: PackedByteArray = sfx.sounds[n].data
+		var before := 0.0
+		for i in data.size() / 2:
+			var v := data.decode_s16(i * 2) / 32767.0
+			loudest = maxf(loudest, absf(v))
+			hardest = maxf(hardest, absf(v - before))
+			before = v
+	_check(loudest <= 0.5, "no sound is louder than half (%.2f)" % loudest)
+	_check(hardest <= 0.2, "no hard clicks (biggest jump %.2f)" % hardest)
+	_check(not sfx.sounds.has("step"), "no footstep sound")
+	sfx._last_frame.clear()
+	var skipped_before: int = sfx.skipped
+	for i in 6:
+		sfx.play("thud")
+	_check(sfx.skipped - skipped_before == 5, "the same sound six times at once plays once")
 	sfx.played.clear()
 	sfx.play("snip")
 	sfx.play("no_such_sound")
@@ -202,8 +221,48 @@ func _test_sound_system() -> void:
 	_check(is_equal_approx(sfx.volume(), 1.0), "volume goes up to 100%")
 	sfx.set_volume(0.3)
 	_check(sfx.is_muted() and is_equal_approx(sfx.volume(), 0.3), "test leaves sound muted at 30%")
+	_test_volume_dial(sfx)
 	sfx.play_next_on_board()
 	_check(sfx.board_name == "snip", "F9 sound board starts at the first sound")
+
+## The round knob on the Options page and at the top right.
+func _test_volume_dial(sfx) -> void:
+	var settings = root.get_node("Settings")
+	var dial = load("res://scripts/ui/volume_dial.gd").new()
+	root.add_child(dial)
+	var ok := true
+	for v in [0.001, 0.01, 0.3, 1.0]:
+		ok = ok and is_equal_approx(snappedf(dial.to_volume(dial.to_turn(v)), 0.0001), v)
+	_check(ok, "dial position and volume match, 0.1% to 100%")
+	var c: Vector2 = dial.size * 0.5
+	var r: float = dial._radius() * 0.8
+	var click := func(at: Vector2, down: bool, button := MOUSE_BUTTON_LEFT):
+		var e := InputEventMouseButton.new()
+		e.button_index = button
+		e.pressed = down
+		e.position = at
+		dial._gui_input(e)
+	var move := func(at: Vector2):
+		var e := InputEventMouseMotion.new()
+		e.position = at
+		dial._gui_input(e)
+	click.call(c + Vector2(0, -r), true)
+	_check(not sfx.is_muted() and is_equal_approx(sfx.volume(), dial.to_volume(0.5)), "dial at the top = half a turn, sound on")
+	move.call(c + Vector2.from_angle(deg_to_rad(45.0)) * r)
+	_check(is_equal_approx(sfx.volume(), 1.0), "dragged to the bottom right = 100%")
+	move.call(c + Vector2.from_angle(deg_to_rad(135.0)) * r)
+	_check(is_equal_approx(sfx.volume(), 1.0), "dragging across the gap doesn't jump to silent")
+	click.call(c, false)
+	move.call(c + Vector2(0, -r))
+	_check(is_equal_approx(sfx.volume(), 1.0), "released: the mouse no longer turns it")
+	click.call(c, true, MOUSE_BUTTON_WHEEL_DOWN)
+	_check(sfx.volume() < 1.0, "wheel down = quieter")
+	click.call(c, true)
+	click.call(c, false)
+	_check(sfx.is_muted(), "clicking the middle turns the sound off")
+	settings.set_sound(false)
+	settings.set_volume(0.3)
+	dial.free()
 
 func _test_fighter_moves() -> void:
 	print("fighter movement")

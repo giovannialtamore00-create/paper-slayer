@@ -1,21 +1,25 @@
 extends Node
 ## Sound effects, all made in code (no sound files). Autoload name: Sfx (after Game).
 ## Everything plays on the Master bus, which Game mutes at start (game rule).
+## The palette is soft on purpose (felt, paper, wood): every sound has its own quiet level, a gentle start and no
+## harsh highs (see _build_sounds), pitches are pulled towards the middle, and quick repeats are skipped.
 ## Keys: M = sound on/off, - / = = volume down / up (0.1% .. 100%), 0 = sound board (plays the next sound).
 ## Use: Sfx.play("snip"). Unknown names are ignored with a warning.
 
 const RATE := 22050
 const POOL_SIZE := 12
 const VOLUME_STEPS: Array[float] = [0.001, 0.003, 0.01, 0.03, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0]
-const PLACEHOLDER_PITCH_JITTER := 0.08   # each play is up to +-8% pitch, so repeats don't sound identical
-const PEAK := 0.8
+const PLACEHOLDER_PITCH_JITTER := 0.05   # each play is up to +-5% pitch, so repeats don't sound identical
+const PLACEHOLDER_PITCH_SOFTEN := 0.5    # 1 = pitches as asked, 0 = always the same pitch (keeps high ones from piercing)
+const PLACEHOLDER_REPEAT_FRAMES := 5     # the same sound again within this many frames is skipped (no machine-gun)
+const PLACEHOLDER_LAYER_GAIN := 0.55     # a second sound on top of another one (cut paper, mob hurt)
 const MAX_LOG := 200
 const DIAL_BRIGHT_TIME := 2.0
-const STEP_DISTANCE := 46.0          # px walked per footstep
-const INK :=Color(0.13, 0.23, 0.55)
 
 var sounds: Dictionary = {}          # name -> AudioStreamWAV
-var played: Array[String] = []       # recent plays, for tests
+var played: Array[String] = []       # recent sounds asked for (skipped repeats too), for tests
+var skipped := 0                     # repeats skipped so far
+var _last_frame: Dictionary = {}     # sound name -> physics frame it last played
 var board_name := ""                 # last sound played by the sound board (key 0)
 const PLACEHOLDER_LOOP_VOLUME := 0.35  # background loops are quiet next to the effects
 var loops: Dictionary = {}           # name -> looping AudioStreamWAV (background sound: "playground")
@@ -27,11 +31,9 @@ var _loop_fade := 1.0                # s for a full fade
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
 var _board_index := -1
-var _dial: Control
+var _dial: VolumeDial
 var _dial_timer := 0.0
 var _rng := RandomNumberGenerator.new()
-var _fighter: Node = null            # for footsteps
-var _step_dist := 0.0
 
 func _ready() -> void:
 	_rng.seed = 7
@@ -89,7 +91,7 @@ func _hook(node: Node) -> void:
 		return
 	if node.has_signal("acted"):   # every Mob
 		node.acted.connect(_on_mob_acted.bind(node))
-		node.hurt.connect(func(_a): play("hit", 1.6))
+		node.hurt.connect(func(_a): play("hit", 1.6, PLACEHOLDER_LAYER_GAIN))
 		node.defeated.connect(func(_m): play("crumple"))
 		return
 	match script.get_global_name():
@@ -106,7 +108,6 @@ func _hook(node: Node) -> void:
 			node.stairs_entered.connect(func(_s): play("flip", 0.7))
 		"Fighter":
 			node.snipped.connect(_on_snipped.bind(node))
-			_fighter = node
 			node.dashed.connect(func(_d): play("whoosh"))
 			node.rolled.connect(func(_d): play("whoosh", 0.7))
 			node.damaged.connect(func(_a): play("hit"))
@@ -143,14 +144,14 @@ func _on_snipped(step: int, hits: int, fighter: Node) -> void:
 	if fighter.has_crayon():       # Act II: the Pastellone scribbles and thumps instead of cutting
 		play("scribble", 0.9 if step >= 3 else 1.2 + 0.1 * step)
 		if hits > 0:
-			play("hit", 0.8)
+			play("hit", 0.8, PLACEHOLDER_LAYER_GAIN)
 		return
 	if step >= 3:
 		play("swish", 0.85)   # spin cut
 	else:
 		play("snip", 1.0 + 0.1 * step)
 	if hits > 0:
-		play("tear", 1.2)
+		play("tear", 1.2, PLACEHOLDER_LAYER_GAIN)
 
 func _on_element_hit(element: String) -> void:
 	if element == "fire":
@@ -164,22 +165,28 @@ func _on_element_hit(element: String) -> void:
 func play_card(id: String) -> void:
 	play("flip")
 	if CARD_SOUNDS.has(id):
-		play(CARD_SOUNDS[id][0], CARD_SOUNDS[id][1])
+		play(CARD_SOUNDS[id][0], CARD_SOUNDS[id][1], 0.8)
 
 # --- public API ---
 
-func play(sound: String, pitch := 1.0) -> void:
+func play(sound: String, pitch := 1.0, gain := 1.0) -> void:
 	if not sounds.has(sound):
 		push_warning("Sfx: no sound named " + sound)
 		return
-	var p := _pool[_next]
-	_next = (_next + 1) % POOL_SIZE
-	p.stream = sounds[sound]
-	p.pitch_scale = pitch * (1.0 + _rng.randf_range(-PLACEHOLDER_PITCH_JITTER, PLACEHOLDER_PITCH_JITTER))
-	p.play()
 	played.append(sound)
 	if played.size() > MAX_LOG:
 		played.remove_at(0)
+	var frame := Engine.get_physics_frames()
+	if _last_frame.has(sound) and frame - _last_frame[sound] < PLACEHOLDER_REPEAT_FRAMES:
+		skipped += 1
+		return
+	_last_frame[sound] = frame
+	var p := _pool[_next]
+	_next = (_next + 1) % POOL_SIZE
+	p.stream = sounds[sound]
+	p.volume_db = linear_to_db(gain)
+	p.pitch_scale = pow(pitch, PLACEHOLDER_PITCH_SOFTEN) * (1.0 + _rng.randf_range(-PLACEHOLDER_PITCH_JITTER, PLACEHOLDER_PITCH_JITTER))
+	p.play()
 
 ## Starts a looping background sound (from `loops`), fading in over `fade` s. One at a time.
 func start_loop(sound: String, fade := 1.0) -> void:
@@ -259,33 +266,26 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("sound_board"):
 		play_next_on_board()
 
-# --- volume dial (top right: speaker, 10 bars, "M") ---
+# --- volume dial (top right; same dial as the Options page, bright for a moment after a change) ---
 
 func _build_dial() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 100
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
-	_dial = Control.new()
-	_dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dial = VolumeDial.new()
+	_dial.compact = true
 	_dial.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_dial.position = Vector2(-150, 36)   # below the debug hint line
-	_dial.size = Vector2(140, 40)
-	_dial.draw.connect(_draw_dial)
+	_dial.position = Vector2(-128, 28)   # left of the health bar
+	_dial.modulate.a = 0.5
 	layer.add_child(_dial)
 
 func _poke_dial() -> void:
 	_dial_timer = DIAL_BRIGHT_TIME
 	if _dial:
+		_dial.modulate.a = 1.0
+		_dial.caption = "" if board_name == "" else "0: " + board_name
 		_dial.queue_redraw()
-
-func _physics_process(delta: float) -> void:
-	if is_instance_valid(_fighter) and not _fighter.dead and not _fighter.is_dashing() and not _fighter.is_rolling():
-		_step_dist += _fighter.velocity.length() * delta
-		if _step_dist >= STEP_DISTANCE:
-			_step_dist = 0.0
-			play("step")
-	else:
-		_step_dist = 0.0
 
 func _process(delta: float) -> void:
 	if loop_name != "":
@@ -297,51 +297,31 @@ func _process(delta: float) -> void:
 	if _dial_timer > 0.0:
 		_dial_timer -= delta
 		if _dial_timer <= 0.0:
+			_dial.modulate.a = 0.5
+			_dial.caption = ""
 			_dial.queue_redraw()
-
-func _draw_dial() -> void:
-	var c := INK
-	c.a = 1.0 if _dial_timer > 0.0 else 0.45
-	# Speaker
-	_dial.draw_rect(Rect2(4, 14, 7, 10), c, false, 2.0)
-	_dial.draw_colored_polygon(PackedVector2Array([Vector2(11, 14), Vector2(20, 7), Vector2(20, 31), Vector2(11, 24)]), c)
-	if is_muted():
-		_dial.draw_line(Vector2(24, 12), Vector2(34, 26), c, 2.5)
-		_dial.draw_line(Vector2(34, 12), Vector2(24, 26), c, 2.5)
-	# Bars: one per volume step, filled up to the current volume
-	var v := volume()
-	for i in VOLUME_STEPS.size():
-		var h := 6.0 + i * 2.2
-		var r := Rect2(40 + i * 8, 31 - h, 5, h)
-		if VOLUME_STEPS[i] <= v + 0.0001 and not is_muted():
-			_dial.draw_rect(r, c)
-		else:
-			_dial.draw_rect(r, c, false, 1.0)
-	var font := ThemeDB.fallback_font
-	_dial.draw_string(font, Vector2(124, 30), "M", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, c)
-	if _dial_timer > 0.0 and board_name != "":
-		_dial.draw_string(font, Vector2(0, 50), "0: " + board_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, c)
 
 # --- sound making ---
 
+## _wav(samples, loudest point 0..1, highs cut above this many Hz, seconds to fade in).
+## Things heard all the time (cursor, snip, cards) are the quietest; rare heavy moments may be a bit louder.
 func _build_sounds() -> void:
-	sounds["snip"] = _wav(_snip())
-	sounds["swish"] = _wav(_swish(0.2, 900.0, 4200.0))
-	sounds["whoosh"] = _wav(_swish(0.32, 400.0, 1800.0))
-	sounds["thud"] = _wav(_thud(0.3, 110.0))
-	sounds["hit"] = _wav(_hit())
-	sounds["pop"] = _wav(_sweep(0.07, 900.0, 250.0))
-	sounds["blip"] = _wav(_sweep(0.05, 1300.0, 1250.0))
-	sounds["flip"] = _wav(_flip())
-	sounds["crumple"] = _wav(_crackle(0.35, 0.006, 3.0, 2500.0))
-	sounds["tear"] = _wav(_crackle(0.3, 0.002, 2.0, 6000.0))
-	sounds["scribble"] = _wav(_scribble())
-	sounds["ding"] = _wav(_ding())
-	sounds["chime"] = _wav(_chime())
-	sounds["buzz"] = _wav(_buzz())
-	sounds["step"] = _wav(_thud(0.07, 240.0))              # soft paper footstep
-	sounds["tick"] = _wav(_sweep(0.03, 1800.0, 1700.0))    # card cursor
-	var playground := _wav(_playground())
+	sounds["snip"] = _wav(_snip(), 0.30, 2400.0, 0.003)
+	sounds["swish"] = _wav(_swish(0.22, 300.0, 1500.0), 0.24, 1800.0, 0.02)
+	sounds["whoosh"] = _wav(_swish(0.34, 200.0, 900.0), 0.28, 1200.0, 0.03)
+	sounds["thud"] = _wav(_thud(0.3, 80.0), 0.48, 500.0, 0.006)
+	sounds["hit"] = _wav(_hit(), 0.38, 900.0, 0.004)
+	sounds["pop"] = _wav(_sweep(0.09, 480.0, 210.0), 0.26, 1200.0, 0.006)
+	sounds["blip"] = _wav(_sweep(0.07, 420.0, 390.0), 0.16, 1000.0, 0.01)
+	sounds["flip"] = _wav(_flip(), 0.24, 2200.0, 0.004)
+	sounds["crumple"] = _wav(_crackle(0.32, 0.012, 2.0, 1500.0), 0.26, 1600.0, 0.015)
+	sounds["tear"] = _wav(_crackle(0.22, 0.006, 1.5, 2000.0), 0.24, 1900.0, 0.012)
+	sounds["scribble"] = _wav(_scribble(), 0.20, 1600.0, 0.02)
+	sounds["ding"] = _wav(_ding(), 0.24, 1800.0, 0.008)
+	sounds["chime"] = _wav(_chime(), 0.26, 1800.0, 0.01)
+	sounds["buzz"] = _wav(_buzz(), 0.26, 700.0, 0.012)
+	sounds["tick"] = _wav(_sweep(0.04, 620.0, 520.0), 0.12, 1200.0, 0.005)    # card cursor
+	var playground := _wav(_playground(), 0.5, 1300.0, 0.003)
 	playground.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	playground.loop_begin = 0
 	playground.loop_end = playground.data.size() / 2
@@ -377,20 +357,28 @@ func _playground() -> PackedFloat32Array:
 		b[creak_at + i] += (sin(cp) + 0.4 * sin(cp * 3.0)) * sin(PI * x) * 0.05
 	return b
 
-func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:
+## Raw samples -> sound: two gentle low-pass passes, then the asked level, a soft start and a soft end.
+func _wav(samples: PackedFloat32Array, level: float, cutoff: float, attack: float) -> AudioStreamWAV:
+	var k := _lp_coef(cutoff)
+	for _pass in 2:
+		var y := 0.0
+		for i in samples.size():
+			y += (samples[i] - y) * k
+			samples[i] = y
+	var fade_in := clampi(int(attack * RATE), 1, samples.size() / 3)
+	for i in fade_in:
+		samples[i] *= 0.5 - 0.5 * cos(PI * i / fade_in)
 	var peak := 0.0001
 	for s in samples:
 		peak = maxf(peak, absf(s))
-	var gain := PEAK / peak
-	var fade := mini(64, samples.size() / 4)   # a few samples of fade at both ends: no clicks
+	var gain := level / peak
+	var fade_out := mini(int(0.015 * RATE), samples.size() / 4)
 	var data := PackedByteArray()
 	data.resize(samples.size() * 2)
 	for i in samples.size():
 		var f := 1.0
-		if i < fade:
-			f = float(i) / fade
-		elif i >= samples.size() - fade:
-			f = float(samples.size() - 1 - i) / fade
+		if i >= samples.size() - fade_out:
+			f = float(samples.size() - 1 - i) / fade_out
 		data.encode_s16(i * 2, int(clampf(samples[i] * gain * f, -1.0, 1.0) * 32767.0))
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
@@ -410,7 +398,7 @@ func _noise() -> float:
 func _lp_coef(cutoff: float) -> float:
 	return 1.0 - exp(-TAU * cutoff / RATE)
 
-## Two short metal clicks: scissor blades closing.
+## Two short dull clicks: scissors closing on paper.
 func _snip() -> PackedFloat32Array:
 	var b := _buf(0.1)
 	for i in b.size():
@@ -418,7 +406,7 @@ func _snip() -> PackedFloat32Array:
 		for start in [0.0, 0.045]:
 			var d: float = t - start
 			if d >= 0.0:
-				b[i] += (_noise() * 0.6 + sin(TAU * 3400.0 * d) * 0.8) * exp(-d * 260.0)
+				b[i] += (_noise() * 0.9 + sin(TAU * 900.0 * d) * 0.5) * exp(-d * 150.0)
 	return b
 
 ## Filtered noise that opens and closes: a swing through the air.
@@ -450,8 +438,8 @@ func _hit() -> PackedFloat32Array:
 	var phase := 0.0
 	for i in b.size():
 		var t := float(i) / RATE
-		phase += TAU * lerpf(220.0, 80.0, t / 0.16) / RATE
-		b[i] = sin(phase) * exp(-t * 22.0) + _noise() * exp(-t * 90.0) * 0.9
+		phase += TAU * lerpf(170.0, 75.0, t / 0.16) / RATE
+		b[i] = sin(phase) * exp(-t * 22.0) + _noise() * exp(-t * 70.0) * 0.4
 	return b
 
 ## Sine sliding from one pitch to another: pops, blips.
@@ -472,7 +460,7 @@ func _flip() -> PackedFloat32Array:
 		var t := float(i) / RATE
 		var x := _noise() * (exp(-t * 120.0) + 0.7 * exp(-maxf(t - 0.04, 0.0) * 140.0) * (1.0 if t > 0.04 else 0.0))
 		y += _lp_coef(5000.0) * (x - y)
-		b[i] = x - y * 0.5
+		b[i] = y
 	return b
 
 ## Noise cut into random-loudness grains: paper crumpling or tearing.
@@ -489,44 +477,43 @@ func _crackle(seconds: float, grain: float, sharpness: float, cutoff: float) -> 
 		b[i] = y * level * minf(1.0, p * 8.0) * (1.0 - p * 0.5)
 	return b
 
-## Wobbling soft noise: a pen scratching on paper.
+## Slowly wobbling soft noise: a pencil scratching on paper.
 func _scribble() -> PackedFloat32Array:
 	var b := _buf(0.35)
 	var y := 0.0
 	for i in b.size():
 		var t := float(i) / RATE
 		y += _lp_coef(3000.0) * (_noise() - y)
-		var wob := 0.5 + 0.5 * sin(TAU * (13.0 + 5.0 * sin(TAU * 2.0 * t)) * t)
-		b[i] = y * wob
+		var wob := 0.5 + 0.5 * sin(TAU * (9.0 + 3.0 * sin(TAU * 2.0 * t)) * t)
+		b[i] = y * wob * (1.0 - t / 0.35)
 	return b
 
-## Bell: a good thing happened.
+## Small wooden bell (like a kalimba): a good thing happened.
 func _ding() -> PackedFloat32Array:
 	var b := _buf(0.6)
 	for i in b.size():
 		var t := float(i) / RATE
-		b[i] = (sin(TAU * 1046.0 * t) + 0.4 * sin(TAU * 1568.0 * t) + 0.2 * sin(TAU * 2093.0 * t)) * exp(-t * 6.0)
+		b[i] = sin(TAU * 523.0 * t) * exp(-t * 7.0) + 0.18 * sin(TAU * 1046.0 * t) * exp(-t * 14.0)
 	return b
 
-## Three rising notes: a reward or a power up.
+## Three rising soft notes: a reward or a power up.
 func _chime() -> PackedFloat32Array:
-	var b := _buf(0.5)
-	var notes := [784.0, 988.0, 1175.0]
+	var b := _buf(0.65)
+	var notes := [392.0, 494.0, 587.0]
 	for i in b.size():
 		var t := float(i) / RATE
 		for n in notes.size():
-			var d: float = t - n * 0.08
+			var d: float = t - n * 0.09
 			if d >= 0.0:
-				b[i] += sin(TAU * notes[n] * d) * exp(-d * 9.0)
+				b[i] += sin(TAU * notes[n] * d) * minf(d / 0.01, 1.0) * exp(-d * 8.0)
 	return b
 
-## Low flat buzz: refused, not allowed.
+## Two low soft notes going down ("nuh-uh"): refused, not allowed.
 func _buzz() -> PackedFloat32Array:
-	var b := _buf(0.18)
-	var y := 0.0
+	var b := _buf(0.24)
 	for i in b.size():
 		var t := float(i) / RATE
-		var sq := 1.0 if fmod(t * 120.0, 1.0) < 0.5 else -1.0
-		y += _lp_coef(1500.0) * (sq - y)
-		b[i] = y
+		var d := fmod(t, 0.12)
+		var freq := 196.0 if t < 0.12 else 156.0
+		b[i] = (sin(TAU * freq * d) + 0.25 * sin(TAU * freq * 2.0 * d)) * sin(PI * d / 0.12)
 	return b

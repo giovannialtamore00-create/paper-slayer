@@ -504,8 +504,14 @@
   Test: `node tools/away_check.mjs [port] [seconds] [old|once]` (two real muted Edge windows, one minimized; needs the
   web build). Known: a phone or a sleeping computer freezes the page completely, so there the 8 s rule + automatic
   rejoin (O5) still apply.
-- P1 floor drawing (2026-12-28, branch `draw-perf`): the floor sent every pen line as its own draw call (609 to 10,688
+- P1 floor drawing (2026-12-28, branch `draw-perf`, merged into main): the floor sent every pen line as its own draw call (609 to 10,688
   a frame), the main cause of the online lag. `PenMesh` (`scripts/level/pen_mesh.gd`) gathers a whole floor into a few
   triangle lists: 16-27 draw calls, same look (under 0.1% of pixels differ visibly). In `FloorView` / `KinderProps`
   always draw with `pen.draw_*` / `v.pen.draw_*`, never plain `draw_*`. All tests pass. Known: with 150+ ms delay each
   way the online game still waits (8% of the time in the test).
+- S5 Soft sounds done (branch `sound-rework`, merged into main 2026-12-28): all 15 sounds rebuilt soft (each has its
+  own level, highs cut, gentle start: `Sfx._build_sounds()`), footsteps removed, the same sound within
+  `PLACEHOLDER_REPEAT_FRAMES` is skipped, high / low pitches pulled to the middle. New sounds must go through
+  `_wav(samples, level, cutoff, attack)`, level <= 0.5 (tested). Volume = round knob `VolumeDial`
+  (`scripts/ui/volume_dial.gd`), big in Options, small top right: drag, wheel, left / right; middle = on/off; turning it
+  switches the sound on. 1621 checks pass.

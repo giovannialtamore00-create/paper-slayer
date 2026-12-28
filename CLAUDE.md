@@ -545,3 +545,7 @@
   Panino and Merenda: she brings the food to her mouth, two bites, crumbs (`eat_fx.gd`, `PLACEHOLDER_EAT_TIME` 0.3 s;
   drawing only, she keeps moving and fighting) + new sound "eat", played on both games online. Screenshots:
   `--play=<ids>` (boost on), `--fx=<ids>` (burst / eating over and over). All 117 tests pass.
+- G5 Greed (2026-12-28, merged into main): a kill of the fighter's draws a free card (lost if the hand is full), at most
+  once per 10 s; each extra Greed played cuts 2 s, level 5 = 2 s, then refused (`scripts/cards/greed_effect.gd`).
+  Stays on for the run, takes no passive slot, level carried across acts / rejoin. Coins around her = levels, faded
+  while on cooldown (`BoostFx.COLORS` = 20 cards).

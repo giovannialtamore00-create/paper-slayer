@@ -21,6 +21,10 @@ func _run() -> void:
 	await _test_snip_combo()
 	await _test_left_click_attack()
 	await _test_hit_feel()
+	await _test_hurt_cue()
+	await _test_boost_fx()
+	await _test_eating()
+	await _test_windup()
 	await _test_combat_feel()
 	await _test_dash()
 	await _test_attack_lunge()
@@ -113,6 +117,7 @@ func _run() -> void:
 	await _test_online_same_game()
 	await _test_online_same_fight()
 	await _test_online_resync_and_leave()
+	await _test_online_shared_fight()
 	await _test_online_slow_loading_partner()
 	await _test_online_host_migration()
 	await _test_online_rejoin_as_guest()
@@ -155,6 +160,7 @@ func _load_main() -> Fighter:
 func _test_setup() -> void:
 	print("setup")
 	root.get_node("Feel").enabled = false   # hit stop would shift exact frame counts; _test_hit_feel turns it on
+	Mob.windup_scale = 0.0                  # attacks at the drawing's own times; _test_windup turns it on
 	_check(root.has_node("Game") and root.has_node("InputSetup"), "autoloads present")
 	for a in ["fighter_left", "fighter_attack_1", "fighter_dash", "fighter_ability_1", "cards_play", "cards_cursor_up", "restart"]:
 		_check(InputMap.has_action(a), "action " + a)
@@ -2661,7 +2667,7 @@ func _test_fighter_card_sounds() -> void:
 	heard.call("ding", "Obiezione blocks a hit")
 	ui.try_play(deck.hand.find("panino"), {})
 	_check("flip" in sfx.played, "card played -> flip")
-	heard.call("chime", "Heal played")
+	heard.call("eat", "Panino played")
 	f.take_element_hit(1, "ice")
 	heard.call("ding", "ice hit freezes a card")
 	c.game.mana = 0
@@ -4720,12 +4726,14 @@ func _test_online_cards() -> void:
 	_check(deck.played.has("rage") and not deck.hand.has("rage"), "partner's play finds its card by name")
 	# the input delay follows the connection: up at once on a slow ping, down one tick per good ping
 	net._adapt_delay(300)
-	_check(net.input_delay == 11, "a 300 ms ping raises the input delay to 11 ticks (now %d)" % net.input_delay)
+	_check(net.input_delay == 10, "a 300 ms ping raises the input delay to 10 ticks (now %d)" % net.input_delay)
+	net._adapt_delay(2000)
+	_check(net.input_delay == 10, "one slow ping alone does not raise it")
 	net._adapt_delay(2000)
 	_check(net.input_delay == net.PLACEHOLDER_MAX_INPUT_DELAY, "a huge ping stops at the max delay")
-	for i in 5:
+	for i in 7:
 		net._adapt_delay(10)
-	_check(net.input_delay == net.PLACEHOLDER_MAX_INPUT_DELAY - 1, "stays up while the slow ping is among the last 5, then lowers one tick")
+	_check(net.input_delay == net.PLACEHOLDER_MAX_INPUT_DELAY - 1, "stays up while two slow pings are among the last 8, then lowers one tick")
 	for i in 20:
 		net._adapt_delay(10)
 	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY, "never below the minimum delay")
@@ -4738,10 +4746,25 @@ func _test_online_cards() -> void:
 	for i in 10:
 		net._adapt_delay(10)
 	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY + 1, "the delay does not shrink right after a stall")
+	for i in 20:
+		net._widen_after_stall()
+	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY + net.MAX_EXTRA, "waits never push it to the maximum")
+	net._extra_delay = 1
+	net.input_delay = net.PLACEHOLDER_INPUT_DELAY + 1
 	net._no_shrink_until = 0
 	net._adapt_delay(10)
 	_check(net.input_delay == net.PLACEHOLDER_INPUT_DELAY, "after the hold it shrinks again")
-	_check(NetLink.ICE["iceServers"].any(func(s): return str(s["urls"]).contains("turn:")), "a TURN relay is listed for strict networks")
+	net._last_frame_ms = 1000
+	net._note_freeze(1016)
+	_check(not net._froze, "a normal frame is not a freeze")
+	net._note_freeze(1300)
+	net._note_freeze(1300)
+	_check(net._froze, "a window that stood still is noticed, for every tick of that frame")
+	net._note_freeze(1316)
+	_check(not net._froze, "and pings count again on the next frame")
+	var ice: Dictionary = NetLink.ice_config('{"iceServers": [{"urls": ["turn:example.test:3478"], "username": "u", "credential": "c"}]}')
+	_check(ice.iceServers.size() == 2 and str(ice.iceServers[1]["urls"]).contains("turn:"), "the relay pass is used for strict networks")
+	_check(NetLink.ice_config("none").iceServers.size() == 1, "without a relay pass the direct way is still tried")
 
 ## Same seed and same inputs = same game (what keeps two screens together).
 func _online_run(the_seed: int) -> Array:
@@ -4773,13 +4796,30 @@ func _test_online_resync_and_leave() -> void:
 	var fake = await _start_online(net.ROLE_CARDS, false)
 	var f: Fighter = _main.get_node("Fighter")
 	await _frames(5)
-	var snap: Array = _main.snapshot()
-	snap[0] = f.global_position + Vector2(40, 0)
+	var spot := f.global_position + Vector2(40, 0)
 	var next: int = (net.tick / net.HASH_EVERY + 1) * net.HASH_EVERY
-	fake.push([&"H", next, 12345, snap])
-	await _frames(net.HASH_EVERY + 5)
-	_check(net.desyncs == 1 and net.corrections == 1, "a different state is noticed and fixed")
-	_check(f.global_position.distance_to(snap[0]) < 30.0, "guest takes the host's fighter position")
+	fake.push([&"H", next, 12345])
+	var at := -1                                     # the tick the guest asked the repair for
+	for i in net.HASH_EVERY + 10:
+		await physics_frame
+		for t in net._local:
+			if net._local[t][4].any(func(c): return c.has("repair")):
+				at = t
+	_check(net.desyncs == 1 and at > 0 and net.tick == at and paused, "a different state is noticed; the game stops at the repair's tick for the host's state")
+	var st: Dictionary = _main.full_state()
+	st.fighter.position += spot - f.global_position
+	st.fighter.health = 3
+	st.game.mana = 7.0
+	st.deck.hand = ["rage", "panino"]
+	st.deck.hand_state = []
+	st.freeze = 0
+	st.carried = 0
+	st.seeds = 0
+	fake.push([&"Z", at, bytes_to_var(var_to_bytes(st))])
+	await _frames(3)
+	_check(net.corrections == 1 and net.tick > at and not paused, "the host's state came: the game goes on")
+	_check(f.global_position.distance_to(spot) < 2.0 and f.health == 3 and absf(Game_mana() - 7.0) < 0.1, "guest takes the host's fighter and mana")
+	_check(Array(_main.deck.hand) == ["rage", "panino"], "and the host's hand")
 	fake.push([&"B"])
 	await _frames(3)
 	_check(net.partner_left and paused, "partner leaving stops the game")
@@ -4791,6 +4831,56 @@ func _test_online_resync_and_leave() -> void:
 	input_setup.build()
 	var devs := InputMap.action_get_events("cards_play").filter(func(e): return e is InputEventJoypadButton).map(func(e): return e.device)
 	_check(devs == [input_setup.CARDS_PAD], "local controls come back after online")
+
+func Game_mana() -> float:
+	return root.get_node("Game").mana
+
+## What used to differ on the two screens: mouse aim, hit stop, shredding, mobs dead on one side only.
+func _test_online_shared_fight() -> void:
+	print("online: aim, hit stop, shred and mobs are shared")
+	var fake = await _start_online(net.ROLE_CARDS, true)
+	var f: Fighter = _main.get_node("Fighter")
+	f.aim_with_mouse = true                          # this (card player's) mouse must not count
+	await _frames(3)
+	_check(net.fighter_aim() == Vector2.ZERO, "the card player's own mouse never aims the fighter")
+	net._cur_aim = net.AIM_STEPS / 4
+	f.aim()
+	_check(f.facing.distance_to(Vector2.DOWN) < 0.01, "she faces where the fighter player's mouse points")
+	var feel = root.get_node("Feel")
+	feel.enabled = true
+	var t0: int = net.tick
+	feel.hit(0.05, 0.0)
+	await physics_frame
+	_check(paused and Engine.time_scale == 1.0, "online hit stop stops the game instead of slowing time")
+	await _frames(4)
+	_check(not paused and net.tick >= t0 + 4, "for 3 ticks, and the ticks keep running")
+	feel.enabled = false
+	feel.reset()
+	var n: int = _main.deck.hand.size()
+	_main.hand_ui.shred_hand()
+	_check(_main.deck.hand.size() == n, "shredding is sent, not done at once")
+	await _frames(net.PLACEHOLDER_INPUT_DELAY + 3)
+	_check(_main.deck.hand.is_empty(), "then both games shred")
+	var d = _main.get_node_or_null("Dungeon")
+	if d:
+		d.go_to_floor(1, d.arrival_tile(1))
+		await _frames(2)
+		var before: int = _main._enemies().size()
+		var st: Dictionary = bytes_to_var(var_to_bytes(_main.full_state()))
+		var host_hash: int = _main.state_hash()
+		var gone: Mob = _main._enemies()[0]
+		gone.execute()                               # dead here, alive on the host
+		await _frames(2)
+		_check(_main._enemies().size() == before - 1, "a mob is missing here")
+		_main.apply_full_state(st)
+		_check(_main._enemies().size() == before, "the repair brings it back")
+		_check(_main.state_hash() == host_hash, "and the two games are exactly the same again, mob order too")
+		await _frames(2)
+		st.mobs.remove_at(0)                         # dead on the host, alive here
+		_main.apply_full_state(st)
+		await _frames(2)
+		_check(_main._enemies().size() == before - 1, "a mob dead on the host dies here too")
+	net._reset_session()
 
 ## Host crashes: the guest takes the room code (becomes host), the partner rejoins, both restart
 ## from the guest's progress; the fight in the room resets.
@@ -5902,6 +5992,111 @@ func _test_hit_feel() -> void:
 	_check(hole.global_position == hx, "the Paper Hole is never shoved")
 	feel.reset()
 	feel.enabled = false
+
+## Every card that boosts the fighter has its own look while it is on, and a burst when it is played.
+func _test_boost_fx() -> void:
+	print("boost effects")
+	var missing := []
+	for id in BoostFx.COLORS:
+		var c := await _cards([id])
+		var f: Fighter = c.f
+		var fx: BoostFx = f.get_node("BoostFx")
+		if id == "terremoto":
+			CardLibrary.apply("martellone", {"fighter": f})   # it needs the hammer
+		c.game.add_mana(c.game.MAX_MANA)
+		if not fx.active().is_empty():
+			missing.append(id + " (on before)")
+		if c.ui.try_play(0, {}) != 0 or id not in fx.active() or fx.bursts.size() != 1:
+			missing.append(id)
+		await _frames(3)                                 # both layers draw it without errors
+	_check(missing.is_empty(), "%d boost cards: on her while active, burst when played %s" % [BoostFx.COLORS.size(), missing])
+	var c := await _cards(["shield", "rage", "greed"])
+	var f: Fighter = c.f
+	var fx: BoostFx = f.get_node("BoostFx")
+	_check(f.get_node("BoostFxBack").get_index() < f.body.get_index(), "one layer is drawn behind her")
+	c.ui.try_play(2, {})
+	_check(fx.bursts.is_empty(), "a card that is no boost: no burst")
+	c.ui.try_play(0, {})
+	await _frames(50)
+	_check(fx.bursts.is_empty() and fx.active().size() == 1 and "shield" in fx.active(),"the burst ends, the boost stays")
+	f.shield = 0
+	_check(fx.active().is_empty(), "shield used up: its effect is gone")
+	seed(5)
+	var want := randi()
+	seed(5)
+	fx.burst("rage")
+	f.add_rage(1)
+	EatFx.start(f, "panino")
+	await _frames(5)
+	_check(randi() == want, "the drawings never touch the shared random numbers (online stays in sync)")
+
+## Food cards: eating sound and gesture, also when the play comes from the other player's game.
+func _test_eating() -> void:
+	print("eating")
+	var sfx = root.get_node("Sfx")
+	for id in ["panino", "merenda"]:
+		var c := await _cards([id])
+		var f: Fighter = c.f
+		c.game.add_mana(c.game.MAX_MANA)
+		sfx.played.clear()
+		c.ui.run_play({"play": 0, "id": id})             # how Net runs a play on both games
+		_check("eat" in sfx.played and f.has_node("EatFx"), "%s: eating sound + gesture" % id)
+		var e: EatFx = f.get_node("EatFx")
+		await _frames(9)
+		_check(e.lift() == 1.0 and e.bites() >= 1, "after 0.15 s it is at her mouth")
+		await _frames(12)
+		_check(not f.has_node("EatFx"), "after 0.3 s it is over")
+
+func _test_hurt_cue() -> void:
+	print("hurt cue: red flash + squash, red scraps, red strokes at the screen edges")
+	var feel = root.get_node("Feel")
+	await _load_level()
+	var f: Fighter = _main.get_node("Fighter")
+	await _frames(5)
+	feel.enabled = true
+	var scraps := func(): return f.get_parent().get_children().filter(func(n): return n is HitScraps).size()
+	f.block_hits = 1
+	f.take_damage(2)
+	_check(feel.hurt_left == 0.0 and not feel.hurt_edge.visible and scraps.call() == 0, "a blocked hit shows no hurt cue")
+	f.max_health = 100
+	f.heal_full()
+	f.take_damage(1)
+	var one: float = f.sprite.modulate.g
+	_check(is_equal_approx(feel.hurt_strength, 0.25) and one > 0.7 and one < 1.0, "1 damage: a quarter of the red (%.2f)" % feel.hurt_strength)
+	_check(f.sprite.scale.x > 1.1 and feel.hurt_edge.visible and scraps.call() == 1, "she squashes, strokes show, scraps fly off her")
+	await _frames(6)
+	_check(f.sprite.modulate.g < 1.0 and feel.hurt_edge.left > 0.3, "the cue is still on screen 6 frames later (%.2f s left)" % feel.hurt_edge.left)
+	f.take_damage(2)
+	_check(is_equal_approx(feel.hurt_edge.strength, 0.75), "2 more within the second add up: 3 damage = three quarters")
+	f.take_damage(1)
+	_check(feel.hurt_edge.strength == 1.0 and f.sprite.modulate.is_equal_approx(feel.HURT_TINT), "more than 3 within a second = full red")
+	await _frames(70)
+	f.take_damage(1)
+	_check(is_equal_approx(feel.hurt_strength, 0.25), "after a second old hits no longer count")
+	await _frames(60)
+	_check(f.sprite.modulate == Color.WHITE and f.sprite.scale == Vector2.ONE, "she is back to normal after it")
+	_check(not feel.hurt_edge.visible and scraps.call() == 0, "strokes and scraps are gone")
+	feel.reset()
+	feel.enabled = false
+
+func _test_windup() -> void:
+	print("wind-up: enemies hold the wound-up pose before attacking")
+	var k := PencilKnight.new()
+	var f := Fighter.new()
+	f.position = Vector2(300, 0)
+	root.add_child(f)
+	root.add_child(k)
+	Mob.windup_scale = 1.0
+	k.activate(f)
+	await _frames(80)                        # 1.33 s: past the old launch time (1.2 s)
+	_check(k.charges == 0 and k.windup_left > 0.0 and is_equal_approx(k.loop_t, 1.16), "the knight is still leaned back (%.2f s left)" % k.windup_left)
+	_check(k.velocity == Vector2.ZERO, "and stands still while he winds up")
+	await _frames(35)                        # 1.92 s: 1.2 + 0.7 s hold = launch at 1.9 s
+	_check(k.charges == 1, "then he charges")
+	Mob.windup_scale = 0.0
+	k.queue_free()
+	f.queue_free()
+	await _frames(2)
 
 func _test_combat_feel() -> void:
 	print("combat feel: mouse aim, dash buffer, quick start / stop, hit scraps")

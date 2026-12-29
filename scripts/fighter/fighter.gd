@@ -175,11 +175,9 @@ func _input(event: InputEvent) -> void:
 
 ## Turns her toward the mouse cursor (only with keyboard + mouse). Called as an attack starts.
 func aim() -> void:
-	if not aim_with_mouse or not is_inside_tree():
-		return
-	var to := get_global_mouse_position() - global_position
-	if to.length() > 4.0:
-		facing = to.normalized()
+	var dir := FighterInput.aim(self)
+	if dir != Vector2.ZERO:
+		facing = dir
 
 ## Where a shot leaving from `offset` (her hand) flies: through the mouse cursor, else where she faces.
 func aim_from(offset: Vector2) -> Vector2:
@@ -215,6 +213,7 @@ func _ready() -> void:
 	sprite.position = Vector2(0, HERO_PIVOT / PLACEHOLDER_HERO_SCALE)   # feet back on the fighter's position
 	body.add_child(sprite)
 	_load_hero()
+	BoostFx.attach(self)                 # what the card boosts look like on her
 
 func _load_hero() -> void:
 	for set_id in ["idle", "walk", "attack"]:
@@ -316,7 +315,7 @@ func _physics_process(delta: float) -> void:
 	if rooted or napping:
 		dir = Vector2.ZERO
 	# With mouse aim she keeps facing the cursor through a swing (walking does not turn her mid-swing).
-	if dir != Vector2.ZERO and not is_dashing() and not (aim_with_mouse and is_attacking()):
+	if dir != Vector2.ZERO and not is_dashing() and not (is_attacking() and FighterInput.aim(self) != Vector2.ZERO):
 		facing = dir.normalized()
 	if FighterInput.pressed("fighter_dash") and not dash(dir):
 		_dash_buffer = PLACEHOLDER_DASH_BUFFER

@@ -3,6 +3,7 @@ class_name BubbleBottle
 ## Kindergarten K05, Flacone delle Bolle: breathes in, then blows 3 big slow soap bubbles toward the fighter
 ## (SoapBubble: a touch traps her, an attack or a dash pops it). "PLOP PLOP!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 10
 const PLACEHOLDER_SPEED := 55.0
 const PLACEHOLDER_KEEP_DISTANCE := 220.0
@@ -23,6 +24,7 @@ func _init() -> void:
 	bubble_text = "PLOP PLOP!"
 	bubble_at = 1.76                        # sketch: bubble pops at 44 %
 	events = {"blow1": 1.5, "blow2": 1.75, "blow3": 2.0}   # sketch: the bubbles leave 0.25 s apart
+	windups = {1.4: PLACEHOLDER_WINDUP}       # breathed in
 
 func _on_event(e: String) -> void:
 	if not e.begins_with("blow") or target == null or target.dead:

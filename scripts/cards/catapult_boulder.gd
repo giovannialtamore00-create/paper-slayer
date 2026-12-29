@@ -21,7 +21,7 @@ static func drop(parent: Node, pos: Vector2, dmg: int) -> CatapultBoulder:
 func _ready() -> void:
 	z_index = 6
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:   # game time, not drawing time: lands on the same tick on both games online
 	t += delta
 	if t >= FALL_TIME:
 		var ring := QuakeRing.spawn(get_parent(), position, damage)

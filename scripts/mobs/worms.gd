@@ -4,6 +4,7 @@ class_name Worms
 ## clod in an arc at where the fighter stands, dives and pops out of another hole. It can only be hit while it
 ## is out (whack-a-worm). When it is beaten every hole grows a flower. "CUCÙ!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 8
 const PLACEHOLDER_HOLES := 3
 const PLACEHOLDER_HOLE_SPREAD := 75.0      # px from the mob's spot to each hole
@@ -35,6 +36,7 @@ func _init() -> void:
 	bubble_text = "CUCÙ!"
 	bubble_at = UP_AT                       # peekaboo: it says it as it pops out
 	events = {"pop": POP_AT, "spit": SPIT_AT}
+	windups = {0.36: PLACEHOLDER_WINDUP}       # out, before the spit
 
 func _ready() -> void:
 	super()

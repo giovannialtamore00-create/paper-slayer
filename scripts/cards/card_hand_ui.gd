@@ -156,6 +156,12 @@ func run_draw() -> Deck.DrawResult:
 
 ## Shreds the whole hand to heal the fighter; shows why when refused.
 func shred_hand() -> int:
+	if Net.running:
+		Net.queue_command({"shred": true})      # both games shred at the same tick
+		return 0
+	return run_shred()
+
+func run_shred() -> int:
 	var n := deck.shred_hand(fighter)
 	if n == 0:
 		_messages.append({"text": "Need %d cards" % Deck.SHRED_MIN, "pos": shred_rect().position + Vector2(0, -10), "t": 1.4})
@@ -205,6 +211,7 @@ func _play_now(i: int, ctx: Dictionary) -> Deck.PlayResult:
 	var res := deck.play(i, ctx)
 	if res == Deck.PlayResult.PLAYED:
 		Sfx.play_card(id)
+		show_card_fx(fighter, id)
 	elif res == Deck.PlayResult.NOT_ENOUGH_MANA:
 		_refuse(i, "Not enough mana")
 	elif res == Deck.PlayResult.FROZEN:
@@ -216,6 +223,11 @@ func _play_now(i: int, ctx: Dictionary) -> Deck.PlayResult:
 	selected = clampi(selected, 0, maxi(deck.hand.size() - 1, 0))
 	queue_redraw()
 	return res
+
+## What a played card looks like on the fighter: a burst for boosts, eating for food. Online this runs on both games.
+static func show_card_fx(f: Fighter, id: String) -> void:
+	f.get_node("BoostFx").burst(id)
+	EatFx.start(f, id)
 
 func clamp_to_arena(p: Vector2) -> Vector2:
 	return p.clamp(ARENA_MIN, ARENA_MAX)
@@ -230,8 +242,6 @@ func to_screen(world_pos: Vector2) -> Vector2:
 # ---------- input ----------
 
 func _process(delta: float) -> void:
-	if deck:
-		deck.tick(delta)
 	for m in _messages:
 		m.t -= delta
 		m.pos.y -= 30 * delta

@@ -3,6 +3,7 @@ class_name AppealGhost
 ## Law: a bored see-through lawyer. Floats at a distance, swings the briefcase open and throws 3 legal
 ## papers. The first time it is beaten it comes back once at half health. "I appeal..."
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 5
 const PLACEHOLDER_SPEED := 60.0
 const PLACEHOLDER_KEEP_DISTANCE := 230.0
@@ -27,6 +28,7 @@ func _init() -> void:
 	bubble_text = "I appeal..."
 	bubble_at = 1.2                         # sketch: bubble pops at 30 %
 	events = {"throw": 1.64}                # sketch: papers fly at 41 %
+	windups = {1.52: PLACEHOLDER_WINDUP}       # briefcase swung back
 
 func can_be_hit() -> bool:
 	return _appeal_left <= 0.0

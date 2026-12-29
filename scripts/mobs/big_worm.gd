@@ -4,6 +4,7 @@ class_name BigWorm
 ## and lunges head first in a straight line. A hit on a middle segment cuts it in 2 worms: the back half grows
 ## a new face. Pieces of 2 segments are minis: harmless, they run away. "ADESSO SIAMO IN DUE!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 18             # for all 6 segments; a piece has its share
 const PLACEHOLDER_SEGMENTS := 6
 const PLACEHOLDER_MIN_PIECE := 2           # segments: a cut never leaves less, and a piece this short is a mini
@@ -47,6 +48,7 @@ func _init() -> void:
 	bubble_text = "ADESSO SIAMO IN DUE!"
 	bubble_at = 1.76                        # sketch: bubble pops at 44 %
 	events = {"rear": REAR_AT, "lunge": LUNGE_AT}
+	windups = {1.48: PLACEHOLDER_WINDUP}       # reared up
 
 func _ready() -> void:
 	max_health = health_for(segments)

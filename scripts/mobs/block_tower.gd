@@ -4,6 +4,7 @@ class_name BlockTower
 ## the fighter stood (a red dashed line warns first) and hops back up. Every hit knocks one block off: a
 ## shorter tower with a shorter line. "A, B, C... CADE!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 12
 const PLACEHOLDER_SPEED := 45.0
 const PLACEHOLDER_KEEP_DISTANCE := 70.0
@@ -37,6 +38,7 @@ func _init() -> void:
 	bubble_text = "A, B, C... CADE!"
 	bubble_at = 1.76                        # sketch: bubble pops at 44 %
 	events = {"aim": AIM_AT, "topple": TOPPLE_AT}
+	windups = {1.28: PLACEHOLDER_WINDUP}       # warning line down, before it falls
 
 ## Size of the tower now: 1 with all its blocks, smaller with each block lost.
 func size_now() -> float:

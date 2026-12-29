@@ -2,6 +2,7 @@ extends PlaceholderMob
 class_name EmberImp
 ## Placeholder fire mob: keeps its distance and spits a fireball. A hit sets Player B's whole hand burning.
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 10
 const PLACEHOLDER_SPEED := 75.0
 const PLACEHOLDER_KEEP_DISTANCE := 220.0
@@ -19,6 +20,7 @@ func _init() -> void:
 	bubble_text = "FWOOSH!"
 	bubble_at = 2.0
 	events = {"shoot": 2.1}
+	windups = {2.0: PLACEHOLDER_WINDUP}       # before the shot
 
 func _on_event(e: String) -> void:
 	if e == "shoot" and target and not target.dead:

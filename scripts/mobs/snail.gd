@@ -5,6 +5,7 @@ class_name Snail
 ## does no damage: it knocks the shell away like a puck, and the puck hurts the other mobs it runs into.
 ## "CON CALMA..."
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 14
 const PLACEHOLDER_SPEED := 22.0            # very slow
 const PLACEHOLDER_SHELL_SPEED := 420.0     # px/s while it spins
@@ -48,6 +49,7 @@ func _init() -> void:
 	bubble_text = "CON CALMA..."
 	bubble_at = 1.0                         # it says it before it hides
 	events = {"spin": SPIN_AT, "stop": STOP_AT}
+	windups = {1.32: PLACEHOLDER_WINDUP}       # before it hides
 
 func is_hidden() -> bool:
 	return is_puck() or (active and loop_t >= HIDE_AT and loop_t < OUT_AT)

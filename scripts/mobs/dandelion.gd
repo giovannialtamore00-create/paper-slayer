@@ -5,6 +5,7 @@ class_name Dandelion
 ## (seeds on the ground can be cut away first). Minis are smaller, weaker, and their seeds never sprout.
 ## "ESPRIMI UN DESIDERIO!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 9
 const PLACEHOLDER_SPEED := 40.0
 const PLACEHOLDER_KEEP_DISTANCE := 190.0
@@ -38,6 +39,7 @@ func _init() -> void:
 	bubble_text = "ESPRIMI UN DESIDERIO!"
 	bubble_at = 1.76                        # sketch: bubble pops at 44 %
 	events = {"blow": BLOW_AT}
+	windups = {1.36: PLACEHOLDER_WINDUP}       # breathed in
 
 func _ready() -> void:
 	if is_mini:

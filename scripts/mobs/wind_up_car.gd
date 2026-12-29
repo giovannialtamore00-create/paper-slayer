@@ -4,6 +4,7 @@ class_name WindUpCar
 ## the road lane (it drives only on road tiles). Running the fighter over hurts and pushes. At a corner, the
 ## lane's end or a wall it spins out and sits dazed (free hits). "BRUM BRUM!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 10
 const PLACEHOLDER_ZOOM_SPEED := 620.0
 const PLACEHOLDER_ZOOM_DAMAGE := Damage.SMALL
@@ -37,6 +38,7 @@ func _init() -> void:
 	bubble_text = "BRUM BRUM!"
 	bubble_at = 1.76                        # sketch: bubble pops at 44 %
 	events = {"zoom": ZOOM_AT}
+	windups = {1.56: PLACEHOLDER_WINDUP}       # key wound
 
 func is_zooming() -> bool:
 	return _dir != Vector2.ZERO

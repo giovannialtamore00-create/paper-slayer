@@ -3,6 +3,7 @@ class_name EmperorBust
 ## History: a smug marble bust on chicken legs. Struts slowly, puffs its chest and summons 2
 ## mini-busts in a puff of smoke that run at the fighter. Very tanky. "KNEEL, PEASANT!"
 
+const PLACEHOLDER_WINDUP := 0.35          # s the wound-up pose is held before it attacks
 const PLACEHOLDER_HEALTH := 18
 const PLACEHOLDER_SPEED := 40.0
 const PLACEHOLDER_KEEP_DISTANCE := 160.0
@@ -24,6 +25,7 @@ func _init() -> void:
 	bubble_text = "KNEEL, PEASANT!"
 	bubble_at = 1.52                        # sketch: bubble pops at 38 %
 	events = {"summon": 1.72}               # sketch: smoke puffs at 43 %
+	windups = {1.56: PLACEHOLDER_WINDUP}       # chest puffed
 
 func _on_event(e: String) -> void:
 	if e != "summon" or target == null or target.dead:

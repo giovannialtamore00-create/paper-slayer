@@ -16,6 +16,7 @@
 ## Commands
 - Godot: `C:/Users/giova/Downloads/Godot_v4.6.3-stable_win64.exe/Godot_v4.6.3-stable_win64_console.exe` (= `$G`)
 - Tests (headless, fast, no sound): `$G --headless --path . --fixed-fps 60 -s res://tests/run_tests.gd`
+- Same tests, faster (about 1 min, parts side by side): `bash tests/run_parallel.sh`; only some: `-s res://tests/run_part.gd -- --only=_test_a,_test_b`
 - First run in a new folder/worktree: `$G --headless --path . --editor --quit` (builds the class cache)
 - Screenshot: `$G --path . --windowed --resolution 1280x720 res://scenes/level_1.tscn -- --shot=<abs path>.png` (level debug: `--floor=N --zoom=0.45`; without the scene path it opens the menu and never quits)
 - Web build: `$G --headless --path . --export-release "Web" build/web/index.html`, then serve `build/web` (card branch: port 5321, level-1 branch: 5323, online branch: 5325)
@@ -168,12 +169,12 @@
   Author balance: boss health 60, Pioggia graffette 50 per clip (25 on him, halved). A reflect needs a snip at
   the right moment.
 - O1-O4 online play (branch `online`, folder `Papers Slayers-online`): game starts on a menu (`scenes/menu.tscn`):
-  play here, host a room as Fighter or Card player (4-letter code), or join by code. Rooms = free public PeerJS
-  server (signaling only, `scripts/net/net_link.gd`), then WebRTC data channel peer to peer; browser build only
+  play here, host a room as Fighter or Card player (4-letter code), or join by code. Rooms = own Cloudflare
+  server (signaling only, see P4; `scripts/net/net_link.gd`), then WebRTC data channel peer to peer; browser build only
   (desktop needs the webrtc-native plugin). `Net` autoload = lockstep: each game sends only its player's input
   (fighter stick/buttons via `FighterInput`, card plays as commands) 4 ticks ahead; a tick runs when both inputs
   are in, else "Waiting for partner…". Same seed (`Net.next_seed()`) = same deck/Mudino. State hash every 30
-  ticks; guest takes host's numbers if they differ. Partner gone: see O5. No TURN server: some strict networks may fail to connect. Debug keys F1-F5 work
+  ticks; repair if they differ (P4). Partner gone: see O5. Debug keys F1-F5 work
   online (sent as commands), R restart is off online. Rules: never call `Input` for fighter controls (use
   `FighterInput`); card plays go through `CardHandUI.try_play`; tests reach autoloads by node (`net`).
   Two-player browser test: serve `build/web` with `tools/duo.html` copied in (launch.json `online-web`, port 5325),
@@ -504,6 +505,11 @@
   Test: `node tools/away_check.mjs [port] [seconds] [old|once]` (two real muted Edge windows, one minimized; needs the
   web build). Known: a phone or a sleeping computer freezes the page completely, so there the 8 s rule + automatic
   rejoin (O5) still apply.
+- P1 floor drawing (2026-12-28, branch `draw-perf`, merged into main): the floor sent every pen line as its own draw call (609 to 10,688
+  a frame), the main cause of the online lag. `PenMesh` (`scripts/level/pen_mesh.gd`) gathers a whole floor into a few
+  triangle lists: 16-27 draw calls, same look (under 0.1% of pixels differ visibly). In `FloorView` / `KinderProps`
+  always draw with `pen.draw_*` / `v.pen.draw_*`, never plain `draw_*`. All tests pass. Known: with 150+ ms delay each
+  way the online game still waits (8% of the time in the test).
 - S5 Soft sounds done (branch `sound-rework`, merged into main 2026-12-28): all 15 sounds rebuilt soft (each has its
   own level, highs cut, gentle start: `Sfx._build_sounds()`), footsteps removed, the same sound within
   `PLACEHOLDER_REPEAT_FRAMES` is skipped, high / low pitches pulled to the middle. New sounds must go through
@@ -560,3 +566,32 @@
   Both bots together (6 more seeds, normal health): 1 reached Act III, 2 stopped in Act II, 3 in Act I (Museum Hall,
   holding Palline or Martellone). Same seeds with the Card bot playing no weapon cards: none stopped in Act I, 1
   reached Act III with 5 deaths. So the Card bot's weapon cards hurt the Fighter bot; not changed yet.
+- P4 Online play fixed (2026-12-28, branch `net-sync`, merged into main 2026-12-28). The two games drifted apart at every check (43 of 42 in the
+  test) and the old repair could never bring them together. Causes, all fixed: mouse aim was never sent (now in each
+  input frame, `FighterInput.aim()`), hit stop slowed each computer's clock differently (now `Net.freeze(ticks)`),
+  shredding the hand was not sent, burn / freeze timers and the catapult boulder ran on screen frames, Book Golem dice.
+  Repair: both games stop at one agreed tick and the guest becomes the host's `main.full_state()` (`StateCopy`).
+  Servers: signaling `bu-bus-peer` and relay passes `bu-bus-turn` (the author's Cloudflare workers, shared with BU BUS;
+  relay only when the direct way is blocked; 1,000 GB a month free). The old free relay was dead.
+  Delay: 3 ticks (50 ms) minimum; input also goes on a second channel that never waits for lost packets; a game that
+  waits asks the *other* side to send earlier (max +3). Rules: anything that changes the game runs in
+  `_physics_process` and every click that changes it goes through `Net.queue_command`; shared dice `Net.next_seed()`.
+  Test: `node tools/mouse_sync_check.mjs [port] [lag] [jitter] [secs] [loss%] [relay=1 | drift=600]` (needs the web
+  build; must say 0 desyncs). 1663 checks pass with main merged in.
+  Edge also stopped handing frames to the fighter's window for ~0.45 s at a time (looked like lag, guest side only):
+  `psKeepAlive` now steps in after 50 ms (was 250). Pings measured during a freeze are ignored. Known: solo play has
+  no such guard; shots in flight are not part of a repair (a second repair
+  follows); native desktop build still has no online.
+- Enemy wind-up (2026-12-28, branch `windup`): every loop-based enemy holds its wound-up pose before attacking (`Mob.windups`: loop time -> seconds, `PLACEHOLDER_WINDUP` 0.35 s; Pencil Knight 0.7 s, leaned back), Book Golem holds his cast 0.35 s. Attacks come that much less often. Mini-busts, golem clones and Revisionist unchanged. Tests run with `Mob.windup_scale` 0 except `_test_windup`. Not committed.
+- G3 Hurt cue (2026-12-28, branch `hurt-fx`, merged into main 2026-12-28): when the fighter loses health she flashes red and squashes, red ink
+  and paper scraps fly off her, red pencil strokes close in from the screen edges (`scripts/fighter/hurt_edge.gd`, under
+  the cards, 0.55 s). How red = damage taken in the last second (`PLACEHOLDER_HURT_FULL` 4 = full, so only above 3; 1 = a quarter). All in `Feel._on_hurt()`; blocked hits show nothing. `--showcase-hurt=<damage>` for
+  a screenshot. 1683 checks pass. Known (old bug, not fixed): hit stop and camera shake last only one frame, because
+  `Feel._process` divides the frame a hit lands on by the already slowed game speed (counts it x20).
+- G4 Boost effects + eating (2026-12-28, branch `boost-fx`, merged into main 2026-12-28): every card that boosts the fighter has its own
+  looping pen drawing on her while it is on (`scripts/fighter/boost_fx.gd`, `BoostFx.COLORS` = the 19 cards; one layer
+  behind her, one in front) and a short burst with the card's picture when played (0.6 s). It only reads the fighter's
+  state and never uses the random numbers (online sync). New boost card = add it to `COLORS`, `active()`, `_draw_boost()`.
+  Panino and Merenda: she brings the food to her mouth, two bites, crumbs (`eat_fx.gd`, `PLACEHOLDER_EAT_TIME` 0.3 s;
+  drawing only, she keeps moving and fighting) + new sound "eat", played on both games online. Screenshots:
+  `--play=<ids>` (boost on), `--fx=<ids>` (burst / eating over and over). All 117 tests pass.

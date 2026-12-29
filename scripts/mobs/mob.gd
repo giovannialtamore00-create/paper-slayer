@@ -6,7 +6,7 @@ class_name Mob
 ## In group "enemies" with take_damage(amount). Solid to walls, not to the fighter.
 
 signal defeated(mob: Mob)
-signal hurt(amount: int)
+signal hurt(amount: float)
 signal acted(event_name: String)         # an attack event of the loop fired (sounds hook here)
 
 const LOOP := 4.0                        # s, one sketch loop = one attack cycle
@@ -21,6 +21,7 @@ static func act2_health(base: int) -> int:
 
 static func act2_damage(base: int) -> int:
 	return mini(base + PLACEHOLDER_ACT2_MOB_DAMAGE_STEP, Damage.HEAVY)
+const PLACEHOLDER_JELLY_TIME := 2.0              # s Gelatinoso lasts (longer than the sword's cycle, so it stacks)
 const PLACEHOLDER_HIT_KNOCKBACK := 260.0 # px/s shove away from the fighter when hit (dies out fast)
 const PLACEHOLDER_KNOCK_DECAY := 2200.0  # px/s per s
 const PLACEHOLDER_HEAVY_KNOCK := 0.3     # knock_weight of tanky mobs (Tombstone, Emperor Bust)
@@ -28,7 +29,7 @@ const PLACEHOLDER_HIT_SQUASH := 0.12     # s the art squashes after a hit
 
 var mob_id := ""
 var max_health := 4
-var health := 4
+var health := 4.0                        # decimals: weapons deal 0.8, 3.5...
 var speed := 80.0                        # px/s while the loop's walk part plays
 var walk_until := 1.0                    # s into the loop: walks before this, stands after
 var keep_distance := 0.0                 # px: stops walking when this close to the fighter
@@ -98,15 +99,135 @@ func _ready() -> void:
 	loop_t = idle_range.x
 	_show_frame()
 
+# ---------- hit area by size ----------
+
+const BASE_RADIUS := 14.0                     # px, the smallest hit area (and that of non-mobs)
+const PLACEHOLDER_BODY_HEIGHT := 0.7          # x its art height: how far above its feet a shot still hits it
+const PLACEHOLDER_SHOT_MARGIN := 12.0         # px added to the body radius for thrown things
+const PLAIN_SHOT_RADIUS := 26.0               # px, hit distance for enemies that are not mobs
+
+var body_height := 0.0                        # px above the feet a shot can hit
+
+## Radius of an enemy's body on the floor: big mobs are hit from further away.
+static func radius_of(e: Node) -> float:
+	return e.body_radius if e is Mob else BASE_RADIUS
+
+## How much bigger than the smallest body it is (added to reaches and ranges).
+static func pad_of(e: Node) -> float:
+	return radius_of(e) - BASE_RADIUS
+
+## True if a thrown thing at `at` touches the enemy. A mob can be hit anywhere along its drawing,
+## from its feet up, not only at its feet: what you see touching is what hits.
+static func shot_hits(e: Node2D, at: Vector2) -> bool:
+	if not e is Mob:
+		return e.global_position.distance_to(at) <= PLAIN_SHOT_RADIUS
+	var feet: Vector2 = e.global_position
+	var near := Vector2(feet.x, clampf(at.y, feet.y - e.body_height, feet.y))
+	return near.distance_to(at) <= e.body_radius + PLACEHOLDER_SHOT_MARGIN
+
+# ---------- weapon effects ----------
+
+const PLACEHOLDER_TRAIT_TIME := 0.8           # s Gelatinoso / Bagnato last (each new hit starts it again)
+const PLACEHOLDER_TRAIT_STEP := 0.1           # slower per hit
+const PLACEHOLDER_TRAIT_MAX_STACKS := 3       # 30% cap
+const PLACEHOLDER_SAND_BLIND_TIME := 0.8      # s Accecato
+const PLACEHOLDER_SAND_IMMUNE_TIME := 2.3     # s from the blinding before sand works again
+
+var jelly_stacks := 0
+var jelly_left := 0.0                    # s Gelatinoso (Spada di Gomma): slower attacks
+var wet_stacks := 0
+var wet_left := 0.0                      # s Bagnato (Pistola ad Acqua): slower walking
+var sand_immune_left := 0.0
+
+const PLACEHOLDER_BURN_TIME := 2.0            # s on fire (a new hit starts it again, no stacking)
+const PLACEHOLDER_BURN_EVERY := 0.5           # s between burn ticks
+const PLACEHOLDER_OIL_TIME := 2.0             # s slipping
+const PLACEHOLDER_OIL_SLOW := 0.6             # x walking speed while oiled
+const PLACEHOLDER_OIL_SLIDE := 320.0          # px/s shove along the ball's way
+
+var burn_left := 0.0
+var burn_damage := 0.0
+var _burn_t := 0.0
+var oil_left := 0.0
+
+## Filo di Fuoco / Infuocate.
+func burn(damage: float) -> void:
+	if burn_left <= 0.0:
+		_burn_t = 0.0
+	burn_left = PLACEHOLDER_BURN_TIME
+	burn_damage = damage
+
+## Oliate: it slides and walks slower.
+func oil(direction: Vector2) -> void:
+	oil_left = PLACEHOLDER_OIL_TIME
+	_knock += direction * PLACEHOLDER_OIL_SLIDE * knock_weight
+
+## One burn tick: no shove, no paper scraps.
+func _burn_hurt(amount: float) -> void:
+	if health <= 0 or not can_be_hit():
+		return
+	health = snappedf(maxf(health - amount, 0.0), 0.01)
+	hurt.emit(amount)
+	_flash = PLACEHOLDER_HIT_FLASH
+	if health == 0:
+		_on_zero_health()
+
+## Spada di Gomma. Bosses get it too.
+func jellify() -> void:
+	jelly_stacks = mini(jelly_stacks + 1, PLACEHOLDER_TRAIT_MAX_STACKS)
+	jelly_left = PLACEHOLDER_JELLY_TIME
+
+## Pistola ad Acqua. Bosses get it too.
+func wet() -> void:
+	wet_stacks = mini(wet_stacks + 1, PLACEHOLDER_TRAIT_MAX_STACKS)
+	wet_left = PLACEHOLDER_TRAIT_TIME
+
+## Paletta: sand in the eyes. Does not stack, and not again until the immunity ends. False if it did nothing.
+func sand() -> bool:
+	if is_boss or sand_immune_left > 0.0:
+		return false
+	sand_immune_left = PLACEHOLDER_SAND_IMMUNE_TIME
+	blind(PLACEHOLDER_SAND_BLIND_TIME)
+	return true
+
+## 1.0 = normal; how fast its attack cycle runs.
+func attack_rate() -> float:
+	return 1.0 - PLACEHOLDER_TRAIT_STEP * jelly_stacks
+
+## 1.0 = normal; how fast it walks.
+func move_rate() -> float:
+	return (1.0 - PLACEHOLDER_TRAIT_STEP * wet_stacks) * (PLACEHOLDER_OIL_SLOW if oil_left > 0.0 else 1.0)
+
+func _tick_traits(delta: float) -> void:
+	sand_immune_left = maxf(sand_immune_left - delta, 0.0)
+	jelly_left = maxf(jelly_left - delta, 0.0)
+	wet_left = maxf(wet_left - delta, 0.0)
+	if jelly_left == 0.0:
+		jelly_stacks = 0
+	if wet_left == 0.0:
+		wet_stacks = 0
+	oil_left = maxf(oil_left - delta, 0.0)
+	if burn_left > 0.0:
+		burn_left = maxf(burn_left - delta, 0.0)
+		_burn_t += delta
+		if _burn_t >= PLACEHOLDER_BURN_EVERY - 0.001:
+			_burn_t -= PLACEHOLDER_BURN_EVERY
+			_burn_hurt(burn_damage)
+
 func _load_frames() -> void:
 	var dir := "res://assets/mobs/%s/" % mob_id
 	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "meta.json"))
 	_anchor = Vector2(meta.anchor[0], meta.anchor[1])
 	_fps = meta.fps
-	if meta.has("size"):
-		body_radius = maxf(14.0, minf(meta.size[0], meta.size[1]) * art_scale * PLACEHOLDER_BODY_FRACTION)
+	_size_body(meta)
 	for i in int(meta.frames):
 		_frames.append(load(dir + "frame_%02d.png" % i))
+
+## The hit area from the size of its art (any mob that loads its own frames calls this too).
+func _size_body(meta: Dictionary) -> void:
+	if meta.has("size"):
+		body_radius = maxf(BASE_RADIUS, minf(meta.size[0], meta.size[1]) * art_scale * PLACEHOLDER_BODY_FRACTION)
+		body_height = meta.size[1] * art_scale * PLACEHOLDER_BODY_HEIGHT
 
 ## Activates the mob (it noticed the fighter) and starts its attack loop from the top.
 func activate(fighter: Fighter) -> void:
@@ -289,9 +410,12 @@ func _physics_process(delta: float) -> void:
 	scare_left = maxf(scare_left - delta, 0.0)
 	blind_left = maxf(blind_left - delta, 0.0)
 	fallen_left = maxf(fallen_left - delta, 0.0)
+	_tick_traits(delta)
 	body.rotation = PI * 0.5 if fallen_left > 0.0 else 0.0
 	body.modulate = Color(0.55, 0.78, 1.0) if frozen_left > 0.0 and fallen_left <= 0.0 else (Color(0.72, 0.72, 0.72) if strike_left > 0.0 \
-		else (Color(1.0, 0.88, 0.55) if scare_left > 0.0 else (Color(0.93, 0.82, 0.55) if blind_left > 0.0 else Color.WHITE)))
+		else (Color(1.0, 0.88, 0.55) if scare_left > 0.0 else (Color(0.93, 0.82, 0.55) if blind_left > 0.0 \
+		else (Color(1.0, 0.7, 0.85) if jelly_left > 0.0 else (Color(0.66, 0.85, 1.0) if wet_left > 0.0 \
+		else (Color(1.0, 0.6, 0.35) if burn_left > 0.0 else (Color(0.82, 0.8, 0.45) if oil_left > 0.0 else Color.WHITE)))))))
 	if frozen_left > 0.0:
 		frozen_left = maxf(frozen_left - delta, 0.0)
 		velocity = Vector2.ZERO
@@ -316,7 +440,7 @@ func _physics_process(delta: float) -> void:
 	if windup_left > 0.0:
 		windup_left = maxf(windup_left - delta, 0.0)
 	elif not loop_hold:
-		loop_t += delta
+		loop_t += delta * attack_rate()
 		if not is_on_strike() and not is_scared():
 			for at in windups:
 				if windup_scale > 0.0 and before < at and loop_t >= at:
@@ -341,6 +465,7 @@ func _physics_process(delta: float) -> void:
 		velocity = (global_position - target.global_position).normalized() * speed * PLACEHOLDER_SCARE_SPEED
 	else:
 		velocity = _temper(_velocity()) if target and not target.dead and windup_left <= 0.0 else Vector2.ZERO
+	velocity *= move_rate()
 	velocity += _knock
 	move_and_slide()
 	_keep_apart()
@@ -375,10 +500,10 @@ func _on_event(_name: String) -> void:
 func can_be_hit() -> bool:
 	return true
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: float) -> void:
 	if health <= 0 or not can_be_hit():
 		return
-	health = maxi(health - amount, 0)
+	health = snappedf(maxf(health - amount, 0.0), 0.01)
 	if not active and _noticing != null and is_instance_valid(_noticing):
 		activate(_noticing)                  # a hit wakes it at once
 	hurt.emit(amount)

@@ -43,7 +43,7 @@ func _ready() -> void:
 	sprite.scale = Vector2.ONE * 0.36
 	add_child(sprite)
 
-func take_damage(_amount: int) -> void:
+func take_damage(_amount: float) -> void:
 	if not is_queued_for_deletion():
 		smashed.emit()
 		if get_parent():

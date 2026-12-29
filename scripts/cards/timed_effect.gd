@@ -12,6 +12,8 @@ const PLACEHOLDER_RILASSAMENTO_TIME := 20.0
 const PLACEHOLDER_RILASSAMENTO_MANA_EVERY := 1.0  # s standing still per +1 mana
 const PLACEHOLDER_RISARCIMENTO_TIME := 10.0
 const PLACEHOLDER_FAST_BOOST_TIME := 30.0        # Fast Boost boots (BALANCE §2)
+const PLACEHOLDER_SWITCH_TIME := 30.0            # weapon-switch powers (CardLibrary.SWITCH_CARDS)
+const PLACEHOLDER_UPGRADE_TIME := 15.0            # weapon upgrades (CardLibrary.UPGRADE_CARDS)
 const STILL_SPEED := 5.0                         # px/s: below this the fighter "does not move"
 ## Act II cards. Nascondino: mobs can't see her, her next hit deals x2 and ends the hiding with a shout.
 ## Capriccio: every hit she takes makes her stomp (ring damage + push around her). Pisolino: she lies down
@@ -78,8 +80,12 @@ static func start(f: Fighter, effect: String) -> TimedEffect:
 		"nascondino": PLACEHOLDER_NASCONDINO_TIME, "capriccio": PLACEHOLDER_CAPRICCIO_TIME,
 		"pisolino": PLACEHOLDER_PISOLINO_TIME, "peste_nera": PLACEHOLDER_PESTE_TIME,
 		"rinascimento": PLACEHOLDER_RINASCIMENTO_TIME, "testuggine": PLACEHOLDER_TESTUGGINE_TIME,
-		"panem_circenses": PLACEHOLDER_PANEM_TIME, "polvere_da_sparo": PLACEHOLDER_POLVERE_TIME}[effect]
-	if effect in ["devastazione", "rilassamento", "risarcimento"]:
+		"panem_circenses": PLACEHOLDER_PANEM_TIME, "polvere_da_sparo": PLACEHOLDER_POLVERE_TIME,
+		"filo_affilato": PLACEHOLDER_UPGRADE_TIME, "filo_fuoco": PLACEHOLDER_UPGRADE_TIME, "trapassanti": PLACEHOLDER_UPGRADE_TIME,
+		"infuocate": PLACEHOLDER_UPGRADE_TIME, "oliate": PLACEHOLDER_UPGRADE_TIME,
+		"slancio": PLACEHOLDER_SWITCH_TIME, "colpo_fresco": PLACEHOLDER_SWITCH_TIME, "copertina": PLACEHOLDER_SWITCH_TIME,
+		"resto": PLACEHOLDER_SWITCH_TIME}[effect]
+	if effect in ["devastazione", "rilassamento", "risarcimento"] or CardLibrary.UPGRADE_CARDS.has(effect) or CardLibrary.SWITCH_CARDS.has(effect):
 		# Played again while on: one more full duration on top of the time left, and a level up (+damage).
 		e.time_left = maxf(e.time_left, 0.0) + base
 		e.duration = e.time_left
@@ -208,14 +214,24 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	var x: float = {"devastazione": -16.0, "rilassamento": 16.0, "risarcimento": 32.0, "fast_boost": -32.0,
 		"nascondino": -48.0, "capriccio": 48.0, "pisolino": 0.0, "peste_nera": -32.0, "rinascimento": -16.0,
-		"testuggine": 0.0, "panem_circenses": 16.0, "polvere_da_sparo": 32.0}[kind]
+		"testuggine": 0.0, "panem_circenses": 16.0, "polvere_da_sparo": 32.0,
+		"filo_affilato": -32.0, "filo_fuoco": -16.0, "trapassanti": 0.0, "infuocate": 16.0, "oliate": 32.0,
+		"slancio": -48.0, "colpo_fresco": -16.0, "copertina": 16.0, "resto": 48.0}[kind]
 	var row := 18.0 if kind in ["peste_nera", "rinascimento", "testuggine", "panem_circenses", "polvere_da_sparo"] else 0.0
+	if CardLibrary.UPGRADE_CARDS.has(kind):
+		row = 36.0
+	if CardLibrary.SWITCH_CARDS.has(kind):
+		row = 54.0
 	var c := Vector2(x, -Fighter.HERO_PIVOT * 2.0 - 14.0 - row)   # above her cap, beside the Palla ombra ring
 	var col: Color = {"devastazione": Color(0.75, 0.2, 0.2), "rilassamento": Color(0.2, 0.55, 0.3),
 		"risarcimento": Color(0.29, 0.56, 0.85), "fast_boost": Color(0.91, 0.62, 0.15),
 		"nascondino": Color(0.45, 0.45, 0.5), "capriccio": Color(0.88, 0.3, 0.55), "pisolino": Color(0.4, 0.42, 0.8),
 		"peste_nera": Color(0.35, 0.5, 0.2), "rinascimento": Color(0.13, 0.62, 0.25), "testuggine": Color(0.75, 0.2, 0.2),
-		"panem_circenses": Color(0.85, 0.6, 0.2), "polvere_da_sparo": Color(0.2, 0.2, 0.25)}[kind]
+		"panem_circenses": Color(0.85, 0.6, 0.2), "polvere_da_sparo": Color(0.2, 0.2, 0.25),
+		"filo_affilato": Color(0.55, 0.6, 0.68), "filo_fuoco": Color(0.95, 0.45, 0.1), "trapassanti": Color(0.17, 0.29, 0.54),
+		"infuocate": Color(0.85, 0.25, 0.1), "oliate": Color(0.55, 0.5, 0.1),
+		"slancio": Color(0.91, 0.62, 0.15), "colpo_fresco": Color(0.75, 0.2, 0.2), "copertina": Color(0.29, 0.56, 0.85),
+		"resto": Color(0.13, 0.62, 0.25)}[kind]
 	if kind == "testuggine":                     # a red shield shell over her
 		draw_arc(Vector2(0, -Fighter.HERO_PIVOT), Fighter.HERO_PIVOT + 14, PI, TAU, 24, col, 4.0)
 	if kind == "peste_nera":                     # a sickly ring on the floor around her

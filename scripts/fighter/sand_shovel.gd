@@ -1,14 +1,15 @@
 extends Node2D
 class_name SandShovel
-## Paletta (Act II weapon card). Lives on the fighter, in one of her attack slots.
-## Its button flings sand in a cone in front of her: no damage, every mob it hits is blinded
-## (it wanders and does not attack). Each fling costs mana and one use of the weapon.
+## Paletta (Act II weapon card). Lives on the fighter; works while it is the weapon in her hand.
+## Its button flings sand in a cone in front of her: every mob it hits is blinded for a moment (it wanders and
+## does not attack; then it is immune for a while, Mob.sand()). No damage at level 1, +1 per level above.
+## Each fling costs mana.
 
 signal flung(hits: int)
 
 const PLACEHOLDER_RANGE := 130.0          # px from the fighter's centre
 const PLACEHOLDER_ARC_DEG := 80.0         # cone in front of her
-const PLACEHOLDER_BLIND_TIME := 2.0       # s a hit mob can't see
+const PLACEHOLDER_DAMAGE := 2.1
 const PLACEHOLDER_COOLDOWN := 0.8         # s between flings
 const SHOW := 0.3                         # s the sand cloud stays drawn
 const SAND := Color(0.86, 0.72, 0.42)
@@ -31,24 +32,25 @@ func _physics_process(delta: float) -> void:
 func fling() -> int:
 	var f := get_parent() as Fighter
 	if f == null or cooldown_left > 0.0 or f.is_dashing() or f.is_rolling() \
-			or not f.pay_mana(Fighter.PLACEHOLDER_HIT_MANA):
+			or not f.pay_mana(Fighter.PLACEHOLDER_HEAVY_MANA):
 		return -1
 	cooldown_left = PLACEHOLDER_COOLDOWN
 	_dir = f.facing
 	_show = SHOW
 	var hits := 0
+	var damage := f.weapon_damage("paletta", PLACEHOLDER_DAMAGE)
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if not (e is Node2D and e.has_method("blind")) or e.is_queued_for_deletion():
+		if not (e is Node2D and e.has_method("take_damage")) or e.is_queued_for_deletion():
 			continue
 		var to: Vector2 = e.global_position - f.global_position
-		if to.length() > PLACEHOLDER_RANGE:
+		if to.length() - Mob.pad_of(e) > PLACEHOLDER_RANGE:
 			continue
-		if to.length() <= Fighter.SNIP_TARGET_RADIUS or absf(_dir.angle_to(to)) <= deg_to_rad(PLACEHOLDER_ARC_DEG) * 0.5:
-			e.blind(PLACEHOLDER_BLIND_TIME)
-			hits += 1
+		if to.length() <= Mob.radius_of(e) or absf(_dir.angle_to(to)) <= deg_to_rad(PLACEHOLDER_ARC_DEG) * 0.5:
+			if e.has_method("sand") and e.sand():
+				hits += 1
+			e.take_damage(damage)
 	f.fought()
 	flung.emit(hits)
-	f.use_weapon("paletta")              # durability: the last fling breaks it
 	return hits
 
 func _draw() -> void:

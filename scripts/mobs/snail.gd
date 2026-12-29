@@ -79,7 +79,7 @@ func _velocity() -> Vector2:
 	return super()
 
 ## A hit on the hidden shell does not hurt it: it sends it sliding away from the fighter.
-func take_damage(amount: int) -> void:
+func take_damage(amount: float) -> void:
 	if health > 0 and is_hidden() and target and is_instance_valid(target):
 		var away := global_position - target.global_position
 		_puck_dir = away.normalized() if away != Vector2.ZERO else Vector2.RIGHT

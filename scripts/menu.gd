@@ -31,6 +31,8 @@ func _ready() -> void:
 	add_child(_main_box)
 	var play := _button("Play on this screen (2 players)", _play_local)
 	_main_box.add_child(play)
+	_main_box.add_child(_button("Solo: you fight, the computer plays cards", _play_solo))
+	_main_box.add_child(_button("Solo: you play cards, the computer fights", _play_solo_cards))
 	_main_box.add_child(_label("Online with a friend", 17, PaperUI.PENCIL))
 	_main_box.add_child(_button("Host a room as the Fighter", _host.bind(Net.ROLE_FIGHTER)))
 	_main_box.add_child(_button("Host a room as the Card player", _host.bind(Net.ROLE_CARDS)))
@@ -129,7 +131,19 @@ func _close_options() -> void:
 	_main_box.visible = true
 	_buttons[0].grab_focus()
 
+func _play_solo_cards() -> void:
+	Net.bot_cards = false
+	Net.bot_fighter = true
+	get_tree().change_scene_to_file(Net.GAME_SCENE)
+
+func _play_solo() -> void:
+	Net.bot_cards = true
+	Net.bot_fighter = false
+	get_tree().change_scene_to_file(Net.GAME_SCENE)
+
 func _play_local() -> void:
+	Net.bot_cards = false
+	Net.bot_fighter = false
 	get_tree().change_scene_to_file(Net.GAME_SCENE)
 
 func _host(role: String) -> void:

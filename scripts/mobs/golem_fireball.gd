@@ -15,7 +15,7 @@ func _ready() -> void:
 	add_to_group("enemies")
 
 ## Hit by the fighter: flies back at the golem that cast it.
-func take_damage(_amount: int) -> void:
+func take_damage(_amount: float) -> void:
 	if reflected:
 		return
 	reflected = true

@@ -2,8 +2,8 @@ extends Mob
 class_name ToyChest
 ## Kindergarten K13, Baule Mio-Mio: a toy chest that steals. A normal enemy of the Sala Giochi (not a boss).
 ## Arraffa (grab): the lid opens, the grabber arm shoots out in a straight line toward where she stood. A hit
-## steals one thing, in this order: a weapon in slot 3 / 2 -> an ability button -> the passive -> a random card
-## in B's hand -> the Pastellone itself (then Square is a weak slap). The grab does no damage; Obiezione blocks
+## steals one thing, in this order: a card weapon (back first, then hand) -> an ability button -> the passive -> a random card
+## in B's hand -> the Pastellone itself (then she uses what is left, or slaps). The grab does no damage; Obiezione blocks
 ## it. "MIO! MIO!". Stolen things circle above the chest and are kept in `Fighter.stolen`, so a new chest
 ## (room reset after her death, online rejoin) still holds them.
 ## Bizze (the plan's "Capriccio"; the card has that name): 3 hits in a short time -> it slams its lid 3 times,
@@ -112,8 +112,9 @@ func steal() -> Dictionary:
 	var deck = _deck()
 	var item := {}
 	var buttons := f.ability_buttons.filter(func(a): return a != "")
-	if f.weapons[2] != "" or f.weapons[1] != "":
-		item = f.unequip_weapon(2 if f.weapons[2] != "" else 1)
+	var card_weapons: Array = ([f.weapon] + Array(f.backpack)).filter(func(w): return w != "" and not Fighter.is_basic(w))
+	if not card_weapons.is_empty():
+		item = f.take_weapon(card_weapons.back())       # the newest on her back; the held one only if alone
 	elif not buttons.is_empty():
 		var id: String = buttons.back()
 		item = {"kind": "ability", "id": id, "uses": f.ability_uses.get(id, 0)}
@@ -123,21 +124,24 @@ func steal() -> Dictionary:
 		item = f.remove_passive()
 	elif deck and not deck.hand.is_empty():
 		item = {"kind": "card", "id": deck.take_random_from_hand()}
-	elif f.weapons[0] != "":
-		item = f.unequip_weapon(0)
+	elif f.basic_weapon() != "":
+		item = f.take_weapon(f.basic_weapon())
 	if not item.is_empty():
 		f.stolen.append(item)
 		queue_redraw()
 	return item
 
-## Returns one stolen thing: a weapon / ability / passive goes back on (with the uses it had left; if its slot
+## Returns one stolen thing: a weapon goes on her back, an ability / passive goes back on (with its uses; if its slot
 ## was filled meanwhile, its card goes back to B instead), a card to B's hand (deck if the hand is full).
 static func give_back(f: Fighter, deck, item: Dictionary) -> void:
 	var id: String = item.id
 	var card := id
 	match item.kind:
 		"basic":
-			f.weapons[0] = id
+			var basic: String = Fighter.BASIC_WEAPONS.get(CardLibrary._act(), "scissors")
+			f.add_weapon(basic)
+			if f.weapon == "":
+				f.equip_weapon(basic)
 			return
 		"card":
 			if deck:
@@ -145,13 +149,18 @@ static func give_back(f: Fighter, deck, item: Dictionary) -> void:
 			return
 		"weapon":
 			card = CardLibrary.WEAPON_OF.find_key(id)
-			if "" in f.weapons and id not in f.weapons:
-				CardLibrary.apply(card, {"fighter": f})
-				f.weapon_uses[id] = item.uses
+			if not f.owns_weapon(id):
+				CardLibrary.give_weapon(f, id)            # back on her back, same level as before
+				if f.weapon == "":
+					f.equip_weapon(id)
 				if item.get("quake", false):
 					f.get_node("Hammer").quake = true
+					if item.get("quake_uses", 0) > 0:
+						f.ability_uses["terremoto"] = item.quake_uses
 				if item.get("throw", false):
 					f.add_ability("lancio_martello")
+					if item.get("throw_uses", 0) > 0:
+						f.ability_uses["lancio_martello"] = item.throw_uses
 				return
 		"ability":
 			if id not in f.abilities and "" in f.ability_buttons:
@@ -176,7 +185,7 @@ func spit() -> bool:
 	queue_redraw()
 	return true
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: float) -> void:
 	var before := health
 	super(amount)
 	if health >= before or health <= 0:

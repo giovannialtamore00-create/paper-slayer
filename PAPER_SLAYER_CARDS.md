@@ -13,10 +13,25 @@ The 8 test cards already in code (`scripts/cards/card_library.gd`) are not liste
 - **Pioggia graffette**: paper clips fall from the sky and impale all enemies, 50 damage each. Single effect (one-shot).
 - **Rotolata**: the fighter can roll. Works like a dash, lets the fighter pass under some obstacles or enemies, and damages the enemies hit along the way.
 - **Martellone**: equippable weapon. Slower attack with a wind-up, more damage.
+  - Author 2026-12-28: slower and a bit weaker (it outclassed the others). Stays at university: from Act II the hammer and
+  its cards (Lancio, Terremoto, Richiamo) leave the deck and are never offered.
 - **Lancio del martello**: ability 1. Lets the fighter throw the hammer.
 - **Richiamo**: passive. Makes thrown weapons return to the fighter. Activated by B with a card, used by the fighter.
 - **Terremoto**: the hammer hit deals area damage where it lands, even when it misses a target, and knocks enemies back. VFX: earthquake on the card with paper folds.
 - **Palline di carta**: weapon. The fighter shoots paper balls. Holding the button sets distance and power. No arc, always straight.
+- **Forbici** (3): back to the scissors; played again, levels them up. In Act II the card is the Pastellone.
+- **Cambio arma** (3): equips a random weapon from her back; no level.
+- **Weapon upgrades** (author OK 2026-12-28): never equip, work on the weapon even on her back, need it owned.
+  15 s each (the time runs with the weapon away); played again: +15 s and a level. Cost 3, rewards only.
+  - **Filo Affilato**: scissor (Pastellone) hits +1. **Filo di Fuoco**: they burn.
+  - Paper balls: **Trapassanti** (pierce), **Infuocate** (burn), **Oliate** (enemies slip, walk at 60% for 2 s).
+  - **Lancio del martello**, **Terremoto** and **Richiamo** are the hammer upgrades: they last 20 hammer hits (swings and
+    throws, misses too), then they are gone (author 2026-12-28).
+- **Weapon-switch powers** (author OK 2026-12-28): the power stays 30 s; every weapon change by card (weapon card or
+  Cambio arma) gives a short burst. Bursts don't stack. Rewards only.
+  - **Slancio** (3): move faster, 3 s. **Colpo Fresco** (4): more weapon damage, 3 s.
+  - **Copertina** (4): blocks the next hit, 2 s. **Resto** (3): 1 mana back.
+  - Burn: 2 s, 1 damage every 0.5 s, does not stack (Book Golem: fire x2).
 - **Principio**: if you run out of cards, xxx. ⚠ TO FILL IN (effect not decided).
 - **Ingiustizia**: if xxxx, then y. ⚠ TO FILL IN (condition and effect not decided).
 - **Risarcimento**: gains mana equal to the damage taken.

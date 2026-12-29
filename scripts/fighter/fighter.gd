@@ -18,14 +18,13 @@ signal hit_blocked                         # Obiezione cancelled a hit
 signal element_hit(element: String)       # a fire / ice hit landed (Player B's hand burns / a card freezes)
 signal shield_broken                       # the Shield pool ran out
 signal rage_ended
-signal weapon_broken(weapon_id: String)    # durability ran out, its slot is empty again
 signal used_up(ability_id: String)         # an ability / passive with a use count is gone
 signal killed(enemy: Node)                 # an enemy she hit died (not card kills: Pioggia graffette, Sentenza)
 
 const PLACEHOLDER_MAX_HEALTH := 10
 const PLACEHOLDER_MOVE_SPEED := 338.0
 const PLACEHOLDER_ATTACK_DAMAGE := 1
-const PLACEHOLDER_SCISSOR_DAMAGE := 1        # x attack_damage, scissors only (snip and spin)
+const PLACEHOLDER_SCISSOR_DAMAGE := 1.0       # x attack_damage, scissors only (snip and spin)
 const PLACEHOLDER_SNIP_RANGE := 54.0          # px from the fighter's centre
 const PLACEHOLDER_SNIP_ARC_DEG := 110.0       # cone in front of the fighter
 const SNIP_TARGET_RADIUS := 14.0              # a mob's body (mob.gd): touching the cone counts as a hit
@@ -37,11 +36,12 @@ const PLACEHOLDER_COMBO_WINDOW := 0.4         # s after a swing to press again a
 const PLACEHOLDER_COMBO_COOLDOWN := 0.6 / PLACEHOLDER_COMBO_SPEED   # s after a combo ends (spin cut done or window missed): Square ignored
 const PLACEHOLDER_ACTION_MANA := 1.0          # every dodge (dash, roll, balloon) costs this (BALANCE §3)
 const PLACEHOLDER_HIT_MANA := 0.5             # every attack swing / shot costs this (B5: 50% less than B1)
+const PLACEHOLDER_HEAVY_MANA := 1.5           # hammer (slam, throw), rubber sword and shovel swings (author 2026-12-28)
+const PLACEHOLDER_STREAM_MANA := 0.75         # every tick of the water pistol (author 2026-12-28)
 const PLACEHOLDER_SHIELD_POOL := 10           # hits the Shield card softens (BALANCE §2)
 const PLACEHOLDER_SHIELD_BLOCK := 1           # damage taken off each of those hits
 const PLACEHOLDER_RAGE_IDLE_END := 5.0        # s without fighting: Rage ends (author to set)
 const PLACEHOLDER_RAGE_TIME := 20.0           # s in total: Rage ends (author to set)
-const PLACEHOLDER_WEAPON_DURABILITY := 10     # uses before a weapon breaks (scissors never break)
 const WEAPON_NODES := {"martellone": "Hammer", "palline": "PaperBallGun", "paletta": "SandShovel",
 	"pistola_acqua": "WaterPistol", "spada_gomma": "RubberSword"}
 const ABILITY_NODES := {"palla_ombra": "PallaOmbra", "rotolata": "Rotolata", "palloncino": "Balloon"}
@@ -68,8 +68,8 @@ const RADIUS := 18.0
 const INK := Color(0.17, 0.29, 0.54)
 const HERO := "pigtails"                      # hero sketch shown (assets/hero/<HERO>/)
 const HEROES := {1: "pigtails", 2: "bimba", 3: "bimba"}   # hero sketch of each act (set_act; Act III not designed)
-const BASIC_WEAPONS := {1: "scissors", 2: "pastellone", 3: "pastellone"}   # slot 1 of each act: never breaks, same combo
-const PLACEHOLDER_CRAYON_DAMAGE := 1          # Pastellone base damage (scissors: PLACEHOLDER_ATTACK_DAMAGE); buffs add on top
+const BASIC_WEAPONS := {1: "scissors", 2: "pastellone", 3: "pastellone"}   # the act's own weapon (Forbici card), same combo
+const PLACEHOLDER_CRAYON_DAMAGE := 1.2         # Pastellone base damage (scissors: PLACEHOLDER_ATTACK_DAMAGE); buffs add on top
 const PLACEHOLDER_CRAYON_PUSH := 40.0         # px every enemy a Pastellone swing hits is shoved away (scissors: none)
 const PLACEHOLDER_FLOAT_HEIGHT := 16.0        # px she hangs over the floor under the Palloncino
 const PLACEHOLDER_SLAP_DAMAGE := 1            # bare hands (slot 1 stolen by the Baule Mio-Mio): one weak hit, no combo, no buffs
@@ -83,8 +83,10 @@ var attack_damage: int = PLACEHOLDER_ATTACK_DAMAGE
 var damage_reduction: int = 0            # subtracted from every hit taken
 var equipment: Dictionary = {}           # slot -> item_id, e.g. "weapon" -> "gummy_sword"
 var abilities: Array[String] = []
-## Basic attacks: 3 weapon slots on Square / Triangle / Circle. Slot 1 = scissors; weapon cards fill the next free one.
-var weapons: Array[String] = ["scissors", "", ""]
+## The one weapon in her hand (Square / left click). "" = bare hands: the Baule Mio-Mio took all she had.
+var weapon := "scissors"
+## Her other weapons, on her back. Weapon cards and Cambio arma swap them with the one in her hand.
+var backpack: Array[String] = []
 ## Ability buttons L2 / R2 / L1 / R1: ability cards fill the next free one ("" = free).
 var ability_buttons: Array[String] = ["", "", "", ""]
 var passive_slots := 1                   # passives: 1 slot by default, up to 3
@@ -96,6 +98,7 @@ var silenced := false                    # trapped in a soap bubble: no weapon o
 var slippery := false                    # set by the floor (puddles): she slides a bit after she stops walking
 var floating := false                    # Palloncino: over the floor (no sand, puddles, glue, slime, ground hits), can't attack
 var hiding := false                     # Nascondino: mobs can't see her (they wander)
+var act := 1                             # set_act()
 var napping := false                     # Pisolino: lying down, can't move or act
 var damage_taken_multiplier := 1         # Pisolino: hits taken while napping count double
 const PLACEHOLDER_SLIP := 700.0          # px/s lost per second while sliding on a puddle (lower = longer slide)
@@ -107,9 +110,17 @@ var reach_multiplier := 1.0  # attack reach (Devastazione: hits pierce farther)
 var block_hits := 0          # Obiezione: the next hits taken are cancelled
 var next_hit_multiplier := 1 # Prova schiacciante: the next attack that lands deals this many times the damage
 var free_combos := false     # Devastazione: scissor swings cost no mana
+const PLACEHOLDER_SLANCIO_SPEED := 1.35     # x move speed
+const PLACEHOLDER_SLANCIO_TIME := 3.0
+const PLACEHOLDER_FRESCO_DAMAGE := 1.3      # x weapon damage
+const PLACEHOLDER_FRESCO_TIME := 3.0
+const PLACEHOLDER_COPERTINA_TIME := 2.0
+const PLACEHOLDER_RESTO_MANA := 1
+var slancio_left := 0.0      # s left of each weapon-switch burst (weapon_switched)
+var fresco_left := 0.0
+var cover_left := 0.0        # Copertina: the next hit is cancelled
 var shield := 0              # Shield card: hits left that it softens
 var rage_bonus := 0          # Rage card: damage it adds right now
-var weapon_uses := {}        # weapon id -> uses left (scissors: not here, never break)
 var ability_uses := {}       # ability / passive id -> uses left (only limited ones)
 var _rage_total_left := 0.0
 var _rage_idle_left := 0.0
@@ -118,12 +129,15 @@ var rooted := false          # smashing a loot pile: can't walk, dash or roll
 ## Kept here so it survives the chest's room reset (her death, an online rejoin); ToyChest.give_back returns one.
 var stolen: Array = []
 ## Card levels: playing a card again while its weapon / ability / passive / timed effect is on raises its level.
+## Weapons keep their level on her back and while the Baule holds them.
 ## Each level above 1 adds PLACEHOLDER_LEVEL_DAMAGE to that card's damage (rounded up). card id -> level.
 var card_levels: Dictionary = {}
+const HAMMER_UPGRADES := ["lancio_martello", "terremoto", "richiamo"]   # they last some hammer hits
 const PLACEHOLDER_LEVEL_DAMAGE := 0.2
-## Weapon durability (PAPER_SLAYER_BALANCE.md): each attack with a card weapon uses 1; at 0 it breaks, its slot empties
-## and its level is lost (the card must be played again). Scissors never break. weapon id -> uses left.
-const WEAPON_CARD := {"martellone": "martellone", "palline": "palline_carta"}   # weapon id -> its card (levels)
+## Each weapon grows its own way. Fast ones gain attack speed per level (and these two only a bit of damage).
+const PLACEHOLDER_LEVEL_SPEED := 0.1
+const PLACEHOLDER_FAST_LEVEL_DAMAGE := 0.1   # per level, weapons that also gain speed
+const SPEED_WEAPON_CARDS := ["forbici", "palline_carta", "pistola_acqua"]
 
 var _swing_left := 0.0
 var _combo_left := 0.0
@@ -165,6 +179,13 @@ func aim() -> void:
 	if dir != Vector2.ZERO:
 		facing = dir
 
+## Where a shot leaving from `offset` (her hand) flies: through the mouse cursor, else where she faces.
+func aim_from(offset: Vector2) -> Vector2:
+	if not aim_with_mouse or not is_inside_tree():
+		return facing
+	var to := get_global_mouse_position() - (global_position + offset)
+	return to.normalized() if to.length() > 4.0 else facing
+
 ## Left click = attack slot 1. Read here (not in the input map) because the card hand
 ## sits later in the scene tree, gets clicks first and marks the ones it uses as handled.
 func _unhandled_input(event: InputEvent) -> void:
@@ -178,6 +199,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _ready() -> void:
 	collision_mask = LAYER_WALLS | LAYER_LOW
+	var back := preload("res://scripts/fighter/back_gear.gd").new()
+	back.name = "BackGear"
+	back.show_behind_parent = true      # added before the body: the sprite covers its near side
+	add_child(back)
 	body = Node2D.new()
 	body.position = Vector2(0, -HERO_PIVOT)
 	body.scale = Vector2.ONE * PLACEHOLDER_HERO_SCALE
@@ -195,21 +220,43 @@ func _load_hero() -> void:
 		_hero_frames[set_id] = _load_hero_set(set_id)
 	_show_hero(0.0)
 
-## The act's body and slot-1 weapon: Act I = Pigtails with the scissors, Act II = Bimba with the Pastellone.
-## Collision, stats and the other slots are untouched.
-func set_act(act: int) -> void:
-	weapons[0] = "" if stolen.any(func(s): return s.kind == "basic") else BASIC_WEAPONS.get(act, "scissors")
+## The act's body and basic weapon: Act I = Pigtails with the scissors, Act II = Bimba with the Pastellone.
+## Collision, stats and the other weapons are untouched.
+func set_act(new_act: int) -> void:
+	act = new_act
+	var now: String = "" if stolen.any(func(s): return s.kind == "basic") else BASIC_WEAPONS.get(act, "scissors")
+	var old := basic_weapon()
+	if old != "" and old == weapon:
+		weapon = now
+	elif old != "":
+		backpack.erase(old)
+		if now != "":
+			backpack.append(now)
+	elif now != "":
+		if weapon == "":
+			weapon = now
+		else:
+			backpack.append(now)
 	var h: String = HEROES.get(act, HERO)
 	if h != hero:
 		hero = h
 		_load_hero()
 
-## The weapon in slot 1 (Square / J): "scissors" or "pastellone".
+## The basic weapon she owns (in hand or on her back): "scissors", "pastellone" or "".
 func basic_weapon() -> String:
-	return weapons[0]
+	if is_basic(weapon):
+		return weapon
+	for w in backpack:
+		if is_basic(w):
+			return w
+	return ""
 
+static func is_basic(weapon_id: String) -> bool:
+	return weapon_id in BASIC_WEAPONS.values()
+
+## The Pastellone is in her hand.
 func has_crayon() -> bool:
-	return weapons[0] == "pastellone"
+	return weapon == "pastellone"
 
 ## One baked frame set of the hero sketch (tools/bake_hero.sh, bake_bimba.sh): {frames, anchor, fps}.
 func _load_hero_set(set_id: String) -> Dictionary:
@@ -235,7 +282,7 @@ func _show_hero(delta: float) -> void:
 	var spin := is_attacking() and combo_step == COMBO_LENGTH
 	var swing_done := 0.0
 	if is_attacking():
-		swing_done = 1.0 - _swing_left / (PLACEHOLDER_SPIN_TIME if spin else PLACEHOLDER_SNIP_TIME)
+		swing_done = 1.0 - _swing_left / swing_time(spin)
 		frame = clampi(int(swing_done * n), 0, n - 1)
 	hero_anim = set_id
 	sprite.texture = s.frames[frame]
@@ -257,6 +304,12 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		velocity = Vector2.ZERO
 		return
+	slancio_left = maxf(slancio_left - delta, 0.0)
+	fresco_left = maxf(fresco_left - delta, 0.0)
+	if cover_left > 0.0:
+		cover_left = maxf(cover_left - delta, 0.0)
+		if cover_left == 0.0:
+			queue_redraw()
 	_tick(delta)
 	var dir := FighterInput.vector()      # online: the fighter player's input for this tick
 	if rooted or napping:
@@ -268,14 +321,13 @@ func _physics_process(delta: float) -> void:
 		_dash_buffer = PLACEHOLDER_DASH_BUFFER
 	elif _dash_buffer > 0.0 and dash(dir):
 		pass                                 # buffered dash came out
-	var scissors := weapon_action(basic_weapon())     # slot 1: scissors, or the Pastellone in Act II
-	if basic_weapon() == "":                          # stolen (Baule Mio-Mio): Square is a bare-hand slap
-		scissors = "" if _hands_tied() else "fighter_attack_1"
-	if scissors != "" and FighterInput.pressed(scissors):
+	# Square: next to a loot pile it hits the pile with anything; else scissors / Pastellone / slap swing here and
+	# the other weapons read the button themselves (weapon_action).
+	if not _hands_tied() and FighterInput.pressed("fighter_attack_1"):
 		var pile := pile_in_reach()
 		if pile:
 			hit_pile(pile)
-		else:
+		elif weapon == "" or is_basic(weapon):
 			attack()
 	if is_rolling():
 		_roll_step(delta)
@@ -285,7 +337,7 @@ func _physics_process(delta: float) -> void:
 		velocity = _dash_dir * (PLACEHOLDER_DASH_DISTANCE / PLACEHOLDER_DASH_TIME) * (step / delta)
 		_dash_left -= delta
 	else:
-		var target := dir * move_speed * move_factor * ground_factor * glue_factor * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
+		var target := dir * move_speed * (PLACEHOLDER_SLANCIO_SPEED if slancio_left > 0.0 else 1.0) * move_factor * ground_factor * glue_factor * (PLACEHOLDER_ATTACK_MOVE_FACTOR if is_attacking() else 1.0)
 		var rate := move_speed / (PLACEHOLDER_ACCEL_TIME if target != Vector2.ZERO else PLACEHOLDER_STOP_TIME)
 		_walk = target if _snap_walk else _walk.move_toward(target, rate * delta)
 		_snap_walk = false
@@ -350,7 +402,7 @@ func _end_combo() -> void:
 	combo_step = 0
 	_combo_left = 0.0
 	_attack_buffered = false
-	_combo_cooldown = PLACEHOLDER_COMBO_COOLDOWN
+	_combo_cooldown = PLACEHOLDER_COMBO_COOLDOWN / level_speed("forbici")
 
 func is_dashing() -> bool:
 	return _dash_left > 0.0
@@ -383,7 +435,7 @@ func _roll_step(delta: float) -> void:
 	_roll_left -= delta
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e is Node2D and e.has_method("take_damage") and not _roll_hit.has(e) \
-				and e.global_position.distance_to(global_position) <= RADIUS + 22.0:
+				and e.global_position.distance_to(global_position) <= RADIUS + 22.0 + Mob.pad_of(e):
 			_roll_hit[e] = true
 			fought()
 			e.take_damage(level_damage("rotolata", PLACEHOLDER_ROLL_DAMAGE))
@@ -407,12 +459,12 @@ func _over_low_furniture() -> bool:
 ## Ignored during the combo cooldown. Each snip costs 1 mana, the spin cut 2 (free with `free_combos`);
 ## without the mana the swing doesn't happen (a missing spin cut ends the combo).
 func attack() -> void:
-	if dead or napping or floating or _combo_cooldown > 0.0:
+	if dead or napping or floating or _combo_cooldown > 0.0 or not (weapon == "" or is_basic(weapon)):
 		return
 	if is_attacking() or is_dashing() or is_rolling():
 		_attack_buffered = true
 		return
-	var slap := basic_weapon() == ""         # slot 1 stolen: a weak slap, no combo, buffs don't count
+	var slap := weapon == ""                 # everything stolen: a weak slap, no combo, buffs don't count
 	var step := combo_step + 1 if _combo_left > 0.0 and not slap else 1
 	var cost: float = 0.0 if free_combos else (PLACEHOLDER_SPIN_MANA if step == COMBO_LENGTH else PLACEHOLDER_HIT_MANA)
 	if not pay_mana(cost):
@@ -424,18 +476,25 @@ func attack() -> void:
 	fought()
 	aim()
 	var spin := combo_step == COMBO_LENGTH
-	_swing_left = PLACEHOLDER_SPIN_TIME if spin else PLACEHOLDER_SNIP_TIME
+	_swing_left = swing_time(spin)
 	var hits := 0
 	var crayon := has_crayon()
 	# The Pastellone is blunt: its own base damage instead of the scissors', and it shoves what it hits.
 	var damage := attack_damage - PLACEHOLDER_ATTACK_DAMAGE + PLACEHOLDER_CRAYON_DAMAGE if crayon else attack_damage * PLACEHOLDER_SCISSOR_DAMAGE
 	if slap:
 		damage = PLACEHOLDER_SLAP_DAMAGE
+	else:
+		damage = weapon_damage("forbici", damage)
+		if has_node("Effect_filo_affilato"):
+			damage += level_damage("filo_affilato", CardLibrary.PLACEHOLDER_FILO_BONUS)
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e is Node2D and e.has_method("take_damage") and _in_reach(e.global_position - global_position, spin):
+		if e is Node2D and e.has_method("take_damage") \
+				and _in_reach(e.global_position - global_position, spin, Mob.radius_of(e)):
 			var away: Vector2 = e.global_position - global_position
-			e.take_damage(level_damage("devastazione", maxi(damage, 0) * next_hit_multiplier))
+			e.take_damage(weapon_damage("devastazione", maxf(damage, 0.0) * next_hit_multiplier))
 			hits += 1
+			if not slap and has_node("Effect_filo_fuoco") and e.has_method("burn"):
+				e.burn(level_damage("filo_fuoco", CardLibrary.PLACEHOLDER_BURN_DAMAGE))
 			if crayon and e is CharacterBody2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 				e.move_and_collide((away.normalized() if away != Vector2.ZERO else facing) * PLACEHOLDER_CRAYON_PUSH)
 	if hits > 0 and next_hit_multiplier != 1:
@@ -467,21 +526,21 @@ func hit_pile(pile: Node2D) -> void:
 	combo_step = 0                   # not part of a combo: the next normal Square starts at snip 1
 	_combo_left = 0.0
 	_attack_buffered = false
-	_swing_left = PLACEHOLDER_SNIP_TIME
+	_swing_left = swing_time(false)
 	_anim_t = 0.0
 	pile.hit(self)
 	_spawn_trail(CutTrail.Kind.SNIP, global_position, global_position + facing, 1)
 
-func _in_reach(to: Vector2, spin: bool) -> bool:
+func _in_reach(to: Vector2, spin: bool, body := SNIP_TARGET_RADIUS) -> bool:
 	if spin:
-		return to.length() <= PLACEHOLDER_SPIN_RADIUS * reach_multiplier
+		return to.length() - (body - SNIP_TARGET_RADIUS) <= PLACEHOLDER_SPIN_RADIUS * reach_multiplier
 	var d := to.length()
-	if d > PLACEHOLDER_SNIP_RANGE * reach_multiplier:
+	if d - (body - SNIP_TARGET_RADIUS) > PLACEHOLDER_SNIP_RANGE * reach_multiplier:
 		return false
-	if d <= SNIP_TARGET_RADIUS:
+	if d <= body:
 		return true                      # on top of the fighter
 	# The cone is thin near the fighter: widen it by the mob's body so anything the slash covers is hit.
-	var half := deg_to_rad(PLACEHOLDER_SNIP_ARC_DEG) * 0.5 + asin(SNIP_TARGET_RADIUS / d)
+	var half := deg_to_rad(PLACEHOLDER_SNIP_ARC_DEG) * 0.5 + asin(body / d)
 	return absf(facing.angle_to(to)) <= half
 
 ## Small step forward with a swing (like Cult of the Lamb / Hades). Stops short of the nearest enemy
@@ -530,30 +589,25 @@ func _draw() -> void:
 		for i in 3:
 			var side := _dash_dir.orthogonal() * (i - 1) * 9.0 + mid
 			draw_line(side - _dash_dir * (RADIUS + 6), side - _dash_dir * (RADIUS + 30), INK, 2.0)
+	if cover_left > 0.0:
+		draw_arc(mid, HERO_PIVOT + 6, 0, TAU, 32, Color(0.29, 0.56, 0.85), 2.5)
 	if block_hits > 0:
 		# Obiezione: a raised hand-shield ring around the fighter.
 		draw_arc(mid, HERO_PIVOT + 10, 0, TAU, 32, Color(0.85, 0.28, 0.23), 2.5)
 	if next_hit_multiplier > 1:
 		# Prova schiacciante: an orange spark in front of her.
 		draw_circle(mid + facing * (RADIUS + 12), 5, Color(0.91, 0.45, 0.12))
-	# Weapon durability: one row of pen ticks under her feet per breakable weapon (slot order), one tick per use left.
-	var row := 0
-	for w in weapons:
-		if not weapon_uses.has(w):
-			continue
-		var y := RADIUS + 8.0 + row * 6.0
-		var n: int = weapon_uses[w]
-		var shown := mini(n, 20)
-		var x0 := -shown * 2.0
-		for k in shown:
-			draw_line(Vector2(x0 + k * 4.0, y), Vector2(x0 + k * 4.0, y + 4.0), INK, 1.5)
-		row += 1
 
 func take_damage(amount: int) -> void:
 	if dead:
 		return
 	if block_hits > 0:
 		block_hits -= 1
+		hit_blocked.emit()
+		queue_redraw()
+		return
+	if cover_left > 0.0:
+		cover_left = 0.0
 		hit_blocked.emit()
 		queue_redraw()
 		return
@@ -581,7 +635,7 @@ func take_ground_hit(amount: int) -> void:
 func take_element_hit(amount: int, element: String) -> void:
 	if dead:
 		return
-	var blocked := block_hits > 0
+	var blocked := block_hits > 0 or cover_left > 0.0
 	take_damage(amount)
 	if not blocked and element != "":
 		element_hit.emit(element)
@@ -645,28 +699,44 @@ func add_ability(ability_id: String) -> void:
 			ability_buttons[free] = ability_id
 		ability_added.emit(ability_id)
 
-## Puts a weapon in the next free attack slot. False if it is already there or all 3 are full.
-func equip_weapon(weapon_id: String) -> bool:
-	var free := weapons.find("")
-	if weapon_id in weapons or free < 0:
+## True if the weapon is in her hand or on her back.
+func owns_weapon(weapon_id: String) -> bool:
+	return weapon_id != "" and (weapon == weapon_id or weapon_id in backpack)
+
+## Puts a new weapon on her back. False if she already has it.
+func add_weapon(weapon_id: String) -> bool:
+	if owns_weapon(weapon_id):
 		return false
-	weapons[free] = weapon_id
-	weapon_uses[weapon_id] = PLACEHOLDER_WEAPON_DURABILITY
-	equipped.emit("attack_%d" % (free + 1), weapon_id)
+	backpack.append(weapon_id)
 	queue_redraw()
 	return true
 
-## A duplicate weapon card: one more full durability on top of the uses left.
-func add_weapon_uses(weapon_id: String, uses: int = PLACEHOLDER_WEAPON_DURABILITY) -> void:
-	if weapon_uses.has(weapon_id):
-		weapon_uses[weapon_id] += uses
-		queue_redraw()
+## Takes a weapon in hand (from her back, or a new one); the one she held goes on her back.
+## False if she already holds it.
+func equip_weapon(weapon_id: String) -> bool:
+	if weapon_id == "" or weapon_id == weapon:
+		return false
+	backpack.erase(weapon_id)
+	if weapon != "":
+		backpack.append(weapon)
+	weapon = weapon_id
+	_reset_swing()
+	equipped.emit("weapon", weapon_id)
+	queue_redraw()
+	return true
 
+## A combo or wind-up does not carry over to another weapon.
+func _reset_swing() -> void:
+	combo_step = 0
+	_combo_left = 0.0
+	_attack_buffered = false
+	move_factor = 1.0
 
-## Input action of the attack slot holding this weapon, or "" if not equipped.
+## The attack button if this weapon is in her hand and usable, or "". Next to a loot pile the button hits the pile.
 func weapon_action(weapon_id: String) -> String:
-	var i := weapons.find(weapon_id)
-	return "fighter_attack_%d" % (i + 1) if i >= 0 and not _hands_tied() else ""
+	if weapon_id != weapon or weapon_id == "" or _hands_tied() or (not is_basic(weapon_id) and pile_in_reach() != null):
+		return ""
+	return "fighter_attack_1"
 
 ## Input action of the ability button holding this ability, or "" if it has none.
 func ability_action(ability_id: String) -> String:
@@ -700,32 +770,36 @@ func fought() -> void:
 	if rage_bonus > 0:
 		_rage_idle_left = PLACEHOLDER_RAGE_IDLE_END
 
-## One use of an equipped weapon. At 0 uses left it breaks: its slot empties (the card must be played again).
-## The scissors (slot 1) never break.
-func use_weapon(weapon_id: String) -> void:
-	if not weapon_uses.has(weapon_id):
-		return
-	weapon_uses[weapon_id] -= 1
-	if weapon_uses[weapon_id] <= 0:
-		break_weapon(weapon_id)
-
-## Baule Mio-Mio: takes the weapon out of attack slot `slot` (0-2), with no "broken" signal. Returns what was
-## taken ({} if the slot is empty): the uses left, and for the Martellone its Terremoto and throw (they go with it).
-## Slot 0 is the act's basic weapon: without it Square is a slap.
-func unequip_weapon(slot: int) -> Dictionary:
-	if slot < 0 or slot >= weapons.size() or weapons[slot] == "":
+## Baule Mio-Mio: takes a weapon away, from her hand or her back. Returns what was taken ({} if she has not got it):
+## {"kind": "basic"} for the scissors / Pastellone, else {"kind": "weapon"} with the Martellone's Terremoto and throw
+## (they go with it). If it was in her hand she takes another from her back (the basic one first).
+func take_weapon(weapon_id: String) -> Dictionary:
+	if not owns_weapon(weapon_id):
 		return {}
-	var id := weapons[slot]
-	if slot == 0:
-		weapons[0] = ""
-		combo_step = 0                   # the combo is gone with it (no cooldown: she can slap at once)
-		_combo_left = 0.0
-		_attack_buffered = false
-		return {"kind": "basic", "id": id}
-	var item := {"kind": "weapon", "id": id, "uses": weapon_uses.get(id, PLACEHOLDER_WEAPON_DURABILITY),
-		"quake": id == "martellone" and has_node("Hammer") and get_node("Hammer").quake,
-		"throw": id == "martellone" and "lancio_martello" in abilities}
-	_drop_weapon(id)
+	var item := {"kind": "basic", "id": weapon_id}
+	if not is_basic(weapon_id):
+		item = {"kind": "weapon", "id": weapon_id,
+			"quake": weapon_id == "martellone" and has_node("Hammer") and get_node("Hammer").quake,
+			"throw": weapon_id == "martellone" and "lancio_martello" in abilities,
+			"quake_uses": ability_uses.get("terremoto", 0), "throw_uses": ability_uses.get("lancio_martello", 0)}
+		var node_name: String = WEAPON_NODES.get(weapon_id, "")
+		var node := get_node_or_null(node_name) if node_name != "" else null
+		if node:
+			node.name = node_name + "_taken"     # a card can make a new one this same frame
+			node.queue_free()
+		if weapon_id == "martellone":
+			remove_ability("lancio_martello")     # nothing left to throw (Terremoto goes with the hammer)
+			ability_uses.erase("lancio_martello")
+			ability_uses.erase("terremoto")
+	if weapon == weapon_id:
+		weapon = ""
+		_reset_swing()
+		if not backpack.is_empty():
+			var next := basic_weapon()
+			equip_weapon(next if next != "" else backpack.back())
+	else:
+		backpack.erase(weapon_id)
+	queue_redraw()
 	return item
 
 ## Baule Mio-Mio: takes the newest passive. Returns {"kind": "passive", "id", "uses"} ({} if there is none).
@@ -737,27 +811,6 @@ func remove_passive() -> Dictionary:
 	ability_uses.erase(id)
 	return item
 
-func break_weapon(weapon_id: String) -> void:
-	if weapon_id in weapons and weapon_id not in BASIC_WEAPONS.values():
-		_drop_weapon(weapon_id)
-		weapon_broken.emit(weapon_id)
-
-func _drop_weapon(weapon_id: String) -> void:
-	card_levels.erase(WEAPON_CARD.get(weapon_id, weapon_id))   # a broken / taken weapon loses its card level
-	if weapon_id == "martellone":
-		card_levels.erase("terremoto")
-	var i := weapons.find(weapon_id)
-	weapons[i] = ""
-	weapon_uses.erase(weapon_id)
-	var node_name: String = WEAPON_NODES.get(weapon_id, "")
-	var node := get_node_or_null(node_name) if node_name != "" else null
-	if node:
-		node.name = node_name + "_broken"     # the card can make a new one this same frame
-		node.queue_free()
-	if weapon_id == "martellone":
-		remove_ability("lancio_martello")     # nothing left to throw (Terremoto goes with the hammer)
-	move_factor = 1.0
-
 ## Ability (or passive) with a use count: one use. At 0 it is gone and its button / slot frees up.
 func use_ability(ability_id: String) -> void:
 	if not ability_uses.has(ability_id):
@@ -765,11 +818,21 @@ func use_ability(ability_id: String) -> void:
 	ability_uses[ability_id] -= 1
 	if ability_uses[ability_id] <= 0:
 		ability_uses.erase(ability_id)
+		if ability_id in HAMMER_UPGRADES:
+			card_levels.erase(ability_id)     # played again later, it starts over
 		if ability_id in passives:
 			passives.erase(ability_id)
+		elif ability_id == "terremoto":
+			if has_node("Hammer"):
+				get_node("Hammer").quake = false
 		else:
 			remove_ability(ability_id)
 		used_up.emit(ability_id)
+
+## One hammer swing or throw (hit or miss): counts against each of the hammer's upgrades that is on.
+func use_hammer_upgrades() -> void:
+	for id in HAMMER_UPGRADES:
+		use_ability(id)
 
 func remove_ability(ability_id: String) -> void:
 	abilities.erase(ability_id)
@@ -795,6 +858,36 @@ func level_damage(card_id: String, base: int) -> int:
 	if extra == 0:
 		return base
 	return ceili(base * (1.0 + PLACEHOLDER_LEVEL_DAMAGE * extra) - 0.0001)
+
+## A weapon's hit at its card's level, decimals kept: +20% per level, fast weapons +10% (plus +10% speed).
+func weapon_damage(card_id: String, base: float) -> float:
+	var step := PLACEHOLDER_FAST_LEVEL_DAMAGE if card_id in SPEED_WEAPON_CARDS else PLACEHOLDER_LEVEL_DAMAGE
+	var fresh := PLACEHOLDER_FRESCO_DAMAGE if fresco_left > 0.0 and card_id != "devastazione" else 1.0
+	return base * (1.0 + step * maxi(card_level(card_id) - 1, 0)) * fresh
+
+## A card changed the weapon in her hand (`before` = what she held): the powers that are on give their burst.
+func weapon_switched(before: String) -> void:
+	if weapon == before:
+		return
+	if has_node("Effect_slancio"):
+		slancio_left = PLACEHOLDER_SLANCIO_TIME
+	if has_node("Effect_colpo_fresco"):
+		fresco_left = PLACEHOLDER_FRESCO_TIME
+	if has_node("Effect_copertina"):
+		cover_left = PLACEHOLDER_COPERTINA_TIME
+		queue_redraw()
+	if has_node("Effect_resto"):
+		get_node("/root/Game").add_mana(PLACEHOLDER_RESTO_MANA)
+
+## How many times faster the card's weapon attacks at its level (1.0 for slow weapons).
+func level_speed(card_id: String) -> float:
+	if not card_id in SPEED_WEAPON_CARDS:
+		return 1.0
+	return 1.0 + PLACEHOLDER_LEVEL_SPEED * maxi(card_level(card_id) - 1, 0)
+
+## s a scissor swing lasts (snip or spin cut), shorter with the Forbici's level.
+func swing_time(spin: bool) -> float:
+	return (PLACEHOLDER_SPIN_TIME if spin else PLACEHOLDER_SNIP_TIME) / level_speed("forbici")
 
 func teleport_to(world_pos: Vector2) -> void:
 	global_position = world_pos

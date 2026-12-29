@@ -10,14 +10,14 @@ const WOBBLE_TIME := 0.25
 const PLACEHOLDER_HEIGHT := 60.0   # px on the map
 
 var hits := 0
-var damage_taken := 0
+var damage_taken := 0.0
 var _wobble := 0.0
 var _font: Font = ThemeDB.fallback_font
 
 func _ready() -> void:
 	add_to_group("enemies")
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: float) -> void:
 	hits += 1
 	damage_taken += amount
 	_wobble = WOBBLE_TIME
@@ -41,4 +41,4 @@ func _draw() -> void:
 	draw_texture(tex, -art.anchor)
 	draw_set_transform(Vector2.ZERO)
 	if damage_taken > 0:
-		draw_string(_font, Vector2(-20, -PLACEHOLDER_HEIGHT + 4), str(damage_taken), HORIZONTAL_ALIGNMENT_CENTER, 40, 16, INK)
+		draw_string(_font, Vector2(-20, -PLACEHOLDER_HEIGHT + 4), String.num(damage_taken, 1).trim_suffix(".0"), HORIZONTAL_ALIGNMENT_CENTER, 40, 16, INK)

@@ -78,7 +78,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_touch = 0.0
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: float) -> void:
 	var finisher := target != null and is_instance_valid(target) and target.is_attacking() and target.combo_step == Fighter.COMBO_LENGTH
 	super(amount)
 	if finisher and can_split and health >= 2 and not is_queued_for_deletion():
@@ -98,8 +98,8 @@ func _split() -> void:
 		view.adopt_mob(other, room_id)       # it counts for clearing the room
 	else:
 		_floor().add_child(other)
-	_become_half(ceili(total / 2.0))
-	other._become_half(total / 2)
+	_become_half(total * 0.5)
+	other._become_half(total * 0.5)
 	if active:
 		other.activate(target)
 		other.loop_t = fposmod(loop_t + LOOP * 0.5, LOOP)     # the halves attack in turns
@@ -108,16 +108,16 @@ func _split() -> void:
 	partner = other
 	other.partner = self
 
-func _become_half(hp: int) -> void:
+func _become_half(hp: float) -> void:
 	is_half = true
 	max_health = ceili(act2_health(PLACEHOLDER_HEALTH) / 2.0)
-	health = mini(hp, max_health)
+	health = minf(hp, max_health)
 	body.scale = Vector2(signf(body.scale.x), 1.0) * art_scale * PLACEHOLDER_HALF_SCALE
 	queue_redraw()
 
 func _merge() -> void:
 	max_health = act2_health(PLACEHOLDER_HEALTH)
-	health = mini(health + partner.health, max_health)
+	health = minf(health + partner.health, max_health)
 	is_half = false
 	body.scale = Vector2(signf(body.scale.x), 1.0) * art_scale
 	partner.partner = null

@@ -117,7 +117,7 @@ func _exit_tree() -> void:
 	if holding and target and is_instance_valid(target):
 		target.rooted = false
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: float) -> void:
 	var before := health
 	super(amount)
 	if health < before:

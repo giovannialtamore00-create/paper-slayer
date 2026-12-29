@@ -70,7 +70,7 @@ func _physics_process(delta: float) -> void:
 	faces_target = not active or loop_t < AIM_AT or loop_t >= UP_AT     # it keeps its aim while it falls
 	super(delta)
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: float) -> void:
 	var before := health
 	super(amount)
 	if health < before and health > 0 and blocks > 1:

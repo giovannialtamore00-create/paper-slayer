@@ -21,6 +21,17 @@ func _ready() -> void:
 	deck.setup(CardLibrary.PLACEHOLDER_STARTING_DECK, 1, Net.next_seed() if Net.online else -1)
 	hand_ui.setup(deck, fighter)
 	fighter.element_hit.connect(_on_element_hit)
+	if Net.bot_cards and not Net.online:             # solo: the computer is Player B
+		var bot := CardBot.new()
+		bot.name = "CardBot"
+		bot.setup(self)
+		hand_ui.bot_driven = true
+		add_child(bot)
+	if Net.bot_fighter and not Net.online:           # solo: the computer is Player A, in fights
+		var fight_bot := FighterBot.new()
+		fight_bot.name = "FighterBot"
+		fight_bot.setup(self)
+		add_child(fight_bot)
 	var intro := false
 	if Net.resume_progress != null:
 		intro = Net.resume_progress.get("intro", false)
@@ -92,10 +103,9 @@ func _ready() -> void:
 			deck.soak_random_card()
 		elif arg == "--showcase-chest":              # screenshot (level_2.tscn): the Sala Giochi fight, 2 weapons to steal
 			_show_chest.call_deferred()
-		elif arg == "--showcase-durability":          # screenshot: hammer 7 uses left, paper balls 10 (ticks under her)
+		elif arg == "--showcase-backpack":            # screenshot: paper balls in hand, scissors and hammer on her back
 			CardLibrary.apply("martellone", {"fighter": fighter})
 			CardLibrary.apply("palline_carta", {"fighter": fighter})
-			fighter.weapon_uses["martellone"] = 7
 		elif arg == "--showcase-bidello":            # screenshot (with --floor=2): the Bidello saying his line
 			_show_bidello.call_deferred()
 		elif arg == "--showcase-mom":                # screenshot (with --floor=3): the Proud Mom by the gate
@@ -122,8 +132,7 @@ func _on_settings_changed() -> void:
 	if help_label:
 		help_label.visible = Settings.show_debug_help
 
-const SLOT_KEYS := ["J", "K", "L"]              # attack slots (pad Square, Triangle, Circle)
-const ABILITY_KEYS := ["U", "I", "O", "P"]       # ability buttons (pad L2, R2, L1, R1)
+const ABILITY_KEYS := ["K", "L", "O", "P"]       # ability buttons (pad Triangle / L2, Circle / R2, L1, R1)
 const ITEM_NAMES := {"scissors": "Scissors", "pastellone": "Pastellone", "martellone": "Martellone", "palline": "Palline di carta",
 	"fast_boots": "Fast Boots"}
 
@@ -136,9 +145,10 @@ func _stats_text() -> String:
 	if not gear.is_empty():
 		line1 += "   ·   " + ", ".join(gear)
 	var slots := []
-	for i in fighter.weapons.size():
-		if fighter.weapons[i] != "":
-			slots.append("%s %s" % [SLOT_KEYS[i], _item_name(fighter.weapons[i])])
+	if fighter.weapon != "":
+		slots.append("Click %s" % _item_name(fighter.weapon))
+	if not fighter.backpack.is_empty():
+		slots.append("(back: %s)" % ", ".join(Array(fighter.backpack).map(_item_name)))
 	for i in fighter.ability_buttons.size():
 		if fighter.ability_buttons[i] != "":
 			slots.append("%s %s" % [ABILITY_KEYS[i], _item_name(fighter.ability_buttons[i])])
@@ -147,7 +157,7 @@ func _stats_text() -> String:
 func _item_name(id: String) -> String:
 	if ITEM_NAMES.has(id):
 		return ITEM_NAMES[id]
-	for group in [CardLibrary.CARDS, CardLibrary.NEW_CARDS, CardLibrary.LAW_CARDS, CardLibrary.HISTORY_CARDS, CardLibrary.HAMMER_CARDS, CardLibrary.KINDER_CARDS]:
+	for group in [CardLibrary.CARDS, CardLibrary.NEW_CARDS, CardLibrary.LAW_CARDS, CardLibrary.HISTORY_CARDS, CardLibrary.HAMMER_CARDS, CardLibrary.UPGRADE_CARDS, CardLibrary.KINDER_CARDS]:
 		if group.has(id):
 			return group[id].name
 	return id.capitalize()
@@ -284,7 +294,7 @@ func _on_card_remembered(id: String) -> void:
 ## Act I cards leave the deck except one copy of `keep` ("" = none), mana is full again, gear is gone (new body),
 ## and Act II loads.
 func forget_cards(keep: String) -> void:
-	deck.forget(CardLibrary.act1_ids(), keep)
+	deck.forget(CardLibrary.act1_ids() + CardLibrary.HAMMER_ONLY_CARDS, keep)
 	Game.add_mana(Game.MAX_MANA - Game.mana)
 	go_to_act(2, true)
 
@@ -304,12 +314,13 @@ func go_to_act(act: int, new_body := false) -> void:
 	p.floor = 0
 	p.cleared = []
 	if new_body:
-		p.weapons = []
+		p.weapon = Fighter.BASIC_WEAPONS.get(act, "scissors")
+		p.backpack = []
+		p.card_levels = {}
 		p.passives = []
 		p.abilities = []
 		p.quake = false
 		p.pets = 0
-		p.weapon_uses = {}
 		p.ability_uses = {}
 	Net.resume_progress = p
 	get_tree().change_scene_to_file(Net.scene_for_act(act))
@@ -388,13 +399,13 @@ func spawn_debug_mob(mob_id: String) -> Mob:
 	return mob
 
 ## Debug: the 4 indoor rooms count as cleared and she stands in the Sala Giochi, next to the Baule Mio-Mio, with
-## the Martellone and the Palline di carta equipped.
+## the Paletta and the Palline di carta.
 func _show_chest() -> void:
 	var d := get_node("Dungeon") as Dungeon
 	for id in ["aula", "bagno", "mensa", "nanna"]:
 		d.cleared[id] = true
 	d.go_to_floor(0, Vector2i(50, 27))
-	for id in ["martellone", "palline_carta"]:
+	for id in ["paletta", "palline_carta"]:
 		CardLibrary.apply(id, {"fighter": fighter})
 
 ## A loot pile burst. Act I: reward offers. Act II (toy piles): one Act II card not found yet.
@@ -559,8 +570,10 @@ func progress() -> Dictionary:
 		"hp": f.max_health if f.dead else f.health, "max_hp": f.max_health,
 		"speed": f.move_speed - (CardLibrary.PLACEHOLDER_BOOTS_SPEED if boots else 0.0),
 		"damage": f.attack_damage - f.rage_bonus, "armor": f.damage_reduction, "equipment": gear,
-		"shield": f.shield, "weapon_uses": f.weapon_uses.duplicate(), "ability_uses": f.ability_uses.duplicate(),
-		"weapons": Array(f.weapons), "passives": Array(f.passives),
+		"shield": f.shield, "ability_uses": f.ability_uses.duplicate(),
+		"weapon": f.weapon, "backpack": Array(f.backpack), "passives": Array(f.passives),
+		# Weapon, ability and passive levels (timed effects end on a restart, and their levels with them).
+		"card_levels": _kept_levels(),
 		"quake": f.has_node("Hammer") and f.get_node("Hammer").quake,
 		"abilities": Array(f.abilities), "block": f.block_hits, "next_hit": f.next_hit_multiplier,
 		"pets": get_children().filter(func(n): return n is Mudino).size(), "mana": Game.mana,
@@ -569,12 +582,36 @@ func progress() -> Dictionary:
 		"stolen": f.stolen.duplicate(true),                 # the Baule Mio-Mio still holds them after the rejoin
 		"party": Game.party_ready}
 
+func _kept_levels() -> Dictionary:
+	var kept := {}
+	for id in fighter.card_levels:
+		if id in CardLibrary.LEVELED:
+			kept[id] = fighter.card_levels[id]
+	return kept
+
+## The held weapon and the ones on her back, as they were. The basic one is always the loaded act's.
+func _restore_weapons(p: Dictionary) -> void:
+	if not p.has("weapon"):
+		return
+	var basic: String = Fighter.BASIC_WEAPONS.get(p.get("act", 1), "scissors")
+	fighter.weapon = ""
+	fighter.backpack.clear()
+	for w in p.get("backpack", []):
+		if Fighter.is_basic(w):
+			fighter.add_weapon(basic)
+		else:
+			CardLibrary.give_weapon(fighter, w)
+	var held: String = p.weapon
+	if Fighter.is_basic(held):
+		fighter.weapon = basic
+	elif held != "":
+		CardLibrary.give_weapon(fighter, held)
+		fighter.equip_weapon(held)
+
 func apply_progress(p: Dictionary) -> void:
 	if p.is_empty():
 		return
 	fighter.stolen = p.get("stolen", []).duplicate(true)
-	if fighter.stolen.any(func(s): return s.kind == "basic"):
-		fighter.weapons[0] = ""
 	Game.party_ready = p.get("party", false) and p.get("act", 1) == 2
 	var d := get_node_or_null("Dungeon")
 	if d:
@@ -593,10 +630,7 @@ func apply_progress(p: Dictionary) -> void:
 		fighter.equip(slot, p.equipment[slot])
 	if not p.equipment.is_empty():
 		CardLibrary._equipment_visual(fighter).queue_redraw()
-	for w in p.get("weapons", []):                      # weapon cards: same slots as before
-		for card in CardLibrary.WEAPON_OF:
-			if CardLibrary.WEAPON_OF[card] == w:
-				CardLibrary.apply(card, {"fighter": fighter})
+	_restore_weapons(p)
 	if p.get("quake", false) and fighter.has_node("Hammer"):
 		fighter.get_node("Hammer").quake = true
 	for id in p.get("passives", []):
@@ -606,7 +640,7 @@ func apply_progress(p: Dictionary) -> void:
 	for i in p.pets:
 		CardLibrary.apply("mudino", {"fighter": fighter})
 	fighter.shield = p.get("shield", 0)                     # limited buffs keep their uses left
-	fighter.weapon_uses.merge(p.get("weapon_uses", {}), true)
+	fighter.card_levels = p.get("card_levels", {}).duplicate()
 	fighter.ability_uses.merge(p.get("ability_uses", {}), true)
 	fighter.health_changed.emit(fighter.health, fighter.max_health)
 	Game.add_mana(p.mana - Game.mana)

@@ -12,10 +12,12 @@ const PLACEHOLDER_COST_ANATRASPORTELE := 3
 const PLACEHOLDER_RAGE_DAMAGE := 1
 const PLACEHOLDER_GREED_DRAW := 2
 const PLACEHOLDER_BOOTS_SPEED := 60.0     # "+1 speed" = this many px/s
-# Limits on lasting cards (BALANCE §2). Shield, Rage and weapon durability live in Fighter; Fast Boost in TimedEffect.
+# Limits on lasting cards (BALANCE §2). Shield and Rage live in Fighter; Fast Boost in TimedEffect. Weapons never break.
+const PLACEHOLDER_COST_FORBICI := 3
+const PLACEHOLDER_COST_CAMBIO_ARMA := 3
 const PLACEHOLDER_PALLA_OMBRA_USES := 5
 const PLACEHOLDER_ROTOLATA_USES := 10
-const PLACEHOLDER_RICHIAMO_USES := 10
+const PLACEHOLDER_HAMMER_UPGRADE_HITS := 20   # swings + throws Lancio / Terremoto / Richiamo last
 
 const INK := Color(0.17, 0.29, 0.54)
 const GREEN := Color(0.13, 0.62, 0.25)
@@ -23,6 +25,8 @@ const GREEN := Color(0.13, 0.62, 0.25)
 ## target: "none" = plays at once; "map" = needs a spot on the map (drag or aim); "spot" = any spot (no
 ## teleport checks); "enemy" = drag/aim onto an enemy; "played" = Player B picks one of the played cards.
 const CARDS := {
+	"forbici": {"name": "Forbici", "cost": PLACEHOLDER_COST_FORBICI, "text": "Weapon: back to the scissors. Again: level up", "text_color": INK, "target": "none"},
+	"cambio_arma": {"name": "Cambio arma", "cost": PLACEHOLDER_COST_CAMBIO_ARMA, "text": "Equip a random weapon from her back", "text_color": INK, "target": "none"},
 	"rage": {"name": "Rage", "cost": PLACEHOLDER_COST_RAGE, "text": "+1 damage until 5 s without fighting (max 20 s)", "text_color": INK, "target": "none"},
 	"shield": {"name": "Shield", "cost": PLACEHOLDER_COST_SHIELD, "text": "-1 damage from the next 10 hits", "text_color": INK, "target": "none"},
 	"greed": {"name": "Greed", "cost": PLACEHOLDER_COST_GREED, "text": "Draw 2", "text_color": INK, "target": "none"},
@@ -128,12 +132,28 @@ const PLACEHOLDER_COST_TERREMOTO := 4
 const PLACEHOLDER_COST_PALLINE := 3
 
 const HAMMER_CARDS := {
-	"martellone": {"name": "Martellone", "cost": PLACEHOLDER_COST_MARTELLONE, "text": "Weapon (10 hits): slow wind-up, more damage", "text_color": INK, "target": "none"},
-	"lancio_martello": {"name": "Lancio del martello", "cost": PLACEHOLDER_COST_LANCIO, "text": "Ability: the fighter throws the hammer", "text_color": INK, "target": "none"},
-	"richiamo": {"name": "Richiamo", "cost": PLACEHOLDER_COST_RICHIAMO, "text": "Passive: thrown weapons come back (10 times)", "text_color": INK, "target": "none"},
-	"terremoto": {"name": "Terremoto", "cost": PLACEHOLDER_COST_TERREMOTO, "text": "Hammer hits shake the area and knock enemies back", "text_color": INK, "target": "none"},
-	"palline_carta": {"name": "Palline di carta", "cost": PLACEHOLDER_COST_PALLINE, "text": "Weapon (10 shots): shoot paper balls. Hold for power", "text_color": INK, "target": "none"},
+	"martellone": {"name": "Martellone", "cost": PLACEHOLDER_COST_MARTELLONE, "text": "Weapon: slow wind-up, heavy slam. Again: level up", "text_color": INK, "target": "none"},
+	"lancio_martello": {"name": "Lancio del martello", "cost": PLACEHOLDER_COST_LANCIO, "text": "Upgrade: throw the hammer (ability button), 20 hits", "text_color": INK, "target": "none"},
+	"richiamo": {"name": "Richiamo", "cost": PLACEHOLDER_COST_RICHIAMO, "text": "Passive: thrown hammer comes back, 20 hits", "text_color": INK, "target": "none"},
+	"terremoto": {"name": "Terremoto", "cost": PLACEHOLDER_COST_TERREMOTO, "text": "Upgrade: hammer hits shake and push back, 20 hits", "text_color": INK, "target": "none"},
+	"palline_carta": {"name": "Palline di carta", "cost": PLACEHOLDER_COST_PALLINE, "text": "Weapon: paper balls, hold for power. Again: level up", "text_color": INK, "target": "none"},
 }
+## Weapon upgrades: they never equip, they work on the weapon even while it is on her back, but she has to own it.
+## Timed (TimedEffect): playing one again adds a full duration and a level.
+const PLACEHOLDER_COST_UPGRADE := 3
+const PLACEHOLDER_FILO_BONUS := 1          # Filo Affilato: added to each scissor hit
+const PLACEHOLDER_BURN_DAMAGE := 1         # Filo di Fuoco / Infuocate: per burn tick
+
+const UPGRADE_CARDS := {
+	"filo_affilato": {"name": "Filo Affilato", "cost": PLACEHOLDER_COST_UPGRADE, "text": "Upgrade: sharper scissors (15 s)", "text_color": INK, "target": "none"},
+	"filo_fuoco": {"name": "Filo di Fuoco", "cost": PLACEHOLDER_COST_UPGRADE, "text": "Upgrade: scissor hits burn (15 s)", "text_color": INK, "target": "none"},
+	"trapassanti": {"name": "Trapassanti", "cost": PLACEHOLDER_COST_UPGRADE, "text": "Upgrade: paper balls pierce (15 s)", "text_color": INK, "target": "none"},
+	"infuocate": {"name": "Infuocate", "cost": PLACEHOLDER_COST_UPGRADE, "text": "Upgrade: paper balls burn (15 s)", "text_color": INK, "target": "none"},
+	"oliate": {"name": "Oliate", "cost": PLACEHOLDER_COST_UPGRADE, "text": "Upgrade: oily balls, enemies slip (15 s)", "text_color": INK, "target": "none"},
+}
+const SCISSOR_UPGRADES := ["filo_affilato", "filo_fuoco"]
+const BALL_UPGRADES := ["trapassanti", "infuocate", "oliate"]
+
 ## Followers (DESIGN "Followers"): up to Follower.MAX_FOLLOWERS at a time; Mudino counts too.
 ## Powers are played on the follower and last as long as it lives.
 const PLACEHOLDER_COST_STAGISTA := 4
@@ -171,15 +191,15 @@ const PLACEHOLDER_TUTTI_GIU_TIME := 2.0
 const KINDER_CARDS := {
 	"merenda": {"name": "Merenda", "cost": PLACEHOLDER_COST_MERENDA, "text": "Heal 3 health, +1 mana", "text_color": GREEN, "target": "none"},
 	"bacino": {"name": "Bacino sulla Bua", "cost": PLACEHOLDER_COST_BACINO, "text": "Heal 1. Clears burned, frozen, soggy cards and glue", "text_color": GREEN, "target": "none"},
-	"paletta": {"name": "Paletta", "cost": PLACEHOLDER_COST_PALETTA, "text": "Weapon (10 flings): sand blinds enemies for 2 s", "text_color": INK, "target": "none"},
-	"pistola_acqua": {"name": "Pistola ad Acqua", "cost": PLACEHOLDER_COST_PISTOLA, "text": "Weapon (10 bursts): hold to spray, hurts and pushes", "text_color": INK, "target": "none"},
+	"paletta": {"name": "Paletta", "cost": PLACEHOLDER_COST_PALETTA, "text": "Weapon: sand blinds enemies for 0.8 s", "text_color": INK, "target": "none"},
+	"pistola_acqua": {"name": "Pistola ad Acqua", "cost": PLACEHOLDER_COST_PISTOLA, "text": "Weapon: hold to spray, pushes and slows", "text_color": INK, "target": "none"},
 	"palloncino": {"name": "Palloncino", "cost": PLACEHOLDER_COST_PALLONCINO, "text": "Ability: float 3 s over the floor, can't attack (5 times)", "text_color": INK, "target": "none"},
 	"tutti_giu": {"name": "Tutti Giù per Terra", "cost": PLACEHOLDER_COST_TUTTI_GIU, "text": "Every enemy near the fighter falls down for 2 s", "text_color": INK, "target": "none"},
 	"nascondino": {"name": "Nascondino", "cost": PLACEHOLDER_COST_NASCONDINO, "text": "6 s: enemies can't see her. Her next hit deals x2", "text_color": INK, "target": "none"},
 	"orsetto": {"name": "Orsetto", "cost": PLACEHOLDER_COST_ORSETTO, "text": "Follower: a teddy that hugs an enemy still every 8 s", "text_color": INK, "target": "none"},
 	"dino_pezza": {"name": "Dino di Pezza", "cost": PLACEHOLDER_COST_DINO, "text": "Follower: a rag dino that chomps an enemy every 6 s", "text_color": INK, "target": "none"},
 	"amico_immaginario": {"name": "Amico Immaginario", "cost": PLACEHOLDER_COST_AMICO, "text": "Follower: an imaginary friend. It can read", "text_color": INK, "target": "none"},
-	"spada_gomma": {"name": "Spada di Gomma", "cost": PLACEHOLDER_COST_SPADA_GOMMA, "text": "Weapon (10 hits): wide slow arc, big knockback", "text_color": INK, "target": "none"},
+	"spada_gomma": {"name": "Spada di Gomma", "cost": PLACEHOLDER_COST_SPADA_GOMMA, "text": "Weapon: big knockback, slows attacks", "text_color": INK, "target": "none"},
 	"pisolino": {"name": "Pisolino", "cost": PLACEHOLDER_COST_PISOLINO, "text": "She naps 3 s, then full health and +3 mana. Hits wake her", "text_color": GREEN, "target": "none"},
 	"capriccio": {"name": "Capriccio", "cost": PLACEHOLDER_COST_CAPRICCIO, "text": "8 s: every hit she takes makes her stomp", "text_color": INK, "target": "none"},
 }
@@ -204,8 +224,11 @@ const ABILITY_OF := {"palla_ombra": "palla_ombra", "rotolata": "rotolata", "lanc
 
 ## The run starts with these 12 cards (BALANCE §4: generic only, no Law / History themed cards; Panino counts as
 ## the heal it replaced). Every other card only comes as a reward.
-const PLACEHOLDER_STARTING_DECK := ["panino", "panino", "rage", "rage", "shield", "shield", "greed", "fast_boost",
+const PLACEHOLDER_STARTING_DECK := ["panino", "panino", "rage", "rage", "shield", "forbici", "greed", "fast_boost",
 	"rotolata", "palla_ombra", "martellone", "palline_carta"]
+
+## The hammer stays at university (author 2026-12-28): from Act II these leave the deck and are never offered.
+const HAMMER_ONLY_CARDS := ["martellone", "lancio_martello", "terremoto", "richiamo"]
 
 ## Act I themed cards (Law + History). Act II forgets these (all but one the card player picks); every other card
 ## is generic and stays. Starter cards are always generic (Panino is a Law card).
@@ -218,10 +241,23 @@ static func is_generic(id: String) -> bool:
 const MIN_COST := 3   # BALANCE §4: every card costs 3..10
 const MAX_COST := 10
 
+## Weapon-switch powers: on for a while; every time a card changes the weapon in her hand they give a
+## short burst (Fighter.weapon_switched). Bursts don't stack.
+const PLACEHOLDER_COST_SLANCIO := 3
+const PLACEHOLDER_COST_COLPO_FRESCO := 4
+const PLACEHOLDER_COST_COPERTINA := 4
+const PLACEHOLDER_COST_RESTO := 3
+const SWITCH_CARDS := {
+	"slancio": {"name": "Slancio", "cost": PLACEHOLDER_COST_SLANCIO, "text": "Power: after a weapon switch, move faster (3 s)", "text_color": INK, "target": "none"},
+	"colpo_fresco": {"name": "Colpo Fresco", "cost": PLACEHOLDER_COST_COLPO_FRESCO, "text": "Power: after a weapon switch, more damage (3 s)", "text_color": INK, "target": "none"},
+	"copertina": {"name": "Copertina", "cost": PLACEHOLDER_COST_COPERTINA, "text": "Power: a weapon switch blocks the next hit (2 s)", "text_color": INK, "target": "none"},
+	"resto": {"name": "Resto", "cost": PLACEHOLDER_COST_RESTO, "text": "Power: a weapon switch gives back 1 mana", "text_color": INK, "target": "none"},
+}
+
 ## The cards that go in the deck: the test cards + the author's cards (Panino al Prosciutto replaced Heal,
 ## which is gone).
 static func ids() -> Array:
-	return CARDS.keys() + NEW_CARDS.keys() + LAW_CARDS.keys() + HISTORY_CARDS.keys() + HAMMER_CARDS.keys() + FOLLOWER_CARDS.keys()
+	return CARDS.keys() + NEW_CARDS.keys() + LAW_CARDS.keys() + HISTORY_CARDS.keys() + HAMMER_CARDS.keys() + FOLLOWER_CARDS.keys() + UPGRADE_CARDS.keys() + SWITCH_CARDS.keys()
 
 static func follower_ids() -> Array:
 	return FOLLOWER_CARDS.keys()
@@ -236,10 +272,39 @@ static func hammer_ids() -> Array:
 	return HAMMER_CARDS.keys()
 
 static func card(id: String) -> Dictionary:
-	for group in [CARDS, NEW_CARDS, LAW_CARDS, HISTORY_CARDS, FOLLOWER_CARDS, KINDER_CARDS]:
+	if id == "forbici" and _act() >= 2:      # the basic weapon there is the Pastellone
+		return PASTELLONE_FACE
+	for group in [CARDS, NEW_CARDS, LAW_CARDS, HISTORY_CARDS, FOLLOWER_CARDS, UPGRADE_CARDS, SWITCH_CARDS, KINDER_CARDS]:
 		if group.has(id):
 			return group[id]
 	return HAMMER_CARDS[id]
+
+## The Forbici card as it looks from Act II on.
+const PASTELLONE_FACE := {"name": "Pastellone", "cost": PLACEHOLDER_COST_FORBICI, "text": "Weapon: back to the crayon. Again: level up", "text_color": INK, "target": "none", "art": "pastellone"}
+
+## Cards that put a weapon in her hand: about this share of every reward offer (Deck._next_offer).
+const WEAPON_CARD_IDS := ["forbici", "martellone", "palline_carta", "cambio_arma"]
+
+static func _act() -> int:
+	var tree := Engine.get_main_loop() as SceneTree
+	var game := tree.root.get_node_or_null("Game") if tree else null
+	return game.act if game else 1
+
+## Gives her a weapon on her back (with its node) without equipping it or levelling it.
+static func give_weapon(f: Fighter, weapon_id: String) -> void:
+	f.add_weapon(weapon_id)
+	var node_name: String = Fighter.WEAPON_NODES.get(weapon_id, "")
+	if node_name == "" or f.has_node(node_name):
+		return
+	var node: Node
+	match weapon_id:
+		"martellone": node = Hammer.new()
+		"palline": node = PaperBallGun.new()
+		"paletta": node = SandShovel.new()
+		"pistola_acqua": node = WaterPistol.new()
+		"spada_gomma": node = RubberSword.new()
+	node.name = node_name
+	f.add_child(node)
 
 static func cost(id: String) -> int:
 	return card(id).cost
@@ -345,8 +410,14 @@ static func _slot_refusal(id: String, f: Fighter) -> String:
 			if id in LITERATE_POWER_IDS and followers.all(func(fo): return not fo.literate):
 				return "Not literate"
 			return "Already has it"
-	if WEAPON_OF.has(id) and WEAPON_OF[id] not in f.weapons and "" not in f.weapons:
-		return "All 3 attack slots are full"
+	if id == "forbici" and f.stolen.any(func(s): return s.kind == "basic"):
+		return "The toy chest has it"
+	if id == "cambio_arma" and f.backpack.is_empty():
+		return "No other weapon"
+	if id in SCISSOR_UPGRADES and f.basic_weapon() == "":
+		return "The toy chest has it"
+	if id in BALL_UPGRADES and not f.owns_weapon("palline"):
+		return "Needs Palline di carta"
 	if ABILITY_OF.has(id) and ABILITY_OF[id] not in f.abilities and "" not in f.ability_buttons:
 		return "All 4 ability buttons are full"
 	match id:
@@ -358,9 +429,11 @@ static func _slot_refusal(id: String, f: Fighter) -> String:
 				return "Passive slot full"
 	return ""
 
-## Cards that gain a level each time they are played while already on (+20% damage per level; timed ones
+## Cards that gain a level each time they are played while already on (more damage, and speed for the fast
+## weapons: see Fighter.level_damage / level_speed; timed ones
 ## also get one more full duration, in TimedEffect.start).
-const LEVELED := ["martellone", "palline_carta", "lancio_martello", "richiamo", "terremoto", "palla_ombra", "rotolata"]
+const LEVELED := ["forbici", "martellone", "palline_carta", "paletta", "pistola_acqua", "spada_gomma", "lancio_martello",
+	"richiamo", "terremoto", "palla_ombra", "rotolata"]
 
 ## Nearest enemy to `pos` that the card can work on, or null.
 static func enemy_at(f: Fighter, pos: Vector2, id: String) -> Node2D:
@@ -399,8 +472,13 @@ static func _all_enemies(f: Fighter, method: String, arg: float) -> void:
 ## Applies a card's effect. ctx: {fighter, deck, target: Vector2 (map/enemy cards), enemy (enemy cards), pick (Appello)}
 static func apply(id: String, ctx: Dictionary) -> void:
 	var f: Fighter = ctx.fighter
+	if id == "forbici" and not f.card_levels.has(id):
+		f.card_levels[id] = 1            # the scissors she starts with are level 1: the first card is already an upgrade
 	if id in LEVELED:
 		f.level_up(id)
+	if id in UPGRADE_CARDS or id in SWITCH_CARDS:
+		TimedEffect.start(f, id)
+	var held := f.weapon
 	match id:
 		"panino":
 			f.heal_full()
@@ -444,12 +522,23 @@ static func apply(id: String, ctx: Dictionary) -> void:
 				if g.holds(f.global_position):
 					g.queue_free()
 			f.glue_factor = 1.0
-		"paletta":
-			_give_weapon(f, "paletta", "SandShovel", SandShovel.new())
-		"pistola_acqua":
-			_give_weapon(f, "pistola_acqua", "WaterPistol", WaterPistol.new())
-		"spada_gomma":
-			_give_weapon(f, "spada_gomma", "RubberSword", RubberSword.new())
+		"forbici":
+			var basic := f.basic_weapon()
+			if basic == "":
+				basic = Fighter.BASIC_WEAPONS.get(_act(), "scissors")
+				f.add_weapon(basic)
+			f.equip_weapon(basic)
+			f.weapon_switched(held)
+		"martellone", "palline_carta", "paletta", "pistola_acqua", "spada_gomma":
+			give_weapon(f, WEAPON_OF[id])
+			f.equip_weapon(WEAPON_OF[id])
+			f.weapon_switched(held)
+		"cambio_arma":
+			var pick: int = ctx.deck.rng.randi() % f.backpack.size() if ctx.has("deck") else 0
+			var next: String = f.backpack[pick]
+			give_weapon(f, next)
+			f.equip_weapon(next)
+			f.weapon_switched(held)
 		"palloncino":
 			f.add_ability("palloncino")
 			f.ability_uses["palloncino"] = PLACEHOLDER_PALLONCINO_USES
@@ -526,35 +615,15 @@ static func apply(id: String, ctx: Dictionary) -> void:
 			_all_enemies(f, "freeze", PLACEHOLDER_CAMPANELLA_TIME)
 		"sciopero":
 			_all_enemies(f, "strike", PLACEHOLDER_SCIOPERO_TIME)
-		"martellone":
-			if not f.equip_weapon("martellone"):
-				f.add_weapon_uses("martellone")       # duplicate: +1 full durability
-			elif not f.has_node("Hammer"):
-				var h := Hammer.new()
-				h.name = "Hammer"
-				f.add_child(h)
-		"palline_carta":
-			if not f.equip_weapon("palline"):
-				f.add_weapon_uses("palline")
-			elif not f.has_node("PaperBallGun"):
-				var g := PaperBallGun.new()
-				g.name = "PaperBallGun"
-				f.add_child(g)
 		"lancio_martello":
 			f.add_ability("lancio_martello")
+			f.ability_uses["lancio_martello"] = PLACEHOLDER_HAMMER_UPGRADE_HITS
 		"richiamo":
-			if f.add_passive("richiamo"):
-				f.ability_uses["richiamo"] = PLACEHOLDER_RICHIAMO_USES
+			if "richiamo" in f.passives or f.add_passive("richiamo"):
+				f.ability_uses["richiamo"] = PLACEHOLDER_HAMMER_UPGRADE_HITS
 		"terremoto":
 			f.get_node("Hammer").quake = true
-
-## Puts an Act II weapon in the next free attack slot, with its node on the fighter.
-static func _give_weapon(f: Fighter, weapon_id: String, node_name: String, node: Node) -> void:
-	if f.equip_weapon(weapon_id) and not f.has_node(node_name):
-		node.name = node_name
-		f.add_child(node)
-	else:
-		node.free()
+			f.ability_uses["terremoto"] = PLACEHOLDER_HAMMER_UPGRADE_HITS
 
 static func _equipment_visual(f: Fighter) -> EquipmentVisual:
 	if f.has_node("EquipmentVisual"):

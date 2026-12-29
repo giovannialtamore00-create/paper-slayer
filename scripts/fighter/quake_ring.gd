@@ -27,7 +27,7 @@ func _ready() -> void:
 		if not (e is Node2D and e.has_method("take_damage")):
 			continue
 		var to: Vector2 = e.global_position - global_position
-		if to.length() > PLACEHOLDER_RADIUS:
+		if to.length() - Mob.pad_of(e) > PLACEHOLDER_RADIUS:
 			continue
 		e.take_damage(damage)
 		hits += 1

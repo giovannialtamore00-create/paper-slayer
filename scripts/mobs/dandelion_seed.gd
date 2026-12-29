@@ -33,7 +33,7 @@ func _ready() -> void:
 	add_child(sprite)
 
 ## A seed on the ground can be cut away.
-func take_damage(_amount: int) -> void:
+func take_damage(_amount: float) -> void:
 	if landed and not is_queued_for_deletion():
 		queue_free()
 

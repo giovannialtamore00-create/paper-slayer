@@ -38,7 +38,7 @@ const PLACEHOLDER_LOAD_WAIT := 60.0     # s the partner may take to load the lev
 const PING_EVERY := 1.0
 const PLACEHOLDER_RETRY_EVERY := 2.0    # s between tries to get the room code back
 const PLACEHOLDER_MAX_TRIES := 150      # about 5 min of tries, then "Couldn't reconnect"
-const BUTTONS := ["fighter_attack_1", "fighter_attack_2", "fighter_attack_3", "fighter_dash",
+const BUTTONS := ["fighter_attack_1", "fighter_dash",
 	"fighter_ability_1", "fighter_ability_2", "fighter_ability_3", "fighter_ability_4", "fighter_interact"]
 ## The engine asks the browser for each next frame (requestAnimationFrame); a hidden page never gets one.
 ## psKeepAlive(true): a small background worker (browsers don't slow those down) hands out the frames instead
@@ -100,6 +100,12 @@ var _no_shrink_until := 0      # ms timestamp
 var desyncs := 0
 var corrections := 0
 var gave_up := false           # reconnect tries used up
+var bot_cards := false         # solo play: the computer plays the cards (set by the menu, offline only)
+var bot_fighter := false       # solo play: the computer fights (set by the menu, offline only)
+var bot_driving := false       # the Fighter bot holds the pad right now (FighterInput reads the three below)
+var bot_dir := Vector2.ZERO
+var bot_just := {}             # action -> true: pressed this tick
+var bot_held := {}
 var resume_progress = null     # rejoin: progress the next game scene starts from (main reads it)
 var link_factory := func(): return NetLink.new()   # tests swap in a fake link
 
@@ -186,6 +192,9 @@ func start_with_link(l, host_side: bool, my_role: String, the_seed: int) -> void
 	mode = Mode.ONLINE
 
 func _reset_session() -> void:
+	bot_cards = false
+	bot_fighter = false
+	bot_driving = false
 	if link:
 		link.close()
 	link = null
@@ -268,11 +277,15 @@ func controls_cards() -> bool:
 	return not running or role == ROLE_CARDS
 
 func fighter_vector() -> Vector2:
+	if bot_driving:
+		return bot_dir
 	if not running:
 		return Input.get_vector("fighter_left", "fighter_right", "fighter_up", "fighter_down")
 	return _cur_dir
 
 func fighter_pressed(action: String) -> bool:
+	if bot_driving:
+		return bot_just.has(action)
 	if not running:
 		return Input.is_action_just_pressed(action)
 	var i := BUTTONS.find(action)
@@ -280,6 +293,8 @@ func fighter_pressed(action: String) -> bool:
 
 ## Button held down this tick (charging a shot).
 func fighter_held(action: String) -> bool:
+	if bot_driving:
+		return bot_held.has(action)
 	if not running:
 		return Input.is_action_pressed(action)
 	var i := BUTTONS.find(action)

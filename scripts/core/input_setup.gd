@@ -41,20 +41,20 @@ func build() -> void:
 	_key("fighter_right", KEY_D)
 	_key("fighter_up", KEY_W)
 	_key("fighter_down", KEY_S)
-	# Basic attacks = 3 weapon slots (scissors in slot 1, weapon cards fill 2 and 3).
+	# One button for the weapon in her hand (weapon cards and Cambio arma change it).
 	_button("fighter_attack_1", FIGHTER_PAD, JOY_BUTTON_X)  # Square / X
 	# Mouse: left click presses attack 1 (fighter.gd _unhandled_input), so clicks the card hand uses never swing.
-	_button("fighter_attack_2", FIGHTER_PAD, JOY_BUTTON_Y)  # Triangle / Y
-	_key("fighter_attack_2", KEY_K)
-	_button("fighter_attack_3", FIGHTER_PAD, JOY_BUTTON_B)  # Circle / B
-	_key("fighter_attack_3", KEY_L)
 	_button("fighter_dash", FIGHTER_PAD, JOY_BUTTON_A)      # Cross / A
 	_key("fighter_dash", KEY_SPACE)
 	# Abilities 1-4 (ability cards fill them in order).
 	_axis("fighter_ability_1", FIGHTER_PAD, JOY_AXIS_TRIGGER_LEFT, 1.0)    # L2
 	_key("fighter_ability_1", KEY_U)
+	_button("fighter_ability_1", FIGHTER_PAD, JOY_BUTTON_Y)                # Triangle / Y too
+	_key("fighter_ability_1", KEY_K)
 	_axis("fighter_ability_2", FIGHTER_PAD, JOY_AXIS_TRIGGER_RIGHT, 1.0)   # R2
 	_key("fighter_ability_2", KEY_I)
+	_button("fighter_ability_2", FIGHTER_PAD, JOY_BUTTON_B)                # Circle / B too
+	_key("fighter_ability_2", KEY_L)
 	_button("fighter_ability_3", FIGHTER_PAD, JOY_BUTTON_LEFT_SHOULDER)    # L1
 	_key("fighter_ability_3", KEY_O)
 	_button("fighter_ability_4", FIGHTER_PAD, JOY_BUTTON_RIGHT_SHOULDER)   # R1

@@ -510,3 +510,53 @@
   `_wav(samples, level, cutoff, attack)`, level <= 0.5 (tested). Volume = round knob `VolumeDial`
   (`scripts/ui/volume_dial.gd`), big in Options, small top right: drag, wheel, left / right; middle = on/off; turning it
   switches the sound on. 1621 checks pass.
+- Weapon redesign stage 1 (author OK, 2026-12-28): one weapon in hand (`Fighter.weapon`), the rest in `Fighter.backpack`
+  (drawn by `back_gear.gd`); infinite uses (durability gone). Weapon cards equip (and level up if owned); new cards
+  Forbici (Act II: Pastellone) and Cambio arma (random from the back). About 20% of offer cards are weapon cards.
+  Triangle / Circle = abilities 1 / 2. Fighter API changed on purpose: `weapons`, `weapon_uses`, `use_weapon()`,
+  `break_weapon()`, `unequip_weapon()`, signal `weapon_broken` removed; added `weapon`, `backpack`, `owns_weapon()`,
+  `add_weapon()`, `take_weapon()`. `--showcase-backpack`. Full tests pass. Not tested online with two real games. Not committed.
+- Weapon redesign stage 2 (author OK, 2026-12-28): growth per weapon (`Fighter.level_speed()`, smaller damage step for
+  Palline / Pistola, Paletta +1 damage per level), Gelatinoso / Bagnato / Accecato (`Mob.jellify()`, `wet()`,
+  `sand()`), paper balls aimed from her hand through the cursor (`Fighter.aim_from()`), hit areas by mob size
+  (`Mob.radius_of()`, `pad_of()`, `shot_hits()`). With the sword's 1.2 s cycle Gelatinoso (0.8 s) never stacks in play.
+  Full tests pass. Not tested online. Not committed.
+- Weapon redesign stage 3 (author OK, 2026-12-28): upgrades (`CardLibrary.UPGRADE_CARDS`: Filo Affilato, Filo di Fuoco,
+  Trapassanti, Infuocate, Oliate) work on a weapon even from the backpack, 15 s `TimedEffect`; Lancio / Terremoto already
+  did. Mobs gained `burn()` and `oil()`. Full tests pass. Not played by hand, not tested online. Not committed.
+- Hammer nerf (author, 2026-12-28): wind-up 0.5 s, recover 0.45 s, slam and throw 2 x `attack_damage`. Act II:
+  `CardLibrary.HAMMER_ONLY_CARDS` leave the deck and offers (backpack was already emptied). Tests pass. Not committed.
+- Weapon balance rework (author OK, 2026-12-28): decimal damage and mob health (shared API changed on purpose:
+  enemies' `take_damage(float)`, `Mob.hurt(float)`; Fighter gained `weapon_damage()`, `act`, `use_hammer_upgrades()`,
+  `weapon_switched()`). Forbici 1 (0.88 s combo), Martellone 3 (0.95 s), Palline 0.8-2.5 (Act II 1-3.2), and, Act II
+  only, Pastellone 1.2, Pistola 1.1 a tick, Spada 2.6 (+1.3 wall), Paletta 2.1. Level = fast +10% damage and speed,
+  slow +20% damage. Gelatinoso 2 s. Hammer upgrades last 20 hammer hits. Switch powers built
+  (`CardLibrary.SWITCH_CARDS`, 30 s, burst on each weapon change). Full tests pass. Not played by hand, not tested
+  online. Not committed.
+- Weapon mana (author, 2026-12-28): hammer, rubber sword, shovel 1.5 a swing (`PLACEHOLDER_HEAVY_MANA`); water
+  pistol 0.75 on every tick (`PLACEHOLDER_STREAM_MANA`, about 45 s of spraying empties 25 mana); scissors,
+  Pastellone and paper balls unchanged. Tests pass. Not played by hand. Not committed.
+- Book Golem hit area fixed (2026-12-28): he loads his own frames and never sized his body (only the feet could be
+  hit); `Mob._size_body()` now. Tests pass. Not played by hand. Not committed.
+- Solo play stage 1: Card bot (author OK, 2026-12-28). Menu "Solo: you fight, the computer plays cards"
+  (`Net.bot_cards`) adds `CardBot` (`scripts/bot/card_bot.gd`): scores every card in hand and plays through
+  `CardHandUI.try_play` (`bot_driven` ignores people's input), leaves mana for the fighter unless urgent, buys and
+  shreds, takes loot rewards, picks the remembered card at the act break. Weapon cards: at most one per 15 s, only
+  over the basic weapon (it never gives the basic weapon back). Headless tests pass. Not played by a person yet.
+  Stages 2 and 3 below.
+- Solo play stage 2: Fighter bot, combat only (author OK, 2026-12-28). Menu "Solo: you play cards, the computer fights"
+  (`Net.bot_fighter`) adds `FighterBot` (`scripts/bot/fighter_bot.gd`): picks its own targets, dodges, keeps mana for a
+  dash, drives only while there is a fight (between rooms the person walks her). Scripted runs (2 seeds, card bot on
+  cards): Act I 9/9 and 7/9 rooms, Act II 8/9 and 7/9; without cards Act I 9/9, Act II 6/9 and 5/9. Weak: Orto,
+  Prato. Not played by a person yet.
+- Solo play stage 3: the Fighter bot plays the whole game (author OK, 2026-12-28). With no enemy in sight
+  `FighterNav` (`scripts/bot/fighter_nav.gd`) walks to the next open room on any floor, takes stairs and doors,
+  smashes piles of beaten rooms (health >= half), talks to the Proud Mom, goes to the party. It gives up for 20 s on a
+  mob it can't damage (never one locking her in) and shoots point blank after a move that led nowhere. Story screens
+  stay with the person. Tests pass (1702). Scripted runs: with the fighter kept at full health (path check only) 6 of
+  6 seeds reached Act III (seeds 3 and 4 were last run before the point-blank change). With normal health none of 6
+  got past Act II (cap 40 deaths or 1 h): mostly Prato and Orto. Seen once in normal runs, not reproduced: she stands
+  still outside the Museum Hall in Act I (goal "wait hist_museum"). Not played by a person yet.
+  Both bots together (6 more seeds, normal health): 1 reached Act III, 2 stopped in Act II, 3 in Act I (Museum Hall,
+  holding Palline or Martellone). Same seeds with the Card bot playing no weapon cards: none stopped in Act I, 1
+  reached Act III with 5 deaths. So the Card bot's weapon cards hurt the Fighter bot; not changed yet.

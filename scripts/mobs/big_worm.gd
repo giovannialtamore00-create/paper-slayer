@@ -151,7 +151,7 @@ func segment_at(p: Vector2) -> int:
 		return -1
 	return int(x / SEG_W)
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: float) -> void:
 	var seg := segment_at(target.global_position) if target and is_instance_valid(target) else -1
 	var before := health
 	super(amount)
@@ -178,8 +178,8 @@ func _cut(back_segs: int) -> void:
 		_floor().add_child(back)
 	segments = front_segs
 	max_health = health_for(segments)
-	health = clampi(ceili(total * front_segs / float(front_segs + back_segs)), 1, max_health)
-	back.health = clampi(total - health, 1, back.max_health)
+	health = clampf(ceilf(total * front_segs / float(front_segs + back_segs)), 1.0, max_health)
+	back.health = clampf(total - health, 1.0, back.max_health)
 	_fit_art()
 	global_position.x = old_head - facing * half_length()
 	back.body.scale.x = absf(back.body.scale.x) * facing

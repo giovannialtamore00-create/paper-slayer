@@ -171,6 +171,8 @@ func confirm_aim(pos: Vector2) -> Deck.PlayResult:
 	aiming = false
 	return try_play(selected, {"target": to_world(clamp_to_arena(pos))})
 
+var bot_driven := false       # solo play: CardBot is Player B, so keys, pad and mouse do nothing here
+
 ## Online the play is sent to both games and runs at the same tick (run_play); it counts as PLAYED here.
 func try_play(i: int, ctx: Dictionary) -> Deck.PlayResult:
 	if Net.running:
@@ -243,7 +245,7 @@ func _process(delta: float) -> void:
 		if _shake[k] <= 0:
 			_shake.erase(k)
 
-	if not Net.controls_cards():     # online, the fighter player only watches the hand
+	if not Net.controls_cards() or bot_driven:     # online fighter / solo bot: a person only watches the hand
 		queue_redraw()
 		return
 	if aiming:
@@ -297,7 +299,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not Net.controls_cards():
+	if not Net.controls_cards() or bot_driven:
 		return
 	if event is InputEventMouseMotion:
 		_mouse_pos = event.position
@@ -655,9 +657,10 @@ func _draw_card(rect: Rect2, id: String, is_selected: bool, reward := false, ext
 static func paint_card(ci: CanvasItem, rect: Rect2, id: String, shown_cost: int, affordable := true, alpha := 1.0) -> void:
 	var data := CardLibrary.card(id)
 	var font: Font = ThemeDB.fallback_font
-	if not _art_cache.has(id):               # kept loaded: a texture dropped before the frame renders draws white
-		_art_cache[id] = load("res://assets/cards/%s.png" % id)
-	var art: Texture2D = _art_cache[id]
+	var art_id: String = data.get("art", id)
+	if not _art_cache.has(art_id):           # kept loaded: a texture dropped before the frame renders draws white
+		_art_cache[art_id] = load("res://assets/cards/%s.png" % art_id)
+	var art: Texture2D = _art_cache[art_id]
 	var ink := Color(INK, alpha)
 	ci.draw_texture_rect(art, Rect2(rect.position + Vector2(4, 5), rect.size), false, Color(0, 0, 0, 0.18 * alpha))
 	# the card art (frame A + icon, no text) is 240x340 units; everything on top is placed in those units

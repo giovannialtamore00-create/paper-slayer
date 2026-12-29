@@ -51,7 +51,7 @@ const CARDS = [
   { id: 'rage', name: 'Rage', cost: 3, text: '+1 damage', acc: '#e0473a' },
   { id: 'shield', name: 'Shield', cost: 3, text: '-1 damage from attacks', acc: '#4aa3c8' },
   { id: 'greed', name: 'Greed', cost: 2, text: 'Draw 2', acc: '#e6b422' },
-  { id: 'gummy', name: 'Spada di Gomma', cost: 3, text: 'Weapon: wide slow arc, big knockback', acc: '#ef6fa0' },
+  { id: 'gummy', name: 'Spada di Gomma', cost: 3, text: 'Weapon: big knockback, slows attacks', acc: '#ef6fa0' },
   { id: 'boost', name: 'Fast Boost', cost: 2, text: 'Equip boots: +1 speed', acc: '#f28a1e' },
   { id: 'palla', name: 'Palla ombra', cost: 5, text: 'Fighter can shoot it with Triangle, every 10s', acc: '#7a4cc2' },
   { id: 'teleport', name: 'Anatrasportele', cost: 2, text: 'Drag onto the map: the fighter teleports there', acc: '#2cb5a0' },
@@ -320,11 +320,11 @@ Object.assign(ICONS, {
 // ---------- More author's cards (PAPER_SLAYER_CARDS.md), cost not decided yet. Same rules: no eyes, chunky stickman. ----------
 const HAMMER = `<rect class="w" x="-4" y="0" width="8" height="30" rx="3" style="fill:#d9a35f"/><rect class="a" x="-16" y="-14" width="32" height="16" rx="4"/>`;
 CARDS.push(
-  { id: 'martellone', name: 'Martellone', cost: '4', text: 'Weapon: slow wind-up, more damage', acc: '#8a94a6' },
-  { id: 'lancio', name: 'Lancio del martello', cost: '3', text: 'Ability 1: the fighter throws the hammer', acc: '#8a94a6' },
-  { id: 'richiamo', name: 'Richiamo', cost: '3', text: 'Passive: thrown weapons come back', acc: '#d4564a' },
-  { id: 'terremoto', name: 'Terremoto', cost: '4', text: 'Hammer hits shake the area and knock enemies back', acc: '#b07a3c' },
-  { id: 'palline', name: 'Palline di carta', cost: '3', text: 'Weapon: shoot paper balls. Hold for power', acc: '#9aa9c4' },
+  { id: 'martellone', name: 'Martellone', cost: '4', text: 'Weapon: slow wind-up, heavy slam. Again: level up', acc: '#8a94a6' },
+  { id: 'lancio', name: 'Lancio del martello', cost: '3', text: 'Upgrade: throw the hammer (ability button), 20 hits', acc: '#8a94a6' },
+  { id: 'richiamo', name: 'Richiamo', cost: '3', text: 'Passive: thrown hammer comes back, 20 hits', acc: '#d4564a' },
+  { id: 'terremoto', name: 'Terremoto', cost: '4', text: 'Upgrade: hammer hits shake and push back, 20 hits', acc: '#b07a3c' },
+  { id: 'palline', name: 'Palline di carta', cost: '3', text: 'Weapon: paper balls, hold for power. Again: level up', acc: '#9aa9c4' },
   { id: 'risarcimento', name: 'Risarcimento', cost: 3, text: '10 s: gain mana equal to damage taken', acc: '#4a90d9' },
   { id: 'cavillo', name: 'Cavillo', cost: 1, text: 'Next card costs 0 mana', acc: '#e6b422' },
   { id: 'obiezione', name: 'Obiezione', cost: 2, text: 'Cancel the next hit on the fighter', acc: '#e0473a' },
@@ -505,8 +505,8 @@ Object.assign(ICONS, {
 CARDS.push(
   { id: 'merenda', name: 'Merenda', cost: 3, text: 'Heal 3 health, +1 mana', acc: '#3aa655' },
   { id: 'bacino', name: 'Bacino sulla Bua', cost: 3, text: 'Heal 1. Clears burned, frozen, soggy cards and glue', acc: '#ef6fa0' },
-  { id: 'paletta', name: 'Paletta', cost: 3, text: 'Weapon: sand blinds enemies for 2 s', acc: '#e6b422' },
-  { id: 'pistola', name: 'Pistola ad Acqua', cost: 4, text: 'Weapon: hold to spray, hurts and pushes', acc: '#4a90d9' },
+  { id: 'paletta', name: 'Paletta', cost: 3, text: 'Weapon: sand blinds enemies for 0.8 s', acc: '#e6b422' },
+  { id: 'pistola', name: 'Pistola ad Acqua', cost: 4, text: 'Weapon: hold to spray, pushes and slows', acc: '#4a90d9' },
   { id: 'palloncino', name: 'Palloncino', cost: 3, text: "Ability: float 3 s over the floor, can't attack", acc: '#e0473a' },
   { id: 'tuttigiu', name: 'Tutti Giù per Terra', cost: 5, text: 'Every enemy near the fighter falls down for 2 s', acc: '#7a4cc2' },
   { id: 'nascondino', name: 'Nascondino', cost: 4, text: "6 s: enemies can't see her. Her next hit deals x2", acc: '#6c7a99' },
@@ -588,6 +588,29 @@ Object.assign(ICONS, {
      <path class="k" d="M20 8 q6 6 0 12 q-6 6 0 12 M80 8 q-6 6 0 12 q6 6 0 12" style="stroke-width:2.6"/>
      <path class="k" d="M40 6 l4 6 M60 6 l-4 6 M50 2 v8" style="stroke:var(--acc);stroke-width:3"/>`],
 });
+// ---------- Stage 1 weapons: the basic weapon cards and Cambio arma. ----------
+CARDS.push(
+  { id: 'forbici', name: 'Forbici', cost: 3, text: 'Weapon: back to the scissors. Again: level up', acc: '#e0473a' },
+  { id: 'pastellone', name: 'Pastellone', cost: 3, text: 'Weapon: back to the crayon. Again: level up', acc: '#d4564a' },
+  { id: 'cambio_arma', name: 'Cambio arma', cost: 3, text: 'Equip a random weapon from her back', acc: '#2cb5a0' },
+);
+Object.assign(ICONS, {
+  forbici: [`<path class="k" d="M30 66 L82 14 M70 66 L18 14" style="stroke-width:7"/>
+     <circle class="a" cx="22" cy="76" r="14"/><circle class="w" cx="22" cy="76" r="6"/>
+     <circle class="a" cx="78" cy="76" r="14"/><circle class="w" cx="78" cy="76" r="6"/>
+     <circle class="dk" cx="50" cy="46" r="3.5"/>
+     <path class="t" d="M50 8 v10 M40 12 l4 8 M60 12 l-4 8"/>`],
+  pastellone: [`<g transform="rotate(40 50 50)"><rect class="a" x="36" y="26" width="28" height="62" rx="5"/>
+       <path class="w" d="M36 26 L50 4 L64 26Z"/><path class="k" d="M36 40 H64 M36 74 H64"/></g>
+     <path class="t" d="M8 78 q10 -10 16 2 t18 6"/>`],
+  cambio_arma: [`<g transform="translate(26 32) rotate(-20)">${HAMMER}</g>
+     <path class="k" d="M72 14 L84 46 M84 14 L72 46" style="stroke-width:5"/>
+     <circle class="w" cx="70" cy="52" r="6"/><circle class="w" cx="86" cy="52" r="6"/>
+     <path class="k" d="M22 72 C34 92 66 92 78 72" style="stroke-width:5"/><path class="k" d="M78 72 l-12 2 M78 72 l2 12"/>
+     <path class="k" d="M38 14 C46 6 56 6 62 12" style="stroke-width:5"/><path class="k" d="M38 14 l2 -11 M38 14 l11 1"/>
+     <rect class="a" x="38" y="34" width="22" height="30" rx="6"/><path class="k" d="M43 52 H55"/>`],
+});
+
 for (const c of CARDS) if (!ICONS[c.id]) throw new Error('missing icon ' + c.id);
 
 // Split a sentence into lines of at most n characters.
@@ -705,7 +728,49 @@ function frameC(c, icon) {
 }
 
 // Game export: card art without text (the game draws cost number, name and description itself).
-const GAME_IDS = { rage: 'rage', shield: 'shield', greed: 'greed', gummy: 'spada_gomma', boost: 'fast_boost', palla: 'palla_ombra', teleport: 'anatrasportele', mudino: 'mudino', devastazione: 'devastazione', rilassamento: 'rilassamento', pioggia: 'pioggia_graffette', rotolata: 'rotolata',
+// Weapon upgrades (they never equip; they work on the weapon even while it is on her back).
+const SCISSORS = `<path class="k" d="M30 66 L82 14 M70 66 L18 14" style="stroke-width:7"/>
+     <circle class="a" cx="22" cy="76" r="14"/><circle class="w" cx="22" cy="76" r="6"/>
+     <circle class="a" cx="78" cy="76" r="14"/><circle class="w" cx="78" cy="76" r="6"/><circle class="dk" cx="50" cy="46" r="3.5"/>`;
+const BALL = (x, y, r) => `<circle class="w" cx="${x}" cy="${y}" r="${r}"/><path class="t" d="M${x - r * .5} ${y - r * .2} L${x + r * .3} ${y + r * .4} M${x + r * .1} ${y - r * .6} L${x + r * .5} ${y}"/>`;
+const FLAME = `<path d="M0 -26 C14 -10 20 -2 18 10 C16 22 8 26 0 26 C-10 26 -18 20 -18 8 C-18 0 -12 -4 -10 -12 C-6 -6 -4 -4 -2 -4 C-6 -12 -4 -20 0 -26Z" style="fill:#f08a24;stroke:var(--ink);stroke-width:3"/>
+     <path d="M1 0 C8 8 9 14 6 19 C3 23 -5 23 -7 17 C-8 11 -3 9 1 0Z" style="fill:#ffd84d"/>`;
+CARDS.push(
+  { id: 'filo_affilato', name: 'Filo Affilato', cost: 3, text: 'Upgrade: sharper scissors (15 s)', acc: '#8a94a6' },
+  { id: 'filo_fuoco', name: 'Filo di Fuoco', cost: 3, text: 'Upgrade: scissor hits burn (15 s)', acc: '#e0473a' },
+  { id: 'trapassanti', name: 'Trapassanti', cost: 3, text: 'Upgrade: paper balls pierce (15 s)', acc: '#4a90d9' },
+  { id: 'infuocate', name: 'Infuocate', cost: 3, text: 'Upgrade: paper balls burn (15 s)', acc: '#d4564a' },
+  { id: 'oliate', name: 'Oliate', cost: 3, text: 'Upgrade: oily balls, enemies slip (15 s)', acc: '#b0a030' },
+);
+Object.assign(ICONS, {
+  filo_affilato: [`${SCISSORS}
+     <path class="w" d="M84 30 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4Z"/><path class="w" d="M16 34 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z"/>
+     <path class="t" d="M50 4 v12 M40 10 l4 8 M60 10 l-4 8"/>`],
+  filo_fuoco: [`${SCISSORS}
+     <g transform="translate(20 24) scale(.7) rotate(-20)">${FLAME}</g><g transform="translate(80 24) scale(.7) rotate(20)">${FLAME}</g>`],
+  trapassanti: [`<circle class="a" cx="34" cy="50" r="15" style="opacity:.55"/><circle class="a" cx="68" cy="50" r="15" style="opacity:.55"/>
+     <path class="k" d="M4 50 H62" style="stroke-width:5"/><path class="t" d="M6 36 h16 M10 64 h14"/>${BALL(82, 50, 15)}`],
+  infuocate: [`<g transform="translate(34 44) rotate(-70) scale(1.35)">${FLAME}</g>${BALL(62, 56, 24)}<path class="t" d="M8 74 h20 M14 86 h22"/>`],
+  oliate: [`${BALL(52, 42, 26)}
+     <path d="M30 32 C40 20 62 16 74 30 C78 36 72 40 70 48 C68 54 62 52 62 44 C56 40 50 48 44 42 C38 38 28 42 30 32Z" style="fill:#c9b52c;stroke:var(--ink);stroke-width:2.5"/>
+     <path d="M67 62 c6 8 8 11 8 15 a8 8 0 0 1 -16 0 c0 -4 2 -7 8 -15Z" style="fill:#c9b52c;stroke:var(--ink);stroke-width:2.5"/>
+     <path class="k" d="M10 88 C26 80 38 94 52 88 S76 82 90 88" style="stroke-width:4"/>`],
+});
+// PROPOSED (not in the game): powers that give a short burst each time she switches weapon.
+const SWAP = `<path class="t" d="M14 24 C30 6 62 6 76 20 M76 20 l-13 -1 M76 20 l1 -13 M86 76 C70 94 38 94 24 80 M24 80 l13 1 M24 80 l-1 13"/>`;
+CARDS.push(
+  { id: 'slancio', name: 'Slancio', cost: 3, text: 'Power: after a weapon switch, move faster (3 s)', acc: '#3aa76d' },
+  { id: 'colpo_fresco', name: 'Colpo Fresco', cost: 4, text: 'Power: after a weapon switch, more damage (3 s)', acc: '#e0473a' },
+  { id: 'copertina', name: 'Copertina', cost: 4, text: 'Power: a weapon switch blocks the next hit (2 s)', acc: '#4a90d9' },
+  { id: 'resto', name: 'Resto', cost: 3, text: 'Power: a weapon switch gives back 1 mana', acc: '#8a63c9' },
+);
+Object.assign(ICONS, {
+  slancio: [`${SWAP}<path class="a" d="M56 22 L32 54 H48 L42 80 L70 44 H52Z"/><path class="t" d="M10 46 h14 M8 58 h18"/>`],
+  colpo_fresco: [`${SWAP}<path class="a" d="M50 20 L58 39 L80 34 L66 51 L80 68 L58 63 L50 82 L42 63 L20 68 L34 51 L20 34 L42 39Z"/><circle class="w" cx="50" cy="51" r="8"/>`],
+  copertina: [`${SWAP}<path class="a" d="M50 22 L74 31 C73 57 64 72 50 80 C36 72 27 57 26 31Z"/><path class="t" d="M38 49 l9 10 16 -20"/>`],
+  resto: [`${SWAP}<circle class="a" cx="50" cy="51" r="25"/><circle class="w" cx="50" cy="51" r="16"/><path class="k" d="M50 41 v20 M40 51 h20" style="stroke-width:5"/>`],
+});
+const GAME_IDS = { slancio: 'slancio', colpo_fresco: 'colpo_fresco', copertina: 'copertina', resto: 'resto', filo_affilato: 'filo_affilato', filo_fuoco: 'filo_fuoco', trapassanti: 'trapassanti', infuocate: 'infuocate', oliate: 'oliate', forbici: 'forbici', pastellone: 'pastellone', cambio_arma: 'cambio_arma', rage: 'rage', shield: 'shield', greed: 'greed', gummy: 'spada_gomma', boost: 'fast_boost', palla: 'palla_ombra', teleport: 'anatrasportele', mudino: 'mudino', devastazione: 'devastazione', rilassamento: 'rilassamento', pioggia: 'pioggia_graffette', rotolata: 'rotolata',
   risarcimento: 'risarcimento', cavillo: 'cavillo', obiezione: 'obiezione', appello: 'appello', ordine: 'ordine', sentenza: 'sentenza',
   prova: 'prova_schiacciante', condono: 'condono', panino: 'panino', campanella: 'campanella', sciopero: 'sciopero',
   martellone: 'martellone', lancio: 'lancio_martello', richiamo: 'richiamo', terremoto: 'terremoto', palline: 'palline_carta',

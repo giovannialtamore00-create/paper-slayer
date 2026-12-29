@@ -18,6 +18,7 @@ enum DrawResult { DRAWN, HAND_FULL, DECK_EMPTY, NOT_ENOUGH_MANA }
 
 const PLACEHOLDER_COPIES_PER_CARD := 2
 const STARTING_HAND := 4
+const PLACEHOLDER_WEAPON_OFFER_CHANCE := 0.2   # each card of a loot offer is a weapon card this often
 const MAX_HAND := 5                       # no draw or return goes past this
 const PLACEHOLDER_DRAW_COST := 3          # mana for B's paid draw (BALANCE §3)
 const PLACEHOLDER_BURN_TIME := 5.0        # s a burning card can still be played
@@ -121,9 +122,17 @@ func choose_reward(k: int) -> bool:
 	return true
 
 func _next_offer() -> void:
-	var ids := reward_pool.duplicate()
+	var ids := reward_pool.filter(func(i): return Game.act < 2 or i not in CardLibrary.HAMMER_ONLY_CARDS)
 	_shuffle(ids)
-	offer.assign(ids.slice(0, 2))
+	# Each of the two cards is a weapon card PLACEHOLDER_WEAPON_OFFER_CHANCE of the time, when the pool has both kinds.
+	var weapons := ids.filter(func(i): return i in CardLibrary.WEAPON_CARD_IDS)
+	var others := ids.filter(func(i): return i not in CardLibrary.WEAPON_CARD_IDS)
+	offer.clear()
+	for k in mini(2, ids.size()):
+		var from: Array = weapons if rng.randf() < PLACEHOLDER_WEAPON_OFFER_CHANCE else others
+		if from.is_empty():
+			from = others if from == weapons else weapons
+		offer.append(from.pop_back())
 
 ## Appello: one copy of a played card goes back to the hand (the most recent one).
 func return_played(id: String) -> void:

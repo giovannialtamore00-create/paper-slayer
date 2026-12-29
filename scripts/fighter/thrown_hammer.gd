@@ -57,7 +57,7 @@ func _physics_process(delta: float) -> void:
 func _hit_enemies() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e is Node2D and e.has_method("take_damage") and not _hit.has(e) \
-				and e.global_position.distance_to(global_position) <= HIT_RADIUS:
+				and e.global_position.distance_to(global_position) <= HIT_RADIUS + Mob.pad_of(e):
 			_hit[e] = true
 			# Way out: Lancio del martello's level; way back: Richiamo's level.
 			e.take_damage(fighter.level_damage("richiamo" if returning else "lancio_martello",
@@ -71,10 +71,10 @@ func _land() -> void:
 	if "richiamo" in fighter.passives:
 		returning = true
 		_hit = {}
-		fighter.use_ability("richiamo")   # limited returns (BALANCE §2)
 	else:
 		lying = true
 		queue_redraw()
+	fighter.use_hammer_upgrades()         # the throw is one of their hits
 
 func _draw() -> void:
 	Hammer.draw_hammer(self, Vector2.ZERO, 0.0 if lying else _spin, 0.8)

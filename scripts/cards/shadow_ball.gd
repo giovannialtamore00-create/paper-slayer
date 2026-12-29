@@ -14,7 +14,7 @@ func _physics_process(delta: float) -> void:
 	position += velocity * delta
 	life -= delta
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e is Node2D and e.global_position.distance_to(global_position) < HIT_RADIUS + RADIUS:
+		if e is Node2D and e.global_position.distance_to(global_position) < HIT_RADIUS + RADIUS + Mob.pad_of(e):
 			if e.has_method("take_damage"):
 				e.take_damage(damage)
 			queue_free()

@@ -63,7 +63,7 @@ func _run() -> void:
 	await _test_weapon_slots()
 	await _test_hammer()
 	await _test_card_levels()
-	await _test_weapon_durability()
+	await _test_weapon_swap()
 	await _test_hammer_throw()
 	await _test_terremoto()
 	await _test_paper_balls()
@@ -122,11 +122,15 @@ func _run() -> void:
 	_test_kindergarten_art()
 	await _test_kinder_cards_basics()
 	await _test_kinder_weapons()
+	await _test_switch_cards_and_hammer_upgrades()
+	await _test_weapon_upgrades()
 	await _test_kinder_balloon()
 	await _test_kinder_crowd_cards()
 	await _test_kinder_followers()
 	await _test_kinder_finding()
 	await _test_birthday_party()
+	await _test_card_bot()
+	await _test_fighter_bot()
 	print("RESULT: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
 	quit(1 if _failures else 0)
 
@@ -676,12 +680,50 @@ func _cards(hand: Array, pile: Array = ["rage", "rage", "rage", "rage", "rage"])
 	game.reset()
 	return {"f": f, "game": game, "deck": deck, "ui": _main.hand_ui}
 
+func _test_switch_cards_and_hammer_upgrades() -> void:
+	print("weapon-switch powers, hammer upgrades by hits")
+	var c := await _cards([])
+	var f: Fighter = c.f
+	var game = c.game
+	var who := {"fighter": f}
+	_check(CardLibrary.SWITCH_CARDS.size() == 4 and CardLibrary.SWITCH_CARDS.keys().all(func(id): return id in CardLibrary.ids() and root.get_node("Sfx").CARD_SOUNDS.has(id)), "4 switch powers, offered as rewards, with a sound")
+	CardLibrary.apply("martellone", who)
+	_check(f.weapon == "martellone" and f.slancio_left == 0.0 and f.fresco_left == 0.0 and f.cover_left == 0.0, "no power on: a switch gives nothing")
+	for id in CardLibrary.SWITCH_CARDS:
+		CardLibrary.apply(id, who)
+	await _frames(2)
+	game.add_mana(-game.mana)
+	CardLibrary.apply("martellone", who)
+	_check(f.slancio_left == 0.0 and game.mana < 0.5, "the weapon already in hand again is not a switch")
+	var base := f.weapon_damage("martellone", 10.0)
+	CardLibrary.apply("forbici", who)
+	_check(f.weapon != "martellone" and f.slancio_left > 0.0 and f.fresco_left > 0.0 and f.cover_left > 0.0, "a switch starts every power that is on")
+	_check(game.mana >= 1.0 and game.mana < 1.5, "Resto gives back 1 mana (%.2f)" % game.mana)
+	_check(is_equal_approx(f.weapon_damage("martellone", 10.0), base * Fighter.PLACEHOLDER_FRESCO_DAMAGE), "Colpo Fresco: more weapon damage")
+	var hp := f.health
+	f.take_damage(1)
+	_check(f.health == hp and f.cover_left == 0.0, "Copertina blocks one hit")
+	await _frames(int(Fighter.PLACEHOLDER_SLANCIO_TIME * 60) + 4)
+	_check(f.slancio_left == 0.0 and f.fresco_left == 0.0, "the bursts end after 3 s")
+	CardLibrary.apply("cambio_arma", who)
+	_check(f.weapon == "martellone" and f.slancio_left > 0.0, "Cambio arma triggers them too")
+	await _frames_until(func(): return not f.has_node("Effect_slancio"), int(TimedEffect.PLACEHOLDER_SWITCH_TIME * 60))
+	_check(not f.has_node("Effect_slancio"), "the power itself ends after 30 s")
+	# Hammer upgrades: every swing counts, hit or miss
+	CardLibrary.apply("terremoto", who)
+	var h: Hammer = f.get_node("Hammer")
+	for i in CardLibrary.PLACEHOLDER_HAMMER_UPGRADE_HITS - 1:
+		f.use_hammer_upgrades()
+	_check(h.quake, "Terremoto still on after 19 hammer hits")
+	f.use_hammer_upgrades()
+	_check(not h.quake, "Terremoto is gone after 20 hammer hits")
+
 func _test_deck_basics() -> void:
 	print("deck basics")
 	await _load_main()
 	var deck = _main.deck
 	_check(deck.hand.size() == 4, "4 cards drawn at start")
-	_check(CardLibrary.ids().size() == 41 and deck.draw_pile.size() == 12 - 4, "B4: the deck starts with 12 cards, 8 left after the first 4")
+	_check(CardLibrary.ids().size() == 52 and deck.draw_pile.size() == 12 - 4, "B4: the deck starts with 12 cards, 8 left after the first 4")
 	var themed: Array = CardLibrary.law_ids()
 	_check(CardLibrary.PLACEHOLDER_STARTING_DECK.size() == 12 and CardLibrary.PLACEHOLDER_STARTING_DECK.all(
 		func(id): return id in CardLibrary.ids() and (id == "panino" or not id in themed)), "B4: 12 starting cards, all generic")
@@ -2219,31 +2261,32 @@ func _test_appello() -> void:
 # ---------- M8: hammer + paper balls ----------
 
 func _test_weapon_slots() -> void:
-	print("weapon slots, ability buttons, passive slot")
+	print("one weapon in hand, backpack, ability buttons, passive slot")
 	var c := await _cards(["martellone", "palline_carta", "lancio_martello", "palla_ombra", "richiamo", "terremoto"])
 	var f: Fighter = c.f
 	var game = c.game
-	_check(f.weapons == ["scissors", "", ""] and f.weapon_action("scissors") == "fighter_attack_1", "scissors sit in slot 1 (Square / J)")
+	_check(f.weapon == "scissors" and f.backpack.is_empty() and f.weapon_action("scissors") == "fighter_attack_1", "she starts with the scissors in hand (Square / left click)")
+	_check(not f.get_node("BackGear").visible, "nothing on her back: no backpack drawn")
 	_check(CardLibrary.refusal("lancio_martello", {"fighter": f}) == "Needs Martellone", "Lancio del martello refused without Martellone")
 	_check(CardLibrary.refusal("terremoto", {"fighter": f}) == "Needs Martellone", "Terremoto refused without Martellone")
+	_check(CardLibrary.refusal("cambio_arma", {"fighter": f}) == "No other weapon", "Cambio arma refused with an empty backpack")
 	game.mana = 10
 	c.deck.play(c.deck.hand.find("martellone"), {"fighter": f})
-	_check(f.weapons[1] == "martellone" and f.weapon_action("martellone") == "fighter_attack_2" and f.has_node("Hammer"), "Martellone fills slot 2 (Triangle / K)")
+	_check(f.weapon == "martellone" and f.backpack == ["scissors"] and f.weapon_action("martellone") == "fighter_attack_1"
+		and f.weapon_action("scissors") == "" and f.has_node("Hammer"), "Martellone in hand, the scissors go on her back")
+	await _frames(2)
+	_check(f.get_node("BackGear").visible, "the backpack shows")
 	_check(CardLibrary.refusal("martellone", {"fighter": f}) == "", "a second Martellone is allowed (levels up)")
 	game.mana = 10
 	c.deck.play(c.deck.hand.find("palline_carta"), {"fighter": f})
-	_check(f.weapons[2] == "palline" and f.weapon_action("palline") == "fighter_attack_3" and f.has_node("PaperBallGun"), "Palline di carta fills slot 3 (Circle / L)")
-	_check(not f.equip_weapon("other"), "all 3 attack slots full: no more weapons")
-	var f2_weapons := f.weapons.duplicate()
-	f.weapons = ["scissors", "martellone", "x"]
-	_check(CardLibrary.refusal("palline_carta", {"fighter": f}) == "All 3 attack slots are full", "weapon card refused when slots are full (stays in hand)")
-	f.weapons.assign(f2_weapons)
+	_check(f.weapon == "palline" and f.backpack == ["scissors", "martellone"] and f.has_node("PaperBallGun") and f.has_node("Hammer"),
+		"Palline di carta in hand, two weapons on her back")
 	game.mana = 10
 	c.deck.play(c.deck.hand.find("palla_ombra"), {"fighter": f})
 	game.mana = 10
 	c.deck.play(c.deck.hand.find("lancio_martello"), {"fighter": f})
-	_check(f.ability_buttons == ["palla_ombra", "lancio_martello", "", ""], "abilities fill L2 then R2 in play order (%s)" % [f.ability_buttons])
-	_check(f.ability_action("lancio_martello") == "fighter_ability_2", "Lancio del martello on R2 / I")
+	_check(f.ability_buttons == ["palla_ombra", "lancio_martello", "", ""], "abilities fill Triangle then Circle in play order (%s)" % [f.ability_buttons])
+	_check(f.ability_action("lancio_martello") == "fighter_ability_2", "Lancio del martello on Circle / L")
 	var saved := f.ability_buttons.duplicate()
 	f.ability_buttons.assign(["palla_ombra", "lancio_martello", "a", "b"])
 	_check(CardLibrary.refusal("rotolata", {"fighter": f}) == "All 4 ability buttons are full", "a 5th ability is refused")
@@ -2264,19 +2307,21 @@ func _test_hammer() -> void:
 	f.facing = Vector2.RIGHT
 	var e := _enemy_at(f.global_position + Vector2(85, 0))
 	var behind := _enemy_at(f.global_position + Vector2(-85, 0))
-	await _press("fighter_attack_2")
-	_check(h.state == Hammer.State.WINDUP and f.move_factor < 1.0, "Triangle starts the wind-up, she slows down")
+	await _press("fighter_attack_1")
+	_check(h.state == Hammer.State.WINDUP and f.move_factor < 1.0, "Square starts the wind-up, she slows down")
 	await _frames(10)
 	_check(e.hits == 0, "no damage during the wind-up")
-	await _frames(20)
-	_check(e.hits == 1 and e.damage_taken == f.attack_damage * Hammer.PLACEHOLDER_DAMAGE, "the slam hits in front for %d (snip range is %d px, enemy at 85)" % [e.damage_taken, Fighter.PLACEHOLDER_SNIP_RANGE])
+	await _frames(26)
+	_check(e.hits == 1 and e.damage_taken == f.attack_damage * Hammer.PLACEHOLDER_DAMAGE, "the slam hits in front for %.1f (snip range is %d px, enemy at 85)" % [e.damage_taken, Fighter.PLACEHOLDER_SNIP_RANGE])
 	_check(behind.hits == 0, "the slam misses behind her")
-	await _frames(20)
+	await _frames(26)
 	_check(h.state == Hammer.State.READY and f.move_factor == 1.0, "ready again, full speed")
+	CardLibrary.apply("forbici", {"fighter": f})
 	await _press("fighter_attack_1")
-	_check(f.combo_step == 1, "Square still snips with the scissors")
-	await _frames(40)
-	await _press("fighter_attack_2")
+	_check(f.combo_step == 1 and h.state == Hammer.State.READY, "back on the scissors: the button snips")
+	await _frames(60)
+	CardLibrary.apply("martellone", {"fighter": f})
+	await _press("fighter_attack_1")
 	f.dash(Vector2.UP)
 	await _frames(30)
 	_check(e.hits == 1 and h.state == Hammer.State.READY, "a dash cancels the wind-up")
@@ -2290,7 +2335,7 @@ func _test_card_levels() -> void:
 		game.mana = game.MAX_MANA
 		var res = c.deck.play(c.deck.hand.find(id), {"fighter": f})
 		_check(res == 0, "%s played (level %d)" % [id, f.card_level(id)])
-	_check(f.card_level("martellone") == 2 and f.weapons.count("martellone") == 1, "second Martellone: level 2, still one slot")
+	_check(f.card_level("martellone") == 2 and f.weapon == "martellone" and f.backpack == ["scissors"], "second Martellone: level 2, still one hammer")
 	_check(f.card_level("terremoto") == 2 and f.card_level("palla_ombra") == 2, "Terremoto and Palla ombra level 2")
 	_check(f.level_damage("x", 3) == 3, "level 0/1: base damage")
 	f.card_levels["x"] = 3
@@ -2301,9 +2346,9 @@ func _test_card_levels() -> void:
 	f.facing = Vector2.RIGHT
 	var e := _enemy_at(f.global_position + Vector2(85, 0))
 	var base := f.attack_damage * Hammer.PLACEHOLDER_DAMAGE
-	await _press("fighter_attack_2")
+	await _press("fighter_attack_1")
 	await _frames(40)
-	_check(e.hits == 1 and e.damage_taken == ceili(base * 1.2 - 0.0001) and e.damage_taken > base, "level-2 slam deals %d (base %d)" % [e.damage_taken, base])
+	_check(e.hits == 1 and is_equal_approx(e.damage_taken, base * 1.2), "level-2 slam deals %.1f (base %.1f)" % [e.damage_taken, base])
 	var ring := QuakeRing.spawn(f.get_parent(), f.global_position + Vector2(0, 400), f.level_damage("terremoto", QuakeRing.PLACEHOLDER_DAMAGE))
 	_check(ring.damage == ceili(QuakeRing.PLACEHOLDER_DAMAGE * 1.2 - 0.0001), "level-2 Terremoto ring deals %d" % ring.damage)
 	# Timed card: Devastazione twice = 30 s, level 2; snips +20%; used up -> level gone.
@@ -2312,53 +2357,44 @@ func _test_card_levels() -> void:
 	TimedEffect.start(f, "devastazione")
 	_check(is_equal_approx(eff.time_left, 5.0 + TimedEffect.PLACEHOLDER_DEVASTAZIONE_TIME) and f.card_level("devastazione") == 2, "second Devastazione adds a full 15 s (%.1f left), level 2" % eff.time_left)
 	var d := _enemy_at(f.global_position + Vector2(40, 0))
+	f.equip_weapon("scissors")
 	f.attack()
-	await _frames(20)
+	await _frames(26)
 	var snip := f.attack_damage * Fighter.PLACEHOLDER_SCISSOR_DAMAGE
-	_check(d.damage_taken == ceili(snip * 1.2 - 0.0001), "level-2 Devastazione snip deals %d (base %d)" % [d.damage_taken, snip])
+	_check(is_equal_approx(d.damage_taken, snip * 1.2), "level-2 Devastazione snip deals %.1f (base %.1f)" % [d.damage_taken, snip])
 	eff.time_left = 0.02
 	await _frames(3)
 	_check(f.card_level("devastazione") == 0, "Devastazione over: level resets")
 
-func _test_weapon_durability() -> void:
-	print("weapon durability: each attack uses 1, breaks at 0")
-	var f := await _load_main()
-	var dur := Fighter.PLACEHOLDER_WEAPON_DURABILITY
-	_check(not f.weapon_uses.has("scissors"), "scissors have no durability (never break)")
-	CardLibrary.apply("martellone", {"fighter": f})
+func _test_weapon_swap() -> void:
+	print("weapons: infinite uses, swaps, levels, Forbici, Cambio arma")
+	var c := await _cards(["martellone", "forbici", "cambio_arma", "forbici"])
+	var f: Fighter = c.f
+	var game = c.game
+	var play := func(id: String) -> int:
+		game.mana = game.MAX_MANA
+		return c.deck.play(c.deck.hand.find(id), {"fighter": f, "deck": c.deck})
+	play.call("martellone")
 	var h: Hammer = f.get_node("Hammer")
-	_check(f.weapon_uses["martellone"] == dur, "Martellone starts with %d uses" % dur)
-	await _press("fighter_attack_2")
-	await _frames(40)
-	_check(f.weapon_uses["martellone"] == dur - 1, "one real slam uses 1 (%d left)" % f.weapon_uses["martellone"])
-	CardLibrary.apply("martellone", {"fighter": f})
-	_check(f.weapon_uses["martellone"] == 2 * dur - 1 and f.card_level("martellone") == 2, "duplicate Martellone: +%d uses, level 2" % dur)
-	h.quake = true
-	f.card_levels["terremoto"] = 1
-	var broke := []
-	f.weapon_broken.connect(func(w): broke.append(w))
-	for i in 2 * dur - 2:
+	for i in 40:
 		h._slam()
-	_check(f.weapons[1] == "martellone" and f.weapon_uses["martellone"] == 1, "one use left, still in slot 2")
-	h._slam()
-	_check(broke == ["martellone"] and f.weapons == ["scissors", "", ""] and not f.has_node("Hammer"), "last slam breaks it: slot 2 empty, hammer gone")
-	_check(f.card_level("martellone") == 0 and f.card_level("terremoto") == 0, "broken: Martellone and Terremoto levels lost")
-	_check(f.move_factor == 1.0, "full speed after the break")
-	await _press("fighter_attack_2")
-	await _frames(2)
-	_check(not is_instance_valid(h) and f.weapons[1] == "", "the broken hammer is gone, Triangle does nothing")
-	CardLibrary.apply("martellone", {"fighter": f})
-	_check(f.weapons[1] == "martellone" and f.has_node("Hammer") and f.weapon_uses["martellone"] == dur and not f.get_node("Hammer").quake, "played again: new hammer, %d uses, no Terremoto" % dur)
-	# Paper balls: each shot uses 1.
-	CardLibrary.apply("palline_carta", {"fighter": f})
-	var gun: PaperBallGun = f.get_node("PaperBallGun")
-	for i in dur - 1:
-		gun.charging = true
-		gun.release()
-	_check(f.weapon_uses["palline"] == 1 and f.weapons[2] == "palline", "%d shots: 1 use left" % (dur - 1))
-	gun.charging = true
-	gun.release()
-	_check(f.weapons[2] == "" and not f.has_node("PaperBallGun") and broke.back() == "palline", "last shot breaks the paper ball gun")
+	_check(f.weapon == "martellone" and f.has_node("Hammer"), "40 slams: a weapon never breaks")
+	play.call("forbici")
+	_check(f.weapon == "scissors" and f.backpack == ["martellone"] and f.card_level("forbici") == 2, "Forbici: back to the scissors, level 2")
+	play.call("cambio_arma")
+	_check(f.weapon == "martellone" and f.backpack == ["scissors"] and f.card_level("martellone") == 1, "Cambio arma: a weapon from her back, no level gained")
+	play.call("forbici")
+	_check(f.weapon == "scissors" and f.card_level("forbici") == 3, "Forbici again: level 3")
+	c.deck.reward_pool = CardLibrary.ids()
+	var offers := 0
+	var weapons := 0
+	for i in 400:
+		c.deck._next_offer()
+		for id in c.deck.offer:
+			offers += 1
+			weapons += 1 if id in CardLibrary.WEAPON_CARD_IDS else 0
+	var share := float(weapons) / offers
+	_check(share > 0.15 and share < 0.25, "about 20%% of offered cards are weapons (%.0f%%)" % (share * 100.0))
 
 func _test_hammer_throw() -> void:
 	print("Lancio del martello + Richiamo")
@@ -2369,13 +2405,13 @@ func _test_hammer_throw() -> void:
 	f.facing = Vector2.RIGHT
 	var e := _enemy_at(f.global_position + Vector2(200, 0))
 	await _press("fighter_ability_1")
-	_check(h.state == Hammer.State.AWAY, "L2 / U throws the hammer")
+	_check(h.state == Hammer.State.AWAY, "Triangle / K throws the hammer")
 	await _frames(40)
 	_check(e.hits == 1, "the thrown hammer hits the enemy on its path")
 	var thrown: ThrownHammer = h.flying
 	_check(thrown and thrown.lying and thrown.global_position.distance_to(f.global_position) > 300, "without Richiamo it lies where it stopped (%.0f px)" % (thrown.global_position.distance_to(f.global_position) if thrown else 0.0))
-	await _press("fighter_attack_2")
-	_check(h.state == Hammer.State.AWAY, "its attack slot does nothing while it is away")
+	await _press("fighter_attack_1")
+	_check(h.state == Hammer.State.AWAY, "the attack button does nothing while it is away")
 	f.teleport_to(thrown.global_position + Vector2(10, 0))
 	await _frames(2)
 	_check(h.state == Hammer.State.READY and not is_instance_valid(thrown), "walking over it picks it up")
@@ -2403,7 +2439,7 @@ func _test_terremoto() -> void:
 	await _frames(1)
 	var d0 := mob.global_position.distance_to(f.global_position)
 	h.swing()
-	await _frames(30)
+	await _frames(36)
 	_check(_main.get_children().any(func(n): return n is QuakeRing), "the slam makes a quake ring")
 	_check(mob.health == mob.max_health - QuakeRing.PLACEHOLDER_DAMAGE, "the ring hurts an enemy the slam missed (%d/%d)" % [mob.health, mob.max_health])
 	_check(mob.global_position.distance_to(f.global_position) > d0 + 30, "and knocks it back (%.0f -> %.0f px)" % [d0, mob.global_position.distance_to(f.global_position)])
@@ -2476,34 +2512,6 @@ func _test_limited_buffs() -> void:
 	_check(f.attack_damage == dmg, "Rage ends after 20 s in total, even while fighting")
 	f.take_damage(1)
 	f.heal_full()
-	# Weapons: 10 slams, then the hammer breaks and its slot empties. Scissors never break.
-	CardLibrary.apply("martellone", {"fighter": f})
-	CardLibrary.apply("lancio_martello", {"fighter": f})
-	var broken := []
-	f.weapon_broken.connect(func(w): broken.append(w))
-	var h: Hammer = f.get_node("Hammer")
-	for i in Fighter.PLACEHOLDER_WEAPON_DURABILITY - 1:
-		game.reset()
-		h.swing()
-		await _frames(40)
-	_check("martellone" in f.weapons and f.weapon_uses["martellone"] == 1, "9 slams: the hammer has 1 use left")
-	game.reset()
-	h.swing()
-	await _frames(40)
-	_check(not "martellone" in f.weapons and broken == ["martellone"], "the 10th slam breaks the hammer, its slot is empty")
-	_check(not f.has_node("Hammer") and not "lancio_martello" in f.ability_buttons, "the hammer and its throw are gone")
-	_check(CardLibrary.refusal("martellone", {"fighter": f}) == "", "Martellone can be played again")
-	for i in 30:
-		f.use_weapon("scissors")
-	_check(f.weapons[0] == "scissors", "the scissors never break")
-	CardLibrary.apply("palline_carta", {"fighter": f})
-	await _frames(2)
-	var gun: PaperBallGun = f.get_node("PaperBallGun")
-	for i in Fighter.PLACEHOLDER_WEAPON_DURABILITY:
-		game.reset()
-		gun.charging = true
-		gun.release()
-	_check(not "palline" in f.weapons and broken.has("palline"), "paper balls break after 10 shots")
 	# Abilities and passives with a use count, Fast Boost with a duration.
 	CardLibrary.apply("palla_ombra", {"fighter": f})
 	await _frames(2)
@@ -2523,9 +2531,9 @@ func _test_limited_buffs() -> void:
 		await _frames(30)
 	_check(not "rotolata" in f.abilities, "Rotolata is gone after 10 rolls")
 	CardLibrary.apply("richiamo", {"fighter": f})
-	for i in CardLibrary.PLACEHOLDER_RICHIAMO_USES:
+	for i in CardLibrary.PLACEHOLDER_HAMMER_UPGRADE_HITS:
 		f.use_ability("richiamo")
-	_check(not "richiamo" in f.passives, "Richiamo is gone after 10 returns, its slot is free")
+	_check(not "richiamo" in f.passives, "Richiamo is gone after 20 hits, its slot is free")
 	var speed := f.move_speed
 	CardLibrary.apply("fast_boost", {"fighter": f})
 	_check(f.move_speed == speed + CardLibrary.PLACEHOLDER_BOOTS_SPEED, "Fast Boost: faster")
@@ -2548,15 +2556,18 @@ func _test_action_mana() -> void:
 	game.reset()
 	_check(f.roll(Vector2.RIGHT) and game.mana == Game.MAX_MANA - 1, "a roll costs 1 mana")
 	await _frames(60)
+	f.equip_weapon("martellone")
 	game.reset()
-	_check(h.swing() and game.mana == Game.MAX_MANA - 0.5, "a hammer slam costs half a mana")
+	_check(h.swing() and game.mana == Game.MAX_MANA - Fighter.PLACEHOLDER_HEAVY_MANA, "a hammer slam costs 1.5 mana")
 	await _frames(60)
+	f.equip_weapon("palline")
 	game.reset()
 	gun.charging = true
 	_check(gun.release() != null and game.mana == Game.MAX_MANA - 0.5, "a paper ball costs half a mana")
 	await _frames(30)
 	game.reset()
-	_check(h.throw() and game.mana == Game.MAX_MANA - 0.5, "a hammer throw costs half a mana")
+	f.equip_weapon("martellone")
+	_check(h.throw() and game.mana == Game.MAX_MANA - Fighter.PLACEHOLDER_HEAVY_MANA, "a hammer throw costs 1.5 mana")
 	h.catch()
 	await _frames(30)
 	game.add_mana(-Game.MAX_MANA)
@@ -2576,19 +2587,19 @@ func _test_paper_balls() -> void:
 	var e := _enemy_at(f.global_position + Vector2(320, 0))
 	var balls := []
 	gun.shot.connect(func(b): balls.append(b))
-	await _press("fighter_attack_2")
+	await _press("fighter_attack_1")
 	_check(balls.size() == 1 and is_equal_approx(balls[0].distance, PaperBallGun.PLACEHOLDER_MIN_DISTANCE), "a tap shoots a short ball (%.0f px)" % (balls[0].distance if balls else 0.0))
 	await _frames(40)
 	_check(e.hits == 0, "the short ball does not reach 320 px")
-	Input.action_press("fighter_attack_2")
+	Input.action_press("fighter_attack_1")
 	await _frames(70)
 	_check(gun.charging and gun.charge == 1.0 and balls.size() == 1, "holding charges, nothing shot yet")
-	Input.action_release("fighter_attack_2")
+	Input.action_release("fighter_attack_1")
 	await _frames(1)
 	_check(balls.size() == 2 and is_equal_approx(balls[1].distance, PaperBallGun.PLACEHOLDER_MAX_DISTANCE), "release shoots a full-charge ball (%.0f px)" % (balls[1].distance if balls.size() > 1 else 0.0))
 	var y0: float = balls[1].global_position.y
 	await _frames(40)
-	_check(e.hits == 1 and e.damage_taken == f.attack_damage * PaperBallGun.PLACEHOLDER_MAX_DAMAGE, "it flies straight and hits for %d" % e.damage_taken)
+	_check(e.hits == 1 and e.damage_taken == f.attack_damage * PaperBallGun.PLACEHOLDER_MAX_DAMAGE, "it flies straight and hits for %.1f" % e.damage_taken)
 	_check(not is_instance_valid(balls[1]), "the ball stops at the first enemy")
 	_check(is_equal_approx(y0, f.global_position.y - Fighter.HERO_PIVOT * 0.5), "no arc: shot level from her hand")
 
@@ -2675,7 +2686,7 @@ func _test_fighter_card_sounds() -> void:
 	h.swing()
 	await _frames(40)
 	heard.call("thud", "hammer slam")
-	await _frames(20)
+	await _frames(26)
 	h.throw()
 	heard.call("swish", "hammer thrown")
 	await _frames(90)
@@ -2834,6 +2845,7 @@ func _test_boss_core() -> void:
 	f.damage_reduction = 99
 	var g: BookGolem = await _mob_in_arena("book_golem", f.global_position + Vector2(600, 0), f)
 	_check(g.is_boss and g.is_in_group("enemies") and g.health == BookGolem.PLACEHOLDER_HEALTH, "the golem spawns as a boss enemy")
+	_check(g.body_radius > 50.0 and Mob.shot_hits(g, g.global_position + Vector2(40, -110)), "a paper ball hits the golem anywhere on his drawing (radius %.0f)" % g.body_radius)
 	_check(g.bar != null and g.bar.boss == g, "boss health bar on screen")
 	_check(g._sets.idle.frames.size() == 18 and g._sets.cast.frames.size() == 13 and g._sets.teleport.frames.size() == 12, "idle / cast / teleport art loaded")
 	g.take_damage(2)
@@ -3045,14 +3057,14 @@ func _test_act_break() -> void:
 	_check(dungeon2.room_at(_main.fighter.global_position) == "ingresso" and d2.mobs == 25, "she stands in the Ingresso; the 5 rooms' mobs wait (%d)" % d2.mobs)
 	var cards2: Array = _main.deck.owned()
 	cards2.sort()
-	_check(cards2 == cards and cards.size() == 13 and _main.fighter.attack_damage == damage,
-		"no Act I card owned: no pick, her generic cards (13) and stats came along")
+	_check(cards2 == cards.filter(func(i): return i not in CardLibrary.HAMMER_ONLY_CARDS) and cards2.size() == 11 and _main.fighter.attack_damage == damage,
+		"no Act I card owned: no pick, her generic cards but the hammer (11) and stats came along")
 	_check(not _main.has_node("ActBreak"), "the break is over")
 	_main.close_scissors_popup()                 # Act II opens with the scissors pop-up (tested in _test_act2_start)
 	await _frames(2)
 	at = _main.fighter.global_position
 	Input.action_press("fighter_right")
-	await _frames(20)
+	await _frames(26)
 	Input.action_release("fighter_right")
 	_check(_main.fighter.global_position.x > at.x + 20.0, "she can walk again")
 	await _frames(80)
@@ -3104,7 +3116,7 @@ func _test_forget_cards() -> void:
 	f.attack_damage += 2
 	var damage := f.attack_damage
 	game.spend_mana(9)
-	_check(f.weapons[1] == "martellone" and "palla_ombra" in f.ability_buttons and f.passives.size() == 1, "she has a weapon, an ability and a passive")
+	_check(f.weapon == "martellone" and "palla_ombra" in f.ability_buttons and f.passives.size() == 1, "she has a weapon, an ability and a passive")
 	_main.start_act_break()
 	var n := await _frames_until(func(): return _main.has_node("ForgetCards"), 900)
 	var p = _main.get_node_or_null("ForgetCards")
@@ -3141,13 +3153,13 @@ func _test_forget_cards() -> void:
 	await _frames(3)
 	left = _main.deck.owned()
 	left.sort()
-	want = starter + ["sentenza"]
+	want = starter.filter(func(i): return i not in CardLibrary.HAMMER_ONLY_CARDS) + ["sentenza"]
 	want.sort()
-	_check(game.act == 2 and left == want, "Act II deck = 12 starter + the remembered Sentenza (13)")
+	_check(game.act == 2 and left == want, "Act II deck = 11 starter (no hammer) + the remembered Sentenza (12)")
 	_check(_main.deck.hand.size() == 4 and game.mana == game.MAX_MANA, "new hand of 4, mana full")
 	var f2 = _main.fighter
-	_check(Array(f2.weapons) == ["pastellone", "", ""] and Array(f2.ability_buttons) == ["", "", "", ""] and f2.passives.is_empty()
-		and not f2.has_node("Hammer"), "gear slots empty: weapon, ability and passive gone (slot 1 = Pastellone)")
+	_check(f2.weapon == "pastellone" and f2.backpack.is_empty() and Array(f2.ability_buttons) == ["", "", "", ""] and f2.passives.is_empty()
+		and not f2.has_node("Hammer"), "gear slots empty: weapon, ability and passive gone (in hand: Pastellone)")
 	_check(_main.get_children().filter(func(c): return c is Mudino).is_empty() and f2.attack_damage == damage, "no pet; her stats stay")
 	await _load_level()
 
@@ -3277,7 +3289,7 @@ func _test_level2_walkthrough() -> void:
 	var front: FrontDoor = d.view.doors[1]
 	d.fighter.teleport_to(FloorView.tile_center(Vector2i(10, 32)))
 	Input.action_press("fighter_down")
-	await _frames(20)
+	await _frames(26)
 	Input.action_release("fighter_down")
 	_check(not front.is_open and front.bubble.is_showing() and d.room_at(d.fighter.global_position) == "ingresso", "the front door stays shut")
 	_check(front.bubble.text == "Sei ancora troppo piccola." and d.view.doors[0].line == FrontDoor.REFUSE_LINE,
@@ -3699,14 +3711,14 @@ func _test_kinder_glue_dough() -> void:
 	_check(halves.size() == 2 and halves.all(func(h): return h.is_half and not h.can_split), "the combo's last hit splits it in 2 halves that never split again")
 	if halves.size() != 2:
 		return
-	var total: int = halves[0].health + halves[1].health
-	_check(total == dough.max_health * 2 - taken[0] and absi(halves[0].health - halves[1].health) <= 1,
-		"each half has half its health (%d + %d)" % [halves[0].health, halves[1].health])
+	var total: float = halves[0].health + halves[1].health
+	_check(is_equal_approx(total, dough.max_health * 2 - taken[0]) and absf(halves[0].health - halves[1].health) <= 0.02,
+		"each half has half its health (%.1f + %.1f)" % [halves[0].health, halves[1].health])
 	_check(halves[0].global_position.distance_to(halves[1].global_position) > 30.0, "they jump apart")
 	# left alone, the halves crawl together and merge back
 	n = await _frames_until(func(): return doughs.call().size() == 1, 1500)
 	var one: Array = doughs.call()
-	_check(one.size() == 1 and not one[0].is_half and not one[0].can_split and one[0].merges == 1 and one[0].health == total,
+	_check(one.size() == 1 and not one[0].is_half and not one[0].can_split and one[0].merges == 1 and is_equal_approx(one[0].health, total),
 		"touching for 1 s they merge back into one, health added up (%d frames)" % n)
 	root.get_node("Game").act = 1
 
@@ -3772,26 +3784,25 @@ func _test_toy_chest_steals() -> void:
 	root.get_node("Game").mana = 25
 	for id in ["martellone", "palline_carta", "lancio_martello", "terremoto", "rotolata", "richiamo"]:
 		CardLibrary.apply(id, {"fighter": f})
-	f.weapon_uses["martellone"] = 6
 	f.ability_uses["rotolata"] = 7
 	deck.hand.assign(["rage"])
 	deck.hand_state.clear()
-	_check(Array(f.weapons) == ["pastellone", "martellone", "palline"] and "lancio_martello" in f.ability_buttons and "rotolata" in f.ability_buttons
+	_check(f.weapon == "palline" and f.backpack == ["pastellone", "martellone"] and "lancio_martello" in f.ability_buttons and "rotolata" in f.ability_buttons
 		and Array(f.passives) == ["richiamo"], "she holds 2 weapons, 2 abilities, a passive; B holds 1 card")
 	await _frames(80)                        # arm on its way (aim locked at 1.04 s, out at 1.6 s)
 	_check(f.stolen.is_empty() and chest.grabs == 0, "lid open, arm coming: nothing stolen yet")
 	await _frames(22)
-	_check(chest.grabs == 1 and f.stolen.size() == 1 and f.stolen[0].id == "palline" and f.weapons[2] == "" and not f.has_node("PaperBallGun")
-		and f.health == f.max_health, "the arm reaches her: slot 3 weapon stolen, no damage")
+	_check(chest.grabs == 1 and f.stolen.size() == 1 and f.stolen[0].id == "martellone" and f.weapon == "palline" and not f.has_node("Hammer")
+		and f.health == f.max_health, "the arm reaches her: a weapon from her back stolen, no damage")
 	_check(chest.bubble.text == "MIO! MIO!" and chest.bubble.is_showing(), "bubble MIO! MIO!")
 	chest.strike(600.0)                      # no more grabs: the rest is checked step by step
 	var got := []
 	for i in 5:
 		var item: Dictionary = chest.steal()
 		got.append("%s:%s" % [item.kind, item.id])
-	_check(got == ["weapon:martellone", "ability:rotolata", "passive:richiamo", "card:rage", "basic:pastellone"],
-		"then in order: slot 2 weapon, ability, passive, a card from B's hand, the Pastellone (%s)" % [got])
-	_check(Array(f.weapons) == ["", "", ""] and not f.has_node("Hammer") and f.abilities.is_empty() and f.passives.is_empty() and deck.hand.is_empty()
+	_check(got == ["weapon:palline", "ability:rotolata", "passive:richiamo", "card:rage", "basic:pastellone"],
+		"then in order: the weapon in her hand, ability, passive, a card from B's hand, the Pastellone (%s)" % [got])
+	_check(f.weapon == "" and f.backpack.is_empty() and not f.has_node("PaperBallGun") and f.abilities.is_empty() and f.passives.is_empty() and deck.hand.is_empty()
 		and f.ability_buttons.all(func(a): return a == ""), "she has nothing left (the throw went with the hammer)")
 	_check(chest.steal().is_empty() and f.stolen.size() == 6, "nothing left to steal: a grab takes nothing")
 	# the slap
@@ -3808,7 +3819,7 @@ func _test_toy_chest_steals() -> void:
 	_check(f.stolen.size() == 6 and not chest.is_shut(), "3 hits: it still holds everything")
 	await _frames(100)
 	chest.take_damage(1)
-	_check(f.stolen.size() == 5 and f.weapons[0] == "pastellone", "4th hit: it spits out the newest thing (the Pastellone)")
+	_check(f.stolen.size() == 5 and f.weapon == "pastellone", "4th hit: it spits out the newest thing (the Pastellone)")
 	h0 = chest.health
 	chest.take_damage(5)
 	_check(chest.is_shut() and chest.bubble.text == "NO!" and chest.health == h0, "then it shuts its lid, NO!: can't be hurt")
@@ -3818,12 +3829,14 @@ func _test_toy_chest_steals() -> void:
 	chest.spit()
 	_check(Array(deck.hand) == ["rage"], "a card comes back to B's hand")
 	chest.spit()
-	_check(Array(f.passives) == ["richiamo"] and f.ability_uses.get("richiamo", 0) == CardLibrary.PLACEHOLDER_RICHIAMO_USES, "the passive comes back on")
+	_check(Array(f.passives) == ["richiamo"] and f.ability_uses.get("richiamo", 0) == CardLibrary.PLACEHOLDER_HAMMER_UPGRADE_HITS, "the passive comes back on")
 	chest.spit()
 	_check("rotolata" in f.ability_buttons and f.ability_uses.get("rotolata", 0) == 7 and f.has_node("Rotolata"), "the ability comes back on its button with the uses it had (7)")
 	chest.spit()
-	_check(f.weapons[1] == "martellone" and f.weapon_uses.get("martellone", 0) == 6 and f.has_node("Hammer") and f.get_node("Hammer").quake
-		and "lancio_martello" in f.abilities, "the Martellone re-equips: 6 uses left, Terremoto and the throw with it")
+	_check(f.weapon == "pastellone" and f.backpack == ["palline"] and f.has_node("PaperBallGun"), "a weapon comes back on her back")
+	chest.spit()
+	_check("martellone" in f.backpack and f.has_node("Hammer") and f.get_node("Hammer").quake
+		and "lancio_martello" in f.abilities, "the Martellone comes back with Terremoto and the throw")
 	deck.hand.assign(["rage", "rage", "rage", "rage", "rage"])
 	deck.hand_state.clear()
 	var pile0: int = deck.draw_pile.size()
@@ -3831,12 +3844,12 @@ func _test_toy_chest_steals() -> void:
 	_check(deck.hand.size() == 5 and deck.draw_pile.size() == pile0 + 1 and "shield" in deck.draw_pile, "hand full: a returned card goes into the deck")
 	# death returns everything
 	chest.steal()
-	_check(f.stolen.size() == 2 and f.weapons[1] == "", "it steals the hammer again (holds 2 things)")
+	_check(f.stolen.size() == 1 and not f.owns_weapon("martellone"), "it steals a weapon again")
 	var said := []
 	d.view.child_entered_tree.connect(func(n): if n is SpeechBubble: said.append(n))
 	chest.execute()                          # Sentenza works on it (not a boss)
 	await _frames(2)
-	_check(f.stolen.is_empty() and "martellone" in f.weapons and "palline" in f.weapons and f.has_node("Hammer") and f.has_node("PaperBallGun")
+	_check(f.stolen.is_empty() and f.owns_weapon("martellone") and f.owns_weapon("palline") and f.has_node("Hammer") and f.has_node("PaperBallGun")
 		and f.get_node("Hammer").quake, "beaten: everything comes back")
 	_check(said.size() == 1 and said[0].text == "...va bene, giochiamo insieme.", "its last bubble: ...va bene, giochiamo insieme.")
 	root.get_node("Game").act = 1
@@ -3921,11 +3934,11 @@ func _test_sala_giochi() -> void:
 		"walking in locks it and wakes its 5 mobs; the playground door is shut")
 	var chest: ToyChest = mobs.filter(func(m): return m is ToyChest)[0]
 	chest.steal()
-	_check(f.stolen.size() == 1 and "palline" not in f.weapons, "the chest steals her weapon")
+	_check(f.stolen.size() == 1 and not f.owns_weapon("palline"), "the chest steals her weapon")
 	f.take_damage(999999)
 	await _until(func(): return not f.dead, 200)
 	await _frames(3)
-	_check(not f.dead and f.stolen.size() == 1 and "palline" not in f.weapons and d.view.living_mobs("sala_giochi").size() == 5,
+	_check(not f.dead and f.stolen.size() == 1 and not f.owns_weapon("palline") and d.view.living_mobs("sala_giochi").size() == 5,
 		"she dies: the room resets, the chest still holds her weapon")
 	# online rejoin: both games restart from progress()
 	var p: Dictionary = bytes_to_var(var_to_bytes(_main.progress()))
@@ -3934,7 +3947,7 @@ func _test_sala_giochi() -> void:
 	_main.fighter.set_act(2)
 	await _frames(2)
 	f = d.fighter
-	_check(f.stolen.size() == 1 and f.stolen[0].id == "palline" and "palline" not in f.weapons and f.weapons[0] == "pastellone"
+	_check(f.stolen.size() == 1 and f.stolen[0].id == "palline" and not f.owns_weapon("palline") and f.weapon == "pastellone"
 		and four.all(func(id): return d.cleared.has(id)) and not d.cleared.has("sala_giochi"), "after a rejoin the weapon is still stolen")
 	f.teleport_to(FloorView.tile_center(Vector2i(47, 22)))
 	await _frames(3)
@@ -3943,19 +3956,19 @@ func _test_sala_giochi() -> void:
 	chest = d.view.living_mobs("sala_giochi").filter(func(m): return m is ToyChest)[0]
 	chest.take_damage(99999)
 	await _frames(2)
-	_check(f.stolen.is_empty() and "palline" in f.weapons and f.has_node("PaperBallGun"), "the new chest beaten: the weapon comes back")
+	_check(f.stolen.is_empty() and f.owns_weapon("palline") and f.has_node("PaperBallGun"), "the new chest beaten: the weapon comes back")
 	_check(d.view.is_locked("sala_giochi") and not d.view.doors[0].is_open, "the room stays locked while its other mobs live")
 	for m in d.view.living_mobs("sala_giochi"):
 		m.execute()
 	await _frames(4)
 	_check(d.cleared.has("sala_giochi") and not d.view.is_locked("sala_giochi") and d.view.doors[0].is_open, "room cleared: the playground door opens")
 	# a stolen Pastellone survives the rejoin too
-	f.stolen.append(f.unequip_weapon(0))
+	f.stolen.append(f.take_weapon("pastellone"))
 	p = bytes_to_var(var_to_bytes(_main.progress()))
 	d = await _load_level2()
 	_main.apply_progress(p)
 	_main.fighter.set_act(2)
-	_check(d.fighter.weapons[0] == "" and d.fighter.stolen.size() == 1, "a stolen Pastellone stays stolen after a rejoin")
+	_check(not d.fighter.owns_weapon("pastellone") and d.fighter.stolen.size() == 1, "a stolen Pastellone stays stolen after a rejoin")
 	root.get_node("Game").act = 1
 
 # ---------- A8: playground mobs ----------
@@ -4375,8 +4388,8 @@ func _test_act2_start() -> void:
 	var game = root.get_node("Game")
 	var sfx = root.get_node("Sfx")
 	var f1 = _main.fighter
-	_check(game.act == 1 and f1.hero == "pigtails" and Array(f1.weapons) == ["scissors", "", ""] and not f1.has_crayon(),
-		"Act I: Pigtails, scissors in slot 1")
+	_check(game.act == 1 and f1.hero == "pigtails" and f1.weapon == "scissors" and f1.backpack.is_empty() and not f1.has_crayon(),
+		"Act I: Pigtails, scissors in hand")
 	var act1_main := _main
 	_main.go_to_act(2, true)
 	await _frames_until(func(): return current_scene != null and current_scene.scene_file_path == "res://scenes/level_2.tscn", 200)
@@ -4391,8 +4404,8 @@ func _test_act2_start() -> void:
 	for set_id in ["idle", "walk", "attack"]:
 		var s: Dictionary = f._hero_frames.get(set_id, {})
 		_check(not s.is_empty() and s.frames.size() > 0 and s.frames.all(func(t): return t != null), "Bimba %s frames load" % set_id)
-	_check(Array(f.weapons) == ["pastellone", "", ""] and f.weapon_action("pastellone") == "fighter_attack_1"
-		and f.weapon_action("scissors") == "", "slot 1 (Square / J) = Pastellone, the scissors are gone")
+	_check(f.weapon == "pastellone" and f.backpack.is_empty() and f.weapon_action("pastellone") == "fighter_attack_1"
+		and f.weapon_action("scissors") == "", "in hand (Square) = Pastellone, the scissors are gone")
 	_check(f.collision_mask == (Fighter.LAYER_WALLS | Fighter.LAYER_LOW) and f.max_health == Fighter.PLACEHOLDER_MAX_HEALTH, "collision and stats unchanged")
 	# the pop-up
 	var popup = _main.get_node_or_null("ScissorsPopup")
@@ -4431,13 +4444,13 @@ func _test_act2_start() -> void:
 	_main.get_node("Dungeon").view.add_child(mob)
 	mob.global_position = c + Vector2(40, 10)
 	var mob_at: Vector2 = mob.global_position
-	var mob_hp: int = mob.health
+	var mob_hp: float = mob.health
 	game.reset()
 	sfx.played.clear()
 	await _press("fighter_attack_1")
 	_check(f.combo_step == 1 and front.hits == 1 and behind.hits == 0, "swipe 1 hits in front only")
-	_check(front.damage_taken == f.attack_damage - Fighter.PLACEHOLDER_ATTACK_DAMAGE + Fighter.PLACEHOLDER_CRAYON_DAMAGE
-		and mob.health == mob_hp - front.damage_taken, "it deals the Pastellone's damage")
+	_check(is_equal_approx(front.damage_taken, f.attack_damage - Fighter.PLACEHOLDER_ATTACK_DAMAGE + Fighter.PLACEHOLDER_CRAYON_DAMAGE)
+		and is_equal_approx(mob.health, mob_hp - front.damage_taken), "it deals the Pastellone's damage")
 	_check(mob.global_position.distance_to(c) > mob_at.distance_to(c) + Fighter.PLACEHOLDER_CRAYON_PUSH * 0.5, "and shoves the mob away")
 	var trails: Array = f.get_children().filter(func(t): return t is CutTrail)
 	_check(trails.size() == 1 and trails[0].crayon, "the swipe leaves a red scribble")
@@ -4452,12 +4465,8 @@ func _test_act2_start() -> void:
 	var ring: Array = f.get_children().filter(func(t): return t is CutTrail and t.kind == CutTrail.Kind.SPIN)
 	_check(ring.size() == 1 and ring[0].crayon and ring[0].life == CutTrail.PLACEHOLDER_SCRIBBLE_RING_LIFE and ring[0].life > CutTrail.LIFE,
 		"the spin leaves a scribble ring that fades slowly")
-	for i in 30:
-		f.use_weapon("pastellone")
-	f.break_weapon("pastellone")
-	_check(f.weapons[0] == "pastellone", "the Pastellone never breaks")
 	await _load_level()
-	_check(game.act == 1 and _main.fighter.hero == "pigtails" and _main.fighter.weapons[0] == "scissors" and not _main.has_node("ScissorsPopup"),
+	_check(game.act == 1 and _main.fighter.hero == "pigtails" and _main.fighter.weapon == "scissors" and not _main.has_node("ScissorsPopup"),
 		"back in Act I: Pigtails with the scissors, no pop-up")
 
 func _test_front_door() -> void:
@@ -4489,7 +4498,7 @@ func _test_front_door() -> void:
 	Input.action_release("fighter_down")
 	_check(door.bubble.is_showing() and door.bubble.text == "Non sei pronta per uscire.", "walking into it -> 'Non sei pronta per uscire.'")
 	_check(deepest <= door_top - Fighter.RADIUS + 1.0 and d.floor_index == 0, "the door stays shut: she never gets through")
-	await _frames(20)
+	await _frames(26)
 	_check(f.global_position.y < door_top - Fighter.RADIUS - FrontDoor.PLACEHOLDER_TOUCH_MARGIN, "she is pushed back from the door (%.0f px)" % (door_top - f.global_position.y))
 	await _frames(int(FrontDoor.PLACEHOLDER_BUBBLE_TIME * 60) + 5)
 	_check(not door.bubble.is_showing(), "the bubble closes after 2 s")
@@ -4630,19 +4639,19 @@ func _test_online_lockstep() -> void:
 	var fake = await _start_online(net.ROLE_FIGHTER)
 	var f: Fighter = _main.get_node("Fighter")
 	_check(net.running, "level joins the online session")
-	await _frames(20)
+	await _frames(26)
 	_check(net.tick >= 15, "ticks run while the partner answers (tick %d)" % net.tick)
 	fake.hold = true
 	await _frames(net.PLACEHOLDER_INPUT_DELAY + 2)    # use up the answers already here
 	var t: int = net.tick
 	var p := f.global_position
 	Input.action_press("fighter_right")
-	await _frames(20)
+	await _frames(26)
 	_check(net.tick == t and paused, "waits while the partner's input is missing")
 	_check(f.global_position == p, "fighter does not move while waiting")
 	fake.release()
 	fake.hold = false
-	await _frames(20)
+	await _frames(26)
 	Input.action_release("fighter_right")
 	_check(not paused and net.tick > t + 10, "goes on when the input arrives")
 	_check(f.global_position.x > p.x + 50, "fighter player's input moves the fighter (%.0f px)" % (f.global_position.x - p.x))
@@ -4654,7 +4663,7 @@ func _test_online_lockstep() -> void:
 
 ## M8 controls online: weapon slot 2 (held to charge), ability button 1, and buying a card as a command.
 func _test_online_slot_buttons() -> void:
-	print("online: attack slots, ability buttons, buying a card")
+	print("online: attack button, ability buttons, buying a card")
 	await _start_online(net.ROLE_FIGHTER)
 	var f: Fighter = _main.get_node("Fighter")
 	CardLibrary.apply("palline_carta", {"fighter": f})
@@ -4662,10 +4671,10 @@ func _test_online_slot_buttons() -> void:
 	var gun: PaperBallGun = f.get_node("PaperBallGun")
 	var balls := []
 	gun.shot.connect(func(b): balls.append(b))
-	Input.action_press("fighter_attack_2")
+	Input.action_press("fighter_attack_1")
 	await _frames(70)
-	_check(gun.charging and gun.charge > 0.5 and balls.is_empty(), "holding slot 2 charges online (%.2f)" % gun.charge)
-	Input.action_release("fighter_attack_2")
+	_check(gun.charging and gun.charge > 0.5 and balls.is_empty(), "holding the attack button charges online (%.2f)" % gun.charge)
+	Input.action_release("fighter_attack_1")
 	await _frames(net.PLACEHOLDER_INPUT_DELAY + 3)
 	_check(balls.size() == 1, "release shoots")
 	Input.action_press("fighter_ability_1")
@@ -4692,7 +4701,7 @@ func _test_online_cards() -> void:
 	var f: Fighter = _main.get_node("Fighter")
 	var p := f.global_position
 	Input.action_press("fighter_right")
-	await _frames(20)
+	await _frames(26)
 	Input.action_release("fighter_right")
 	_check(f.global_position == p, "card player's keyboard does not move the fighter")
 	var deck = _main.deck
@@ -4963,7 +4972,7 @@ func _test_menu_scene() -> void:
 	_check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/menu.tscn", "game starts on the menu")
 	var m: Node = load("res://scenes/menu.tscn").instantiate()
 	root.add_child(m)
-	_check(m._buttons.size() == 7, "local, host x2, join, options, quit, cancel buttons")
+	_check(m._buttons.size() == 9, "local, solo x2, host x2, join, options, quit, cancel buttons")
 	m.queue_free()
 	_check(NetLink.clean_code(" k7q-f ") == "K7QF" and NetLink.random_code().length() == 4, "room codes")
 
@@ -5053,7 +5062,7 @@ func _test_loot_piles() -> void:
 	_check(game.mana <= 2, "pile hits spend no mana (mana %d)" % game.mana)
 	var at: Vector2 = d.fighter.global_position
 	Input.action_press("fighter_right")
-	await _frames(20)
+	await _frames(26)
 	Input.action_release("fighter_right")
 	_check(d.fighter.global_position.distance_to(at) < 1.0, "can't walk while smashing")
 	_check(not d.fighter.dash(Vector2.RIGHT) and not d.fighter.roll(Vector2.RIGHT), "can't dash or roll while smashing")
@@ -5237,6 +5246,68 @@ func _test_kinder_cards_basics() -> void:
 	await _frames(2)
 	_check(not is_instance_valid(glue) and f.glue_factor == 1.0, "Bacino: the glue under her is gone")
 
+func _test_weapon_upgrades() -> void:
+	print("Weapon upgrades: they work from her back, never equip")
+	var c := await _kinder()
+	var f: Fighter = c.f
+	f.facing = Vector2.RIGHT
+	var ok: int = c.deck.PlayResult.PLAYED
+	for id in CardLibrary.UPGRADE_CARDS:
+		_check(id in CardLibrary.ids() and load("res://assets/cards/%s.png" % id) != null, "%s is a reward card with art" % id)
+	for id in CardLibrary.BALL_UPGRADES:
+		_check(_play_kinder(c, id) != ok and not f.has_node("Effect_" + id), "%s refused without Palline di carta" % id)
+	_play_kinder(c, "martellone")
+	_play_kinder(c, "palline_carta")
+	c.game.reset()
+	_check(f.weapon == "palline" and "martellone" in f.backpack, "hammer on her back")
+	_check(_play_kinder(c, "terremoto") == ok and f.get_node("Hammer").quake and f.weapon == "palline", "Terremoto upgrades the hammer on her back")
+	_check(_play_kinder(c, "lancio_martello") == ok and "lancio_martello" in f.ability_buttons and f.weapon == "palline", "Lancio too")
+	c.game.reset()
+	for id in CardLibrary.SCISSOR_UPGRADES:
+		_check(_play_kinder(c, id) == ok and f.weapon == "palline" and f.has_node("Effect_" + id), "%s works on the basic weapon on her back" % id)
+	var t: TimedEffect = f.get_node("Effect_filo_affilato")
+	await _frames(30)
+	_check(t.time_left < TimedEffect.PLACEHOLDER_UPGRADE_TIME - 0.4, "its time runs while the weapon is away")
+	var left: float = t.time_left
+	c.game.reset()
+	_play_kinder(c, "filo_affilato")
+	_check(t.time_left > left + 14.0 and f.card_levels.filo_affilato == 2, "again: more time and a level")
+	f.card_levels.filo_affilato = 1
+	for id in CardLibrary.BALL_UPGRADES:
+		c.game.reset()
+		_play_kinder(c, id)
+	# paper balls: pierce, burn, oil
+	var near := _still_mob(c.d, f.global_position + Vector2(90, 0))
+	var far := _still_mob(c.d, f.global_position + Vector2(180, 0))
+	for m in [near, far]:
+		m.max_health = 40
+		m.health = 40
+		m.knock_weight = 0.0
+	var gun: PaperBallGun = f.get_node("PaperBallGun")
+	gun.cooldown_left = 0.0
+	gun.charging = true
+	gun.charge = 1.0
+	var ball := gun.release()
+	_check(ball != null and ball.pierce and ball.burn > 0 and ball.oily, "the ball carries all three upgrades")
+	await _frames(26)
+	_check(near.health < 40 and far.health < 40, "Trapassanti: it goes through the first enemy")
+	_check(near.burn_left > 0.0 and near.oil_left > 0.0 and is_equal_approx(near.move_rate(), Mob.PLACEHOLDER_OIL_SLOW), "Infuocate and Oliate: burning and slowed")
+	var hp := near.health
+	await _frames(130)
+	_check(is_equal_approx(near.health, hp - 3) or is_equal_approx(near.health, hp - 4), "the burn keeps hurting, then ends (%d -> %d)" % [hp, near.health])
+	_check(near.burn_left == 0.0 and near.oil_left == 0.0, "burn and oil wear off")
+	# scissor upgrades, with the basic weapon back in hand
+	c.game.reset()
+	_play_kinder(c, "forbici")
+	near.global_position = f.global_position + Vector2(40, 0)
+	far.global_position = f.global_position + Vector2(-300, 0)
+	f.card_levels.erase("forbici")
+	hp = near.health
+	f.attack()
+	var base := Fighter.PLACEHOLDER_CRAYON_DAMAGE
+	_check(is_equal_approx(near.health, hp - base - CardLibrary.PLACEHOLDER_FILO_BONUS), "Filo Affilato: a harder hit (%d -> %d)" % [hp, near.health])
+	_check(near.burn_left > 0.0, "Filo di Fuoco: the hit sets it on fire")
+
 func _test_kinder_weapons() -> void:
 	print("A10: Paletta, Pistola ad Acqua, Spada di Gomma")
 	var c := await _kinder()
@@ -5244,23 +5315,58 @@ func _test_kinder_weapons() -> void:
 	var d: Dungeon = c.d
 	f.facing = Vector2.RIGHT
 	# Paletta
-	_check(_play_kinder(c, "paletta") == c.deck.PlayResult.PLAYED and f.weapons[1] == "paletta" and f.has_node("SandShovel"), "Paletta fills attack slot 2")
+	_check(_play_kinder(c, "paletta") == c.deck.PlayResult.PLAYED and f.weapon == "paletta" and f.backpack == ["pastellone"] and f.has_node("SandShovel"), "Paletta goes in her hand")
 	var front := _still_mob(d, f.global_position + Vector2(80, 0))
+	front.max_health = 20
+	front.health = 20.0
 	var back := _still_mob(d, f.global_position + Vector2(-80, 0))
 	var shovel: SandShovel = f.get_node("SandShovel")
 	var hp := front.health
 	_check(shovel.fling() == 1 and front.blind_left > 0.0 and back.blind_left == 0.0, "a fling blinds the mob in the cone, not the one behind")
-	_check(front.is_lost() and front.is_scared() and front.health == hp, "blinded: it wanders and can't attack, no damage")
+	_check(front.is_lost() and front.is_scared() and is_equal_approx(front.health, hp - SandShovel.PLACEHOLDER_DAMAGE), "blinded: it wanders and can't attack, and takes the shovel's hit")
 	_check(shovel.fling() == -1, "no second fling during the cooldown")
-	await _frames(int(SandShovel.PLACEHOLDER_BLIND_TIME * 60) + 4)
-	_check(not front.is_lost(), "it sees again after 2 s")
+	_check(front.sand_immune_left > 2.0 and not front.sand(), "Accecato does not stack: no new blinding while immune")
+	await _frames(int(Mob.PLACEHOLDER_SAND_BLIND_TIME * 60) + 4)
+	_check(not front.is_lost(), "it sees again after 0.8 s")
+	_check(shovel.fling() == 0 and not front.is_lost(), "sand again within 2.3 s does not blind")
+	await _frames(int((Mob.PLACEHOLDER_SAND_IMMUNE_TIME - 0.8) * 60) + 8)
 	await _press(f.weapon_action("paletta"))
-	_check(front.blind_left > 0.0 and f.weapon_uses.get("paletta", 0) == Fighter.PLACEHOLDER_WEAPON_DURABILITY - 2, "its button (K) flings too; each fling is one use")
+	_check(front.blind_left > 0.0, "after 2.3 s it can be blinded again; the attack button flings too")
+	await _frames(int(SandShovel.PLACEHOLDER_COOLDOWN * 60) + 4)
+	f.card_levels["paletta"] = 3
+	hp = front.health
+	shovel.fling()
+	_check(is_equal_approx(front.health, hp - SandShovel.PLACEHOLDER_DAMAGE * 1.4), "Paletta level 3: the hit is 40%% stronger (%.2f -> %.2f)" % [hp, front.health])
+	f.card_levels.erase("paletta")
+	front.is_boss = true
+	front.sand_immune_left = 0.0
+	_check(not front.sand(), "bosses can't be blinded by sand")
+	front.is_boss = false
+	front.health = front.max_health
+	# hit area by size
+	_check(front.body_height > 0.0 and Mob.shot_hits(front, front.global_position + Vector2(0, -front.body_height)), "a shot at the top of its drawing hits (%.0f px above its feet)" % front.body_height)
+	_check(not Mob.shot_hits(front, front.global_position + Vector2(0, -front.body_height - front.body_radius - 40)), "a shot well above it misses")
+	_check(not Mob.shot_hits(front, front.global_position + Vector2(front.body_radius + 40, 0)), "a shot well beside it misses")
+	# growth per weapon
+	f.card_levels.merge({"forbici": 3, "martellone": 3, "palline_carta": 3, "pistola_acqua": 3}, true)
+	_check(is_equal_approx(f.level_speed("forbici"), 1.2) and is_equal_approx(f.level_speed("palline_carta"), 1.2) and is_equal_approx(f.level_speed("pistola_acqua"), 1.2), "fast weapons gain speed with levels")
+	_check(f.level_speed("martellone") == 1.0 and f.level_speed("spada_gomma") == 1.0, "slow weapons gain no speed")
+	_check(is_equal_approx(f.swing_time(false), Fighter.PLACEHOLDER_SNIP_TIME / 1.2), "scissors swing faster")
+	_check(is_equal_approx(f.weapon_damage("martellone", 5.0), 7.0) and is_equal_approx(f.weapon_damage("palline_carta", 5.0), 6.0) and is_equal_approx(f.weapon_damage("pistola_acqua", 5.0), 6.0), "slow weapons +20% damage a level, fast ones +10%")
+	for id in ["forbici", "martellone", "palline_carta", "pistola_acqua"]:
+		f.card_levels.erase(id)
+	# aim: from her hand through the cursor
+	var hand := PaperBallGun.HAND
+	f.aim_with_mouse = true
+	var cursor := f.get_global_mouse_position()
+	_check(f.aim_from(hand).is_equal_approx((cursor - f.global_position - hand).normalized()), "a paper ball is aimed from her hand through the cursor")
+	f.aim_with_mouse = false
+	_check(f.aim_from(hand) == f.facing, "with a pad it goes where she faces")
 	_check(CardLibrary.refusal("paletta", {"fighter": f}) == "", "a second Paletta is accepted (it levels up)")
 	back.queue_free()
 	# Pistola ad Acqua
 	c.game.reset()
-	_check(_play_kinder(c, "pistola_acqua") == c.deck.PlayResult.PLAYED and f.weapons[2] == "pistola_acqua", "Pistola ad Acqua fills attack slot 3")
+	_check(_play_kinder(c, "pistola_acqua") == c.deck.PlayResult.PLAYED and f.weapon == "pistola_acqua" and "paletta" in f.backpack, "Pistola ad Acqua goes in her hand")
 	var pistol: WaterPistol = f.get_node("WaterPistol")
 	front.global_position = f.global_position + Vector2(150, 0)
 	hp = front.health
@@ -5269,21 +5375,21 @@ func _test_kinder_weapons() -> void:
 	var action := f.weapon_action("pistola_acqua")
 	Input.action_press(action)
 	await _frames(50)
-	_check(pistol.firing and front.health == hp - 3 and front.global_position.x > x + 40.0, "held: the stream hurts on every tick and pushes (%d -> %d)" % [hp, front.health])
-	_check(pistol.tank < WaterPistol.PLACEHOLDER_TANK - 0.7 and (c.game.mana == mana - 0.5 or c.game.mana == mana + 0.5), "the tank empties; the burst cost half a mana once (+1 regen in 50 frames allowed, mana %.1f -> %.1f)" % [mana, c.game.mana])
+	_check(pistol.firing and is_equal_approx(front.health, hp - 3 * WaterPistol.PLACEHOLDER_DAMAGE) and front.global_position.x > x + 40.0, "held: the stream hurts on every tick and pushes (%.1f -> %.1f)" % [hp, front.health])
+	_check(pistol.tank < WaterPistol.PLACEHOLDER_TANK - 0.7 and c.game.mana <= mana - 3 * Fighter.PLACEHOLDER_STREAM_MANA + 1.5, "the tank empties; every tick costs mana (mana %.2f -> %.2f)" % [mana, c.game.mana])
+	_check(front.wet_stacks == 3 and is_equal_approx(front.move_rate(), 0.7) and front.attack_rate() == 1.0, "Bagnato stacks up to 30%% slower walking (%d)" % front.wet_stacks)
 	Input.action_release(action)
 	await _frames(3)
 	var tank := pistol.tank
-	_check(not pistol.firing and f.weapon_uses.get("pistola_acqua", 0) == Fighter.PLACEHOLDER_WEAPON_DURABILITY - 1, "released: it stops, one use spent")
+	_check(not pistol.firing, "released: it stops")
 	await _frames(60)
 	_check(pistol.tank > tank + 0.4, "the tank refills when not firing")
+	_check(front.wet_stacks == 0 and front.move_rate() == 1.0, "Bagnato dries after 0.8 s")
 	pistol.tank = 0.2
 	_check(not pistol.start(), "an almost empty tank can't start a burst")
 	# Spada di Gomma (replaces the old Gummy Sword)
-	f.break_weapon("paletta")
-	await _frames(2)
 	c.game.reset()
-	_check(_play_kinder(c, "spada_gomma") == c.deck.PlayResult.PLAYED and f.weapons[1] == "spada_gomma", "Spada di Gomma takes the free slot")
+	_check(_play_kinder(c, "spada_gomma") == c.deck.PlayResult.PLAYED and f.weapon == "spada_gomma" and "pistola_acqua" in f.backpack, "Spada di Gomma goes in her hand")
 	var sword: RubberSword = f.get_node("RubberSword")
 	front.health = front.max_health
 	front.global_position = f.global_position + Vector2(60, 0)
@@ -5291,7 +5397,13 @@ func _test_kinder_weapons() -> void:
 	await _press(f.weapon_action("spada_gomma"))
 	_check(sword.windup_left > 0.0 and front.health == front.max_health, "its button starts a wind-up, no hit yet")
 	await _frames(int(RubberSword.PLACEHOLDER_WINDUP * 60) + 2)
-	_check(front.health == front.max_health - RubberSword.PLACEHOLDER_DAMAGE and front.global_position.x > x + 120.0, "the arc hurts a little and throws the mob far (%.0f px)" % (front.global_position.x - x))
+	_check(is_equal_approx(front.health, front.max_health - RubberSword.PLACEHOLDER_DAMAGE) and front.global_position.x > x + 120.0, "the arc hurts a little and throws the mob far (%.0f px)" % (front.global_position.x - x))
+	_check(front.jelly_stacks == 1 and is_equal_approx(front.attack_rate(), 0.9) and front.move_rate() == 1.0, "Gelatinoso: 10%% slower attacks")
+	for i in 5:
+		front.jellify()
+	_check(front.jelly_stacks == 3 and is_equal_approx(front.attack_rate(), 0.7), "Gelatinoso caps at 30%")
+	await _frames(int(Mob.PLACEHOLDER_JELLY_TIME * 60) + 3)
+	_check(front.jelly_stacks == 0 and front.attack_rate() == 1.0, "Gelatinoso ends after 2 s")
 	# into a wall: bonus damage. She stands 2 tiles from the Ingresso's left wall, the mob between her and the wall.
 	var room: Dictionary = Level2Data.FLOORS[0].rooms.filter(func(r): return r.id == "ingresso")[0]
 	f.teleport_to(FloorView.tile_center(Vector2i(room.rect.position.x + 3, room.rect.position.y + 6)))
@@ -5303,7 +5415,7 @@ func _test_kinder_weapons() -> void:
 	sword.bonked.connect(func(_m): bonks[0] += 1)
 	sword.start()
 	await _frames(int(RubberSword.PLACEHOLDER_WINDUP * 60) + 2)
-	_check(bonks[0] == 1 and front.health == front.max_health - RubberSword.PLACEHOLDER_DAMAGE - RubberSword.PLACEHOLDER_WALL_DAMAGE, "knocked into a wall: bonus damage (%d left of %d)" % [front.health, front.max_health])
+	_check(bonks[0] == 1 and is_equal_approx(front.health, front.max_health - RubberSword.PLACEHOLDER_DAMAGE - RubberSword.PLACEHOLDER_WALL_DAMAGE), "knocked into a wall: bonus damage (%.1f left of %d)" % [front.health, front.max_health])
 	sword.cooldown_left = 0.0
 	sword.start()
 	_check(f.dash(Vector2.RIGHT), "she can dash during the wind-up")
@@ -5358,11 +5470,11 @@ func _test_kinder_crowd_cards() -> void:
 	c.game.reset()
 	_check(_play_kinder(c, "nascondino") == c.deck.PlayResult.PLAYED and f.hiding, "Nascondino: she hides")
 	_check(near.is_lost() and far.is_lost() and near.is_scared(), "mobs can't see her (no attacks)")
-	await _frames(20)
+	await _frames(26)
 	_check(f.hiding and f.next_hit_multiplier == 2, "still hidden, her next hit is armed x2")
 	var hp := near.health
 	f.attack()
-	_check(near.health == hp - 2 * f.attack_damage, "the hit out of hiding deals x2 (%d -> %d)" % [hp, near.health])
+	_check(is_equal_approx(near.health, maxf(hp - 2 * f.attack_damage * Fighter.PLACEHOLDER_CRAYON_DAMAGE, 0.0)), "the hit out of hiding deals x2 (%.1f -> %.1f)" % [hp, near.health])
 	await _frames(3)
 	var shout: SpeechBubble = f.get_node_or_null("Shout")
 	_check(not f.hiding and not near.is_lost(), "the hit ends the hiding")
@@ -5398,7 +5510,7 @@ func _test_kinder_crowd_cards() -> void:
 	var at := f.global_position
 	Input.action_press("fighter_right")
 	await _press("fighter_dash")
-	await _frames(20)
+	await _frames(26)
 	Input.action_release("fighter_right")
 	f.attack()
 	_check(f.global_position.distance_to(at) < 1.0 and not f.is_attacking() and not f.is_dashing(), "asleep she can't walk, dash or attack")
@@ -5429,7 +5541,7 @@ func _test_kinder_followers() -> void:
 	_check(CardLibrary.refusal("dino_pezza", {"fighter": f}) == "", "room for a second follower")
 	_check(CardLibrary.refusal("incoraggiamento", {"fighter": f}) == "Not literate" and CardLibrary.refusal("ruggito", {"fighter": f}) == "", "it can't read; Ruggito fits it")
 	teddy.act_left = 0.2
-	await _frames(20)
+	await _frames(26)
 	_check(teddy.held == null and teddy.act_left <= 0.0, "no mob around: it waits")
 	var mob := _still_mob(d, f.global_position + Vector2(120, 0))
 	await _frames(3)
@@ -5568,6 +5680,186 @@ func _key_event(k: Key) -> InputEventKey:
 	ev.physical_keycode = k
 	return ev
 
+## Solo mode: the computer plays Player B (scripts/bot/card_bot.gd). `bot.step()` is one look at the game;
+## the bot's own clock is off so each situation is checked alone.
+## Steps the game with the Fighter bot until `cond` or `cap` ticks.
+func _bot_until(cond: Callable, cap: int) -> bool:
+	var game = root.get_node("Game")
+	for i in cap:
+		if cond.call():
+			return true
+		game.mana = float(game.MAX_MANA)
+		await physics_frame
+	return cond.call()
+
+func _test_fighter_bot() -> void:
+	print("solo mode: the computer fights")
+	var net = root.get_node("Net")
+	await _load_level()
+	_check(not _main.has_node("FighterBot"), "two players on one screen: no Fighter bot")
+	net.bot_fighter = true
+	var f := await _load_main()
+	f.teleport_to(Vector2(640, 360))
+	var bot := FighterBot.new()
+	bot.name = "FighterBot"
+	bot.setup(_main)
+	_main.add_child(bot)
+	await _frames(3)
+	_check(not net.bot_driving, "no enemy and no rooms to walk to: the controls stay with the person")
+	var mob := await _mob_in_arena("goblin_judges", Vector2(840, 360), f)
+	await _frames(3)
+	_check(net.bot_driving, "an enemy awake: the bot drives")
+	var full := mob.health
+	_check(await _bot_until(func(): return mob.health < full, 240), "it walks up and hits")
+	var alive: WeakRef = weakref(mob)
+	_check(await _bot_until(func(): return alive.get_ref() == null or alive.get_ref().health <= 0, 900), "it finishes it off")
+	await _frames(5)
+	_check(not net.bot_driving, "fight over, no rooms: the controls come back")
+
+	f.teleport_to(Vector2(640, 360))
+	var far := await _mob_in_arena("goblin_judges", Vector2(900, 200), f)
+	var near := await _mob_in_arena("goblin_judges", Vector2(760, 420), f)
+	_check(bot.choose_target([far, near]) == near, "same enemies: the nearer one")
+	bot.target = null
+	far.health = 1
+	_check(bot.choose_target([far, near]) == far, "one it can finish comes first")
+	far.health = far.max_health
+	far.freeze(5.0)
+	bot.target = null
+	_check(bot.choose_target([far, near]) == far, "a card froze one: it goes for it")
+
+	far.queue_free()
+	near.queue_free()
+	await _frames(2)
+
+	var shot_mob := await _mob_in_arena("goblin_judges", Vector2(1000, 360), f)
+	shot_mob.freeze(30.0)
+	f.teleport_to(Vector2(640, 360))
+	f.health = f.max_health
+	var shot := MobShot.new()
+	shot.setup("goblin_judges", Vector2(-300, 0), 1, 0.0, f)
+	shot.position = Vector2(820, 360)
+	_main.add_child(shot)
+	await _frames(50)
+	_check(f.health == f.max_health, "it gets out of the way of a shot")
+	shot_mob.queue_free()
+	await _frames(2)
+	f.teleport_to(Vector2(640, 360))
+	var lone := await _mob_in_arena("goblin_judges", Vector2(840, 360), f)
+	lone.freeze(60.0)
+	bot._count_strike(lone)
+	_check(bot.enemies().has(lone), "one move that led nowhere: still an enemy")
+	bot._count_strike(lone)
+	_check(not bot.enemies().has(lone), "still nothing: it walks on and leaves it for later")
+	bot._ignored.clear()
+	lone.queue_free()
+	await _frames(2)
+
+	net.bot_driving = false
+	var dungeon := await _load_level()      # solo: main.gd adds the bot by itself
+	var g: Fighter = _main.get_node("Fighter")
+	_check(_main.has_node("FighterBot"), "solo mode: the level comes with the Fighter bot")
+	var start: Vector2 = g.global_position
+	_check(await _bot_until(func(): return net.bot_driving and g.global_position.distance_to(start) > 200.0, 600), "no enemy in sight: it walks off to the next room")
+	_check(await _bot_until(func(): return dungeon.view.room_at(g.global_position) != "" and dungeon.view.is_locked(dungeon.view.room_at(g.global_position)), 3600), "it gets into a room on its own")
+	net.bot_fighter = false
+	net.bot_driving = false
+
+func _solo_hand(ids: Array) -> void:
+	var deck = _main.deck
+	deck.hand.assign(ids)
+	deck.hand_state.clear()
+	for id in ids:
+		deck.hand_state.append({"burn": 0.0, "frozen": 0.0, "soggy": 0.0})
+
+func _solo_step(mana := -1.0) -> String:
+	var bot = _main.get_node("CardBot")
+	var game = root.get_node("Game")
+	game.mana = float(game.MAX_MANA) if mana < 0.0 else mana
+	bot._gap = 0.0
+	bot._hurts.clear()
+	bot.last_played = ""
+	bot.step()
+	return bot.last_played
+
+func _test_card_bot() -> void:
+	print("solo mode: the computer plays the cards")
+	var net = root.get_node("Net")
+	await _load_level()
+	_check(not _main.has_node("CardBot") and not _main.hand_ui.bot_driven, "two players on one screen: no bot")
+	net.bot_cards = true
+	await _load_level()
+	_check(_main.has_node("CardBot") and _main.hand_ui.bot_driven, "solo: the bot is there and the hand ignores people")
+	var bot = _main.get_node("CardBot")
+	bot.enabled = false
+	var f: Fighter = _main.get_node("Fighter")
+	f.teleport_to(Vector2(640, 360))
+	for e in get_nodes_in_group("enemies"):
+		e.free()
+
+	_solo_hand(["panino", "campanella", "shield"])
+	_check(_solo_step() == "", "full health, nobody around: it keeps everything")
+	f.health = maxi(1, int(f.max_health * 0.2))
+	_check(_solo_step() == "panino" and f.health == f.max_health, "low on health: Panino")
+
+	_solo_hand(["rage"])
+	var mobs := []
+	for i in 3:
+		var m := await _mob_in_arena("goblin_judges", Vector2(760, 300 + i * 60), f)
+		m.speed = 0.0
+		mobs.append(m)
+	_check(_solo_step(5.0) == "", "little mana: it leaves it to the fighter")
+	_check(_solo_step() == "rage", "plenty of mana in a fight: Rage")
+
+	_solo_hand(["campanella", "panino"])
+	for m in mobs:
+		m.loop_t = fposmod(float(m.events.values()[0]) - 0.4, 4.0)
+	_check(_solo_step() == "campanella" and mobs[0].frozen_left > 0.0, "three about to hit her: Campanella")
+
+	_solo_hand(["sentenza"])
+	mobs[1].health = 2
+	_check(_solo_step() == "sentenza", "an enemy under 30% health: Sentenza on it")
+
+	_solo_hand(["rilassamento"])
+	_check(_solo_step() == "", "a card with no use in a fight stays")
+	_main.deck.hand_state[0].burn = 3.0
+	_check(_solo_step() == "rilassamento", "burning: played before it is lost")
+
+	_solo_hand(["panino"])
+	f.health = 1
+	_main.deck.hand_state[0].frozen = 5.0
+	_check(_solo_step() == "", "a frozen card is left alone")
+	f.health = f.max_health
+
+	for m in mobs:
+		if is_instance_valid(m):
+			m.free()
+	_solo_hand([])
+	_main.deck.offer.assign(["condono", "obiezione"])
+	_main.deck.pending_rewards = 1
+	for i in 8:
+		_solo_step()
+	_check(_main.deck.offer.is_empty() and "obiezione" in _main.deck.owned() and "condono" not in _main.deck.owned(),
+		"loot offer: it takes the better card")
+
+	_solo_hand(["panino"])
+	f.health = 2
+	bot.enabled = true
+	root.get_node("Game").mana = 20.0
+	await _frames(90)
+	_check(f.health == f.max_health, "on its own, a second or so is enough to heal her")
+
+	_main.deck.forget(CardLibrary.act1_ids(), "")
+	_main.deck.add_card("vesuvio")
+	_main.deck.add_card("cavillo")
+	_main._show_forget_pick()
+	var forget = _main.get_node("ForgetCards")
+	var n: int = await _frames_until(func(): return not is_instance_valid(forget) or forget.phase == forget.Phase.DONE, 900)
+	_check(n <= 900 and "vesuvio" in _main.deck.owned() and "cavillo" not in _main.deck.owned(),
+		"act break: it remembers the best Act I card")
+	net.bot_cards = false
+	await _load_level()
+
 func _test_hit_feel() -> void:
 	print("hit feel: hit stop, camera shake, mob flash / squash / knockback")
 	var feel = root.get_node("Feel")
@@ -5592,7 +5884,7 @@ func _test_hit_feel() -> void:
 	_check(mob.sprite.modulate.g < 0.5, "hit mob flashes red")
 	await _frames(10)
 	_check(Engine.time_scale == 1.0, "hit stop ends after a few frames (%.2f)" % Engine.time_scale)
-	await _frames(20)
+	await _frames(26)
 	_check(mob.global_position.x > x0 + 5.0, "hit mob is shoved away (%.1f px)" % (mob.global_position.x - x0))
 	_check(cam.position == Vector2.ZERO, "shake dies out, camera back in place")
 	# full combo still flows with hit stop on
@@ -5606,7 +5898,7 @@ func _test_hit_feel() -> void:
 	f.facing = Vector2.LEFT
 	var hx := hole.global_position
 	hole.take_damage(0)
-	await _frames(20)
+	await _frames(26)
 	_check(hole.global_position == hx, "the Paper Hole is never shoved")
 	feel.reset()
 	feel.enabled = false

@@ -40,9 +40,22 @@ Status: v0.1. Only author-stated facts below. Anything inferred lives in PAPER_S
 - **Also**: hosted online.
 
 ## Fighter controls (Player A, PlayStation-style names)
-- **Basic attacks 1, 2, 3**: Circle, Triangle, Square.
+- **One weapon in hand** (Square / left click). The others are on her back, in a backpack (author 2026-12-28).
+  A weapon card equips its weapon; played again it also levels it up. **Cambio arma** equips a random one from the back.
+  Weapons never break. About 20% of offered cards are weapon cards.
+- **Weapon upgrades** (author 2026-12-28): a card upgrade never equips; it applies to the weapon even while it is in the backpack.
+- **Weapon traits** (author 2026-12-28): Spada di Gomma makes the enemy jelly (Gelatinoso): attack rate -10% for
+  2 s, stacks to -30%. Pistola ad Acqua makes it wet (Bagnato): the same for movement speed. Paletta's sand
+  blinds (Accecato): no attacks for 0.8 s, not stackable, can't be blinded again for 2.3 s. Bosses: no blinding.
+- **Weapons are equally strong** (author 2026-12-28) and the player is pushed to switch often (weapon-switch power
+  cards). Damage has one decimal (2.5, 1.8); mob health is decimal too. Weapon levels: about +20% each (fast weapons
+  +10% damage and +10% speed, slow ones +20% damage).
+- **Weapon mana** (author 2026-12-28): hammer, sword, shovel 1.5 a swing; pistol 0.75 per tick of the stream;
+  scissors, Pastellone and paper balls as before (0.5, spin cut 1).
+- **Hit areas** follow the enemy's size; a paper ball flies from her hand through the cursor.
+- **Triangle and Circle**: abilities.
 - **Dash**: X.
-- **Abilities 1, 2, 3, 4** (max 4): L2, R2, L1, R1.
+- **Abilities 1, 2, 3, 4** (max 4): L2 / Triangle, R2 / Circle, L1, R1.
 - **Passives**: shared between the players for now. 1 slot by default, up to 3 slots.
 - A passive is switched on by B with a card, but used by the fighter.
 

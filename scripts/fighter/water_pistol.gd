@@ -1,21 +1,20 @@
 extends Node2D
 class_name WaterPistol
-## Pistola ad Acqua (Act II weapon card). Lives on the fighter, in one of her attack slots.
+## Pistola ad Acqua (Act II weapon card). Lives on the fighter; works while it is the weapon in her hand.
 ## Hold its button: a steady stream straight ahead, small damage and a shove on every tick.
 ## The tank empties while she sprays and refills when she doesn't. Each burst (press to release)
-## costs mana once and is one use of the weapon.
+## costs mana on every tick.
 
 signal sprayed(hits: int)
 
 const PLACEHOLDER_RANGE := 240.0          # px, how far the stream reaches
 const PLACEHOLDER_WIDTH := 16.0           # px, half the stream's width
-const PLACEHOLDER_TICK := 0.4             # s between hits of the stream
-const PLACEHOLDER_DAMAGE := 1             # per tick
+const PLACEHOLDER_TICK := 0.3             # s between hits of the stream
+const PLACEHOLDER_DAMAGE := 1.1            # per tick
 const PLACEHOLDER_PUSH := 22.0            # px each mob is shoved per tick
-const PLACEHOLDER_TANK := 3.0             # s of spray in a full tank
-const PLACEHOLDER_REFILL := 0.5           # s of spray refilled per second when not firing
+const PLACEHOLDER_TANK := 4.0             # s of spray in a full tank
+const PLACEHOLDER_REFILL := 2.0           # s of spray refilled per second when not firing
 const PLACEHOLDER_MIN_TANK := 0.5         # s of spray needed to start a burst
-const MOB_RADIUS := 14.0
 const WATER := Color(0.36, 0.66, 0.92)
 
 var tank := PLACEHOLDER_TANK
@@ -39,20 +38,20 @@ func _physics_process(delta: float) -> void:
 ## Starts a burst. False if already firing, the tank is too low or there is no mana for it.
 func start() -> bool:
 	var f := get_parent() as Fighter
-	if f == null or firing or tank < PLACEHOLDER_MIN_TANK or not f.pay_mana(Fighter.PLACEHOLDER_HIT_MANA):
+	if f == null or firing or tank < PLACEHOLDER_MIN_TANK or not _can_pay():
 		return false
 	firing = true
 	_tick = 0.0
 	return true
 
-## Ends the burst: one use of the weapon (the last one breaks it).
+## True if there is mana for one tick.
+func _can_pay() -> bool:
+	var game := get_node_or_null("/root/Game")
+	return game == null or game.mana >= Fighter.PLACEHOLDER_STREAM_MANA
+
+## Ends the burst.
 func stop() -> void:
-	if not firing:
-		return
 	firing = false
-	var f := get_parent() as Fighter
-	if f:
-		f.use_weapon("pistola_acqua")
 
 ## Runs the tank and the stream for `delta` seconds.
 func step(delta: float) -> void:
@@ -62,7 +61,10 @@ func step(delta: float) -> void:
 	tank -= delta
 	_tick -= delta
 	if _tick <= 0.0:
-		_tick += PLACEHOLDER_TICK
+		if not (get_parent() as Fighter).pay_mana(Fighter.PLACEHOLDER_STREAM_MANA):
+			stop()
+			return
+		_tick += PLACEHOLDER_TICK / (get_parent() as Fighter).level_speed("pistola_acqua")
 		spray()
 	if tank <= 0.0:
 		tank = 0.0
@@ -78,10 +80,13 @@ func spray() -> int:
 			continue
 		var to: Vector2 = e.global_position - f.global_position
 		var along := to.dot(dir)
-		if along < 0.0 or along > PLACEHOLDER_RANGE or absf(to.cross(dir)) > PLACEHOLDER_WIDTH + MOB_RADIUS:
+		if along < 0.0 or along - Mob.pad_of(e) > PLACEHOLDER_RANGE \
+				or absf(to.cross(dir)) > PLACEHOLDER_WIDTH + Mob.radius_of(e):
 			continue
-		e.take_damage(PLACEHOLDER_DAMAGE)
+		e.take_damage(f.weapon_damage("pistola_acqua", PLACEHOLDER_DAMAGE))
 		hits += 1
+		if is_instance_valid(e) and e.has_method("wet"):
+			e.wet()
 		if e is CharacterBody2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 			e.move_and_collide(dir * PLACEHOLDER_PUSH)
 	f.fought()
@@ -90,7 +95,7 @@ func spray() -> int:
 
 func _draw() -> void:
 	var f := get_parent() as Fighter
-	if f == null:
+	if f == null or f.weapon != "pistola_acqua":
 		return
 	# Tank gauge beside her: a small tube that empties.
 	var g := Rect2(Vector2(-Fighter.RADIUS - 14, -Fighter.HERO_PIVOT - 14), Vector2(6, 28))

@@ -56,7 +56,9 @@ func _ready() -> void:
 # --- which game event makes which sound ---
 
 ## Extra sound for a card, on top of the "flip" every played card makes: id -> [sound, pitch].
-const CARD_SOUNDS := {
+const CARD_SOUNDS := {"filo_affilato": ["snip", 1.2], "filo_fuoco": ["snip", 0.7], "trapassanti": ["crumple", 1.5],
+	"infuocate": ["crumple", 0.8], "slancio": ["whoosh", 1.3], "colpo_fresco": ["ding", 1.2], "copertina": ["flip", 0.7], "resto": ["chime", 1.2], "oliate": ["pop", 0.8], 
+	"forbici": ["snip", 0.9], "cambio_arma": ["flip", 0.8],
 	"panino": ["chime", 0.9], "rage": ["thud", 1.3], "shield": ["ding", 0.7],
 	"greed": ["flip", 1.3], "fast_boost": ["whoosh", 1.4],
 	"palla_ombra": ["chime", 0.6], "anatrasportele": ["pop", 1.2], "mudino": ["blip", 1.0],
@@ -114,7 +116,6 @@ func _hook(node: Node) -> void:
 			node.hit_blocked.connect(func(): play("ding", 0.7))
 			node.element_hit.connect(_on_element_hit)
 			node.died.connect(func(): play("tear", 0.6))
-			node.weapon_broken.connect(func(_w): play("crumple"))
 		"Hammer":
 			node.slammed.connect(func(_h): play("thud"))
 			node.thrown.connect(func(): play("swish", 0.6))

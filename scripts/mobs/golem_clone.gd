@@ -33,11 +33,11 @@ func _ready() -> void:
 	body.modulate = TINT
 
 ## Physical hit or Sentenza: pops.
-func take_damage(_amount: int) -> void:
+func take_damage(_amount: float) -> void:
 	_pop()
 
 ## Fire hit (a sent-back fireball): pops.
-func take_fire_damage(_amount: int) -> void:
+func take_fire_damage(_amount: float) -> void:
 	_pop()
 
 func _on_zero_health() -> void:

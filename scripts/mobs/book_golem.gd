@@ -96,6 +96,8 @@ func _load_frames() -> void:
 			frames.append(load(dir + "frame_%02d.png" % i))
 		_sets[set_name] = {"frames": frames, "anchor": Vector2(meta.anchor[0], meta.anchor[1])}
 		_fps = meta.fps
+		if set_name == "idle":
+			_size_body(meta)
 	_frames = _sets.idle.frames
 	_anchor = _sets.idle.anchor
 
@@ -120,12 +122,16 @@ func execute() -> void:
 	pass
 
 ## Physical hit (snips, hammer, paper balls, cards): halved.
-func take_damage(amount: int) -> void:
+func take_damage(amount: float) -> void:
 	_hurt(amount * PLACEHOLDER_PHYSICAL_TAKEN)
 
 ## Fire hit (a fireball sent back): doubled.
-func take_fire_damage(amount: int) -> void:
+func take_fire_damage(amount: float) -> void:
 	_hurt(amount * PLACEHOLDER_FIRE_TAKEN)
+
+## A burn tick is fire: doubled too.
+func _burn_hurt(amount: float) -> void:
+	take_fire_damage(amount)
 
 ## Can't be hit while his body is pages (teleporting, Page Storm).
 func can_be_hit() -> bool:
@@ -135,7 +141,7 @@ func _hurt(amount: float) -> void:
 	if health <= 0 or state == "dying" or not can_be_hit():
 		return
 	hp = maxf(hp - amount, 0.0)
-	health = ceili(hp)
+	health = snappedf(hp, 0.01)
 	_flash = PLACEHOLDER_HIT_FLASH
 	if health == 0:
 		_on_zero_health()
@@ -179,7 +185,8 @@ func living_clones() -> Array:
 func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
 	_idle_t += delta
-	state_t += delta
+	_tick_traits(delta)
+	state_t += delta * (attack_rate() if state in ["hover", "cast"] else 1.0)
 	if state == "dying":
 		if state_t >= DEATH_TIME:
 			queue_free()
@@ -237,6 +244,7 @@ func _physics_process(delta: float) -> void:
 				_floor().add_child(storm)
 		"storm":
 			velocity = Vector2.ZERO
+	velocity *= move_rate()
 	move_and_slide()
 	var dx := target.global_position.x - global_position.x
 	if absf(dx) > 4.0:

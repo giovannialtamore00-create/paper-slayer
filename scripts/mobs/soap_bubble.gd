@@ -36,7 +36,7 @@ func _ready() -> void:
 	sprite.scale = Vector2.ONE * (PLACEHOLDER_RADIUS * 2.0 / ART_SIZE)
 	add_child(sprite)
 
-func take_damage(_amount: int) -> void:
+func take_damage(_amount: float) -> void:
 	pop()
 
 func pop() -> void:
